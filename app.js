@@ -166,9 +166,7 @@ async function askAI(txt) {
   const ok1 = (w) => typeof w === 'string' && /^[\u3400-\u9fff]{1,6}$/.test(w);
   const notes = Array.isArray(spec.needs_confirmation) ? spec.needs_confirmation.filter((x) => typeof x === 'string').slice(0, 5) : [];
   const ask = notes.length ? '請確認：' + notes.join('；') : '';
-  if (spec.formula) Object.assign(spec, Obs.tidySlots(spec.formula, spec.slots, spec));
-  /* AI 只填了「後面緊接名詞」卻沒給公式時，依欄位補成 F1 */
-  if (!spec.formula && spec.relation === 'next' && spec.target) { spec.formula = 'F1'; spec.slots = { t: spec.target, vset: ['adj', 'verb'].includes(spec.pos_target) ? spec.pos_target : null, nset: spec.noun_scope === 'broad' ? 'broad' : 'common' }; }
+  spec = Obs.reviseSpec(spec, txt);
   if (spec.formula) {
     const f = Obs.formulaQuery(spec.formula, spec.slots || {});
     if (!f.ok) { $('plan').textContent = `AI 的判斷沒有通過檢核（${f.errors.join('；')}）。請換一種說法。`; $('msg').textContent = ask; return; }

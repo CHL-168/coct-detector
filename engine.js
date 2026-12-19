@@ -142,13 +142,28 @@
     const keys = FORMULA_KEYS[formula];
     return { formula, slots: keys ? Object.fromEntries(keys.filter((k) => k in s).map((k) => [k, s[k]])) : s };
   }
+  /* 需求裡有「好不好」「是不是」這類例子時，取中間的詞 */
+  const abaMiddle = (text) => { const m = String(text || '').match(/([\u3400-\u9fff]{1,2})([\u3400-\u9fff])\1/); return m && m[2] !== m[1] ? m[2] : null; };
+  /* 整理 AI 的規格：先整理槽位，再用固定規則改正 AI 常犯的錯（需求文字由網頁提供，不送出） */
+  function reviseSpec(spec, text = '') {
+    const s = { ...spec }, t = String(text);
+    if (s.formula) Object.assign(s, tidySlots(s.formula, s.slots, s));
+    /* 「名詞前的某詞」是看某詞後面接的名詞（F1），AI 常誤選 F2 */
+    if (s.formula === 'F2' && /名詞前/.test(t) && !/前面/.test(t)) { s.formula = 'F1'; s.relation = 'next'; s.neighbor_pos = 'noun'; s.slots = { t: s.slots.t, vset: /形容詞/.test(t) ? 'adj' : /動詞/.test(t) ? 'verb' : null, nset: s.slots.nset || 'common' }; }
+    if (s.formula === 'F10') { const m = abaMiddle(t); if (m) s.slots = { t: m }; }
+    /* AI 只填了「後面緊接名詞」卻沒給公式時，依欄位補成 F1 */
+    if (!s.formula && s.relation === 'next' && s.target) { s.formula = 'F1'; s.slots = { t: s.target, vset: ['adj', 'verb'].includes(s.pos_target) ? s.pos_target : null, nset: s.noun_scope === 'broad' ? 'broad' : 'common' }; }
+    if (s.slots) s.slots = Object.fromEntries(Object.entries(s.slots).filter(([, v]) => v !== null && v !== undefined));
+    return s;
+  }
   /* 本機規則：在還沒接上 AI 之前，先認出常見的白話需求，轉成公式與槽位。認不出就回傳 null。 */
   function parseFormula(text) {
     const t = String(text || ''), qs = [...t.matchAll(/[「『"“]([\u3400-\u9fff]{1,6})[」』"”]/g)].map((m) => m[1]).filter((w) => !CATS.includes(w));
     const num = (s) => { const m = String(s).match(/[0-9０-９]+|[一二兩三四五零]/); if (!m) return null; const d = '零一二三四五'.indexOf(m[0]); return m[0] === '兩' ? 2 : d >= 0 ? d : +String(m[0]).replace(/[０-９]/g, (x) => x.charCodeAt(0) - 65296); };
     const mk = (formula, slots) => { const r = formulaQuery(formula, slots); return r.ok ? { formula, slots, ...r } : null; };
-    const broad = /專有名詞|地名|地方/.test(t) ? 'broad' : 'common';
-    if (qs.length && /前後.*(同一|一樣|相同)/.test(t)) return mk('F10', { t: [...qs].sort((x, y) => x.length - y.length)[0] });
+    /* 「不要／不含／排除專有名詞」時維持一般名詞 */
+    const broad = /專有名詞|地名|地方/.test(t) && !/(不要|不含|不包括|排除|除了|去掉)[^，。；]{0,4}(專有名詞|地名|地方)/.test(t) ? 'broad' : 'common';
+    if (qs.length && /前後.*(同一|一樣|相同)/.test(t)) return mk('F10', { t: abaMiddle(t) || [...qs].sort((x, y) => x.length - y.length)[0] });
     if (qs.length === 1) {
       const [w] = qs;
       if (/疊字|大大小小/.test(t)) return { formula: 'F9', slots: {}, ok: false, errors: ['疊字查詢（F9）目前未開放'] };
@@ -593,6 +608,6 @@
     const c = d.corpus;
     return c ? `語料來源：國家教育研究院「臺灣華語文語料庫」，${c.name}（網址代號 ${c.slug}，總詞數 ${c.size.toLocaleString('en-US')}）${d.queried ? `，查詢日期 ${d.queried}` : ''}。` : '';
   }
-  const api = { FORMULA_OPEN, formulaQuery, tidySlots, parseFormula, lineIssues, snippet, validateSpec, parseFrame, frameQuery, frameText, parseRequest, queries, slotQuery, checkQuery, parseColloc, fromPasted, fromPastedSingle, singleReport, corpusCredit, CORPORA, measure, analyse, worksheet, scaffold, sign, status, merged, adopted, record, aiPrompt, readAI, loadAdvice, quiz, feedback, sheetData, over, summary, evidence, outline, digestPrompt, readDigest, verify, fromAdvice, digestText, digestRecord, STEPS, credit, r1 };
+  const api = { FORMULA_OPEN, formulaQuery, tidySlots, reviseSpec, parseFormula, lineIssues, snippet, validateSpec, parseFrame, frameQuery, frameText, parseRequest, queries, slotQuery, checkQuery, parseColloc, fromPasted, fromPastedSingle, singleReport, corpusCredit, CORPORA, measure, analyse, worksheet, scaffold, sign, status, merged, adopted, record, aiPrompt, readAI, loadAdvice, quiz, feedback, sheetData, over, summary, evidence, outline, digestPrompt, readDigest, verify, fromAdvice, digestText, digestRecord, STEPS, credit, r1 };
   g.Obs = api; if (typeof module !== 'undefined') module.exports = api;
 })(globalThis);
