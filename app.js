@@ -1,0 +1,259 @@
+/* 華語 COCT 偵探社：平台介面。分析在 engine.js，學生學習單在 sheet.js。 */
+{
+const $ = (i) => document.getElementById(i), E = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const SETS = [DEMO, ...MORE], KEY = 'obs-v2', FACES = ['query', 'ddl', 'help'], TABS = ['teacher', 'student', 'record'], F = ['req', 'w1', 'w2', 't1', 't2', 'cn', 'lv', 'sf'];
+let WORDS = ['', ''], D = DEMO, P = [], face = 'query', tab = 'teacher', ready = true, cap = {}, S = { rev: {}, ans: {} };
+const key = () => D.words.join('/') + (D.corpora[0].id === 'user' ? '/' + D.corpora[0].name : ''), rev = () => (S.rev[key()] ||= {}), opt = () => ({ tbcl: TBCL, grammar: GRAMMAR, level: +$('lv').value, gloss: GLOSS[D.words.join('/')] || {}, l1: (globalThis.GLOSS_L1 || {})[D.words.join('/')] || {} });
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} }, sheet = () => Obs.sheetData(D, P, rev(), opt(), $('sf').value);
+const copy = async (b, t) => { const o = b.dataset.o || (b.dataset.o = b.textContent); try { await navigator.clipboard.writeText(t); b.textContent = '已複製'; } catch { b.textContent = '無法複製，請手動選取'; } setTimeout(() => (b.textContent = o), 1600); };
+const fullRecord = () => { const g = (S.dig || {})[key()], r = Obs.record(D, P, rev()); return g && g.src === stamp() ? r.replace(/\n\n## /, `\n\n${Obs.digestRecord(g)}\n## `) : r; };
+const n0 = (x) => Math.round(x).toLocaleString();
+
+/* ── 介面一：動口查 COCT ── */
+const stamp = () => JSON.stringify(D.corpora.map((c) => c.hits));
+let EV = [];
+/* 歸納一次只顯示一點：PT 是目前顯示的點，平板上逐點核對，不必一次捲過整頁 */
+let PT = 0;
+function ptNav(g) {
+  const n = g.points.length;
+  if (!n) return '';
+  PT = Math.min(Math.max(PT, 0), n - 1);
+  const word = (x) => (x.st === 'ok' ? '，已採用' : x.st === 'no' ? '，已決定不用' : '，尚未決定');
+  return `<nav class="ptnav" aria-label="逐點核對">
+    <button type="button" data-pt="${PT - 1}" ${PT === 0 ? 'disabled' : ''}>上一點</button>
+    <span class="ptdots">${g.points.map((x, i) => `<button type="button" class="dot ${x.st || ''}" data-pt="${i}" aria-label="第 ${i + 1} 點${word(x)}" ${i === PT ? 'aria-current="step"' : ''}></button>`).join('')}</span>
+    <span class="mute" aria-live="polite">第 ${PT + 1}／${n} 點</span>
+    <button type="button" data-pt="${PT + 1}" ${PT === n - 1 ? 'disabled' : ''}>下一點</button>
+  </nav>`;
+}
+function digest() { const k = key(), g = (S.dig ||= {})[k]; if (g && g.src === stamp()) return g; const a = ADVICE[D.words.join('/')]; return a && D.corpora[0].id !== 'user' ? { ...Obs.fromAdvice(a, EV), src: stamp(), by: 'Claude 預先歸納' } : null; }
+const keep = (g) => { (S.dig ||= {})[key()] = g; save(); };
+const known = () => { const g = digest(); return g ? g.points.filter((x) => x.st === 'ok') : []; };
+const FLD = [['res', '語料結果'], ['read', '可能的解釋'], ['teach', '教學建議']];
+function digestHTML() {
+  const g = digest(), done = g ? g.points.filter((x) => x.st).length : 0;
+  return `<section id="dg" aria-label="AI 協助歸納"><h3>AI 協助歸納</h3><p class="mute">${g ? `${E(g.by)}，<span id="dgn">已核對 ${done}／${g.points.length} 點</span>。文字可以直接修改。` : 'AI 會依這次的統計，說明主要差異、可能的解釋和教學建議。每一點都要附語料證據。'}</p>
+  ${g ? `<textarea class="core" data-core aria-label="主要差異">${E(g.core)}</textarea>${ptNav(g)}${g.points.map((x, i) => { if (i !== PT) return ''; const w = Obs.verify(D, x); return `<div class="pt ${x.st || ''}" data-p="${i}">${FLD.map(([k, n]) => `<div><label for="d-${i}-${k}">${n}</label><textarea id="d-${i}-${k}" data-f="${k}">${E(x[k])}</textarea></div>`).join('')}<p class="f bad" data-w ${w.length ? '' : 'hidden'}>請核對：${E(w.join('；'))}</p><details class="f"><summary>看語料證據（${x.ev.length} 項）</summary><ul>${x.ev.map((e) => `<li>${E(e.text)}</li>`).join('')}</ul></details><div class="f pair"><button data-dg="ok" aria-pressed="${x.st === 'ok'}">採用</button><button data-dg="no" aria-pressed="${x.st === 'no'}">不用</button></div></div>`; }).join('')}${g.limits.length ? `<div class="pt"><div class="f"><strong>還不能確定的事</strong><ul>${g.limits.map((x) => `<li>${E(x)}</li>`).join('')}</ul></div></div>` : ''}` : ''}
+  <p class="pair" style="margin-top:12px"><button id="dga" class="${g ? '' : 'go'}" ${cap.sample ? '' : 'hidden'}>${g ? '請 Claude 重新歸納' : '請 Claude 歸納'}</button>${g ? '<button id="dgc">複製歸納</button>' : ''}<span id="dgs" role="status"></span></p>
+  <details ${g || cap.sample ? '' : 'open'}><summary>改用其他 AI</summary><p class="mute">只會送出統計，不含語料例句。把提示詞貼到您的 AI 工具，再把回覆貼回來。</p><p class="pair" style="margin:8px 0"><button id="dgp">複製提示詞</button></p><textarea id="dgr" aria-label="其他 AI 的回覆" style="border-color:var(--ink);background:var(--bg);margin:0;min-height:80px"></textarea><button id="dgg" style="margin-top:8px">放入歸納</button></details></section>`;
+}
+function result() {
+  if (!ready) { $('res').innerHTML = ''; return; }
+  EV = Obs.evidence(D, opt()); const o = Obs.outline(D, opt()), sm = Obs.summary(D), col = (i) => `<div class="ol w${'ab'[i]}"><h4>${E(D.words[i])}</h4><dl>${o.side[i].map((x) => `<dt>${x.t}</dt><dd>${x.ws.map(E).join('、')}</dd>`).join('') || '<dd>沒有明顯較突出的詞</dd>'}</dl></div>`;
+  $('res').innerHTML = `<h3>查詢結果</h3>${sm.map((c) => `<p class="hit"><b>${E(c.name)}</b>${[0, 1].map((i) => `<span class="w${'ab'[i]}">${E(D.words[i])} <span class="n">${n0(c.hits[i])}</span> 次${c.pm ? ` <small>每 100 萬詞 ${c.pm[i].toFixed(1)} 次</small>` : ''}</span>`).join('')}</p>${((v) => { const m = Math.max(...v) || 1; return `<div class="hb" aria-hidden="true">${[0, 1].map((i) => `<div class="br ${'ab'[i]}"><i style="width:${Math.max(1, 100 * v[i] / m)}%"></i><span></span></div>`).join('')}</div>`; })(c.pm || c.hits)}`).join('')}
+  <div class="two" style="margin-top:22px">${col(0)}${col(1)}</div>${o.both.length ? `<p><span class="mute">兩個詞都常見：</span>${o.both.map(E).join('、')}</p>` : ''}<p class="mute">系統依統計整理，是相對常見的程度，不表示另一個詞不能這樣用。</p>
+  ${digestHTML()}<button id="mk" class="go" style="font-size:19px;padding:10px 24px">把結果做成 DDL 學習單</button>
+  <details style="margin-top:18px"><summary>看附近最常見的詞和次數</summary><p class="mute">左右 3 詞內的共同出現次數，已略去「我、這、了」等功能詞。</p>${sm.map((c) => `<div class="sum"><h4>${E(c.name)}</h4><div class="two" style="margin:0">${[0, 1].map((i) => `<div><b class="w${'ab'[i]}">${E(D.words[i])}</b><p style="font-size:16px">${c.top[i].map(([w, k]) => `${E(w)} <small>${n0(k)}</small>`).join('　')}</p></div>`).join('')}</div></div>`).join('')}</details>`;
+}
+/* 重新歸納時，保留教師已採用的點 */
+const putDigest = (t, by) => { const n = Obs.readDigest(t, D, EV), o = digest(), k = o ? o.points.filter((x) => x.st === 'ok') : []; keep({ core: o && o.ced ? o.core : n.core, ced: !!(o && o.ced), points: [...k, ...n.points], limits: n.limits, src: stamp(), by }); result(); $('dgs').textContent = `已歸納 ${n.points.length} 點${k.length ? `，並保留您採用的 ${k.length} 點` : ''}。請逐點核對。`; };
+$('res').oninput = (e) => { const t = e.target, g = digest(); if (!g || !(t.dataset.f || 'core' in t.dataset)) return; if (t.dataset.f) { const c = t.closest('[data-p]'), x = g.points[c.dataset.p]; x[t.dataset.f] = t.value; x.ed = true; const w = Obs.verify(D, x), b = c.querySelector('[data-w]'); b.hidden = !w.length; b.textContent = '請核對：' + w.join('；'); } else { g.core = t.value; g.ced = true; } keep(g); };
+$('res').onclick = async (e) => {
+  const b = e.target;
+  if (b.dataset.pt !== undefined && b.closest('.ptnav') && !b.disabled) { PT = +b.dataset.pt; result(); $('res').querySelector('.ptdots [aria-current=step]')?.focus(); return; }
+  if (b.dataset.dg) { const g = digest(), c = b.closest('[data-p]'), x = g.points[c.dataset.p]; x.st = x.st === b.dataset.dg ? undefined : b.dataset.dg; keep(g); c.className = `pt ${x.st || ''}`; c.querySelectorAll('[data-dg]').forEach((y) => y.setAttribute('aria-pressed', y.dataset.dg === x.st)); $('dgn').textContent = `已核對 ${g.points.filter((y) => y.st).length}／${g.points.length} 點`; const dot = $('res').querySelector(`.ptdots [data-pt="${c.dataset.p}"]`); if (dot) { dot.className = `dot ${x.st || ''}`; dot.setAttribute('aria-label', `第 ${+c.dataset.p + 1} 點${x.st === 'ok' ? '，已採用' : x.st === 'no' ? '，已決定不用' : '，尚未決定'}`); } }
+  if (b.id === 'dgp') copy(b, Obs.digestPrompt(D, EV)); if (b.id === 'dgc') copy(b, Obs.digestText(D, digest()));
+  if (b.id === 'dgg') { try { putDigest($('dgr').value, '其他 AI 歸納'); } catch (x) { $('dgs').textContent = x.message; } }
+  if (b.id === 'dga') { const k = key() + stamp(); b.disabled = true; $('dgs').textContent = 'Claude 正在歸納這組統計……'; let m = ''; try { const r = await cap.sample(Obs.digestPrompt(D, EV)); if (k !== key() + stamp()) m = '您已換了一組詞，這次的歸納沒有放入。'; else if (r.truncated) m = '回覆太長，沒有完整收到。請再試一次。'; else putDigest(r.text, 'Claude 歸納'); } catch (x) { m = x && x.code === 'not_granted' ? '沒有取得同意。可以改用其他 AI。' : x && x.code ? '目前無法歸納，請稍後再試，或改用其他 AI。' : x.message; } if ($('dga')) $('dga').disabled = false; if (m && $('dgs')) $('dgs').textContent = m; }
+};
+/* 一個詞：單一詞模式（只看搭配詞）；兩個詞：近義比較。第二格只在比較時顯示 */
+const setMode = (single) => { if ($('w2').closest('label')) $('w2').closest('label').hidden = single; $('dropB').hidden = single; $('l2').hidden = single; };
+const COCT_URL = 'https://bcoct.naer.edu.tw/cqpweb/';
+/* 生成查詢式後，告訴使用者在 COCT 哪裡按、怎麼設定、怎麼下載（按鈕名稱以 COCT 目前畫面為準） */
+const coctGuide = (frame) => `<section class="card coct-guide"><h3>到 COCT 查詢與下載</h3>
+<p><a class="go" href="${COCT_URL}" target="_blank" rel="noopener">開啟 COCT（新分頁）</a></p>
+<ol>
+<li>在 COCT 登入。帳號與密碼由您自己輸入，本頁不會代為輸入。</li>
+<li>在主選單選 <strong>Standard query</strong>。</li>
+<li>查詢模式選 <strong>CQP syntax</strong>（使用 CQP 查詢語法）。不要選 Simple query。</li>
+<li>語料庫（Restriction）：書面語選 <strong>書面語2026</strong>，口語選 <strong>口語2026</strong>。</li>
+<li>每頁筆數（Number of hits per page）設為 <strong>1000</strong>。</li>
+<li>把上方複製的查詢式貼到查詢框，按 <strong>開始查詢</strong>。每按一次算一次，每天最多 100 次。</li>
+${frame ? '<li>要看「後面接的名詞」，在結果頁使用 <strong>Frequency breakdown</strong>，觀察對象選「關鍵詞右邊的詞」（需實測確認）。</li>' : '<li>要看搭配詞，使用 <strong>Collocations</strong>，依畫面設定觀察視窗、統計公式與最低頻率。</li>'}
+<li>在結果頁找到下載功能，存成文字檔。請保留檔案開頭的「傳回 N 筆」，不要刪改內容。</li>
+<li>回到本頁，依序放入下載檔。</li>
+</ol>
+<p class="mute">按鈕位置或名稱若與上述不同，請回報，不要自行嘗試其他方法。遇到驗證碼、登入畫面或阻擋時，立即停止並回報，不要繞過。含語料的檔案不要放到公開處。</p></section>`;
+function confirm() {
+  if (MODE === 'formula' && FORM) {
+    WORDS = []; ready = false; $('s2').hidden = false; $('s3').hidden = true;
+    $('msg').textContent = `已產生查詢式（公式 ${FORM.formula}），請複製到 COCT 查詢。這類查詢在 COCT 的結果頁直接看次數和句子，不需要把檔案放回來。`;
+    $('qs').innerHTML = `<div class="card wa"><h3>${E(FORM.text)}</h3><code>${E(FORM.query)}</code><button data-q="${E(FORM.query)}">複製查詢式</button></div>` + coctGuide(false);
+    $('hot').hidden = true; go('query'); return;
+  }
+  const single = !$('w2').value.trim(), w = single ? [$('w1').value.trim()] : [$('w1').value.trim(), $('w2').value.trim()];
+  if (!single && !MODE) { $('msg').textContent = '請重新描述，說明要比較還是分別查。'; return; }
+  if (w.some((x) => !/^[\u3400-\u9fff]{1,6}$/.test(x)) || (!single && w[0] === w[1])) { $('msg').textContent = '請填入中文詞：一個詞查搭配詞，兩個不同的詞做比較。'; return; }
+  setMode(single);
+  if (single) {
+    $('w2').value = ''; WORDS = w; D = { mode: 'single', words: w, corpora: [] }; ready = false; $('s2').hidden = $('s3').hidden = false;
+    $('msg').textContent = FRAME ? '已產生查詢式，請複製到 COCT 查詢。' : `單一詞模式：查「${w[0]}」的搭配詞。`;
+    const qq = FRAME ? [{ simple: Obs.frameQuery(FRAME) }] : Obs.queries(w), hd = FRAME ? `「${E(w[0])}」＋名詞` : `「${E(w[0])}」`;
+    $('qs').innerHTML = qq.map((q) => `<div class="card wa"><h3>${hd}</h3><code>${E(q.simple)}</code><button data-q="${E(q.simple)}">複製查詢式</button></div>`).join('') + coctGuide(!!FRAME);
+    $('hot').textContent = Obs.loadAdvice(w); $('hot').hidden = !$('hot').textContent; $('l1').textContent = `「${w[0]}」的下載檔`; $('t1').value = ''; $('f1').value = ''; fileStatus(1);
+    go('query'); return;
+  }
+  const d = SETS.find((x) => [...x.words].sort().join() === [...w].sort().join()); WORDS = w; ready = !!d; $('s2').hidden = $('s3').hidden = !!d;
+  if (d) { D = d; $('qs').innerHTML = ''; $('msg').textContent = `已有${d.corpora.map((c) => c.name).join('和')}的查詢結果。`; } else {
+    $('msg').textContent = '這組詞還沒有結果，請依下面步驟查詢。'; $('qs').innerHTML = Obs.queries(w).map((q, i) => `<div class="card w${'ab'[i]}"><h3>「${E(w[i])}」</h3><code>${E(q.simple)}</code><button data-q="${E(q.simple)}">複製查詢式</button></div>`).join('') + coctGuide(false);
+    $('hot').textContent = Obs.loadAdvice(w); $('hot').hidden = !$('hot').textContent; $('l1').textContent = `「${w[0]}」的下載檔`; $('l2').textContent = `「${w[1]}」的下載檔`; [1, 2].forEach((i) => { $('t' + i).value = ''; $('f' + i).value = ''; fileStatus(i); });
+  }
+  draw();
+}
+let FRAME = null, MODE = null, FORM = null;
+/* 已有資料的詞組：按一下直接看結果，不必到 COCT 查詢 */
+$('pre').insertAdjacentHTML('beforeend', SETS.map((d, i) => `<button type="button" data-i="${i}">${E(d.words.join('／'))}</button>`).join(''));
+$('pre').onclick = (e) => { const i = e.target.dataset.i; if (i == null) return; const w = SETS[i].words; $('req').value = `${w[0]}和${w[1]}有什麼不同？`; $('w1').value = w[0]; $('w2').value = w[1]; FRAME = null; FORM = null; MODE = 'compare'; $('plan').textContent = `我會比較「${w[0]}」和「${w[1]}」的用法差異。`; setOk(true); confirm(); };
+const INTENT = /比較|差異|差別|不同|一樣|相同|有什麼差/;
+const setOk = (on) => { $('ok').disabled = !on; };
+const INTRO = '請用一句話描述要觀察的用法，再按「整理需求」。';
+const parse = () => {
+  const txt = $('req').value, fm = Obs.parseFormula(txt);
+  FORM = null; FRAME = null; MODE = null; setOk(true);
+  /* 先用公式表（F1–F13）認需求；F1 走原本「後面緊接名詞」流程，其他公式只產生查詢式，到 COCT 直接看結果 */
+  if (fm && !fm.ok) { $('plan').textContent = fm.errors.join('；') + '。請換一種說法，或重新描述。'; $('msg').textContent = ''; setOk(false); return; }
+  if (fm && fm.formula !== 'F1') { FORM = fm; MODE = 'formula'; $('w1').value = ''; $('w2').value = ''; $('plan').textContent = fm.text; $('msg').textContent = ''; return; }
+  const f = fm ? { target: fm.slots.t, slot: 'next', nextPos: 'noun', targetPos: fm.slots.vset || null, nounScope: fm.slots.nset || 'common' } : Obs.parseFrame(txt);
+  FRAME = f;
+  if (f) { $('w1').value = f.target; $('w2').value = ''; setMode(true); MODE = 'single'; $('plan').textContent = fm ? `${fm.text}結果：「${f.target}＋名詞」的組合，依次數排序。` : Obs.frameText(f); $('msg').textContent = ''; return; }
+  const r = Obs.parseRequest(txt), lost = /名詞|形容詞|動詞/.test(txt);
+  $('w1').value = r.words[0] || ''; $('w2').value = r.words[1] || ''; setMode(r.words.length === 1);
+  const [a, b] = r.words;
+  if (r.words.length === 1) { MODE = 'single'; $('plan').textContent = `我會查「${a}」的搭配詞。`; }
+  else if (r.words.length >= 2 && INTENT.test(txt)) { MODE = 'compare'; $('plan').textContent = `我會比較「${a}」和「${b}」的用法差異。`; }
+  else if (r.words.length >= 2) { $('plan').textContent = `我看不出要比較「${a}」和「${b}」，還是分別查它們的搭配詞。請重新描述。`; setOk(false); }
+  else { $('plan').textContent = ''; setOk(false); }
+  $('msg').textContent = lost ? '這個句子的條件較多，需要 AI 協助判斷；目前尚未連接。請先用「「生」後面接名詞」這樣的寫法，或重新描述。' : (r.issues.join('；') || '');
+};
+$('say').onsubmit = (e) => { e.preventDefault(); parse(); }; $('ok').onclick = confirm;
+$('redo').onclick = () => { $('req').value = ''; FRAME = null; MODE = null; FORM = null; setOk(false); $('plan').textContent = INTRO; $('msg').textContent = ''; $('req').focus(); };
+$('run').onclick = () => { try { const single = !$('w2').value.trim(); D = single ? Obs.fromPastedSingle($('w1').value.trim(), $('cn').value, $('t1').value) : Obs.fromPasted([$('w1').value.trim(), $('w2').value.trim()], $('cn').value, $('t1').value, $('t2').value); ready = true; $('err').textContent = ''; $('msg').textContent = '已讀取結果。'; draw(); $('res').scrollIntoView(); } catch (e) { $('err').textContent = e.message; } };
+/* 每個下載檔放入後立即檢查：是不是 COCT 的檔案、是不是這個詞、同一個語料庫 */
+function fileStatus(i) {
+  const txt = $('t' + i).value.trim(), el = $('st' + i), w = WORDS[i - 1], other = WORDS[2 - i];
+  const say = (m, ok) => { el.textContent = m; el.className = 'chk ' + (ok === undefined ? '' : ok ? 'ok' : 'err'); };
+  if (!txt) return say(`還沒有放入「${w}」的檔案。`);
+  try {
+    const r = Obs.parseColloc(txt);
+    if (!r.rows.length) throw new Error('讀不到搭配詞資料。請確認是 COCT 下載的文字檔。');
+    if (r.word && r.word !== w) throw new Error(r.word === other ? `這是「${other}」的檔案，請放到另一格。` : `這個檔案查的是「${r.word}」，不是「${w}」。`);
+    say(`已讀入：傳回 ${r.hits ? r.hits.toLocaleString() : '—'} 筆，搭配詞 ${r.rows.length} 個。`, true);
+  } catch (x) { say(x.message, false); }
+}
+[1, 2].forEach((i) => {
+  $('f' + i).onchange = async (e) => { const f = e.target.files[0]; if (f) { $('t' + i).value = await f.text(); fileStatus(i); } };
+  $('t' + i).oninput = () => fileStatus(i);
+});
+
+/* 語音：平台內用 dictation，其他網站用瀏覽器語音辨識；都沒有就不顯示 */
+function voice(d) {
+  const b = $('mic'); let on = false, base = ''; b.hidden = false;
+  const set = (x, m) => { on = x; b.setAttribute('aria-pressed', x); b.textContent = x ? '說完了' : '用說的'; $('live').textContent = m || (x ? '請說，例如「以為和認為有什麼不同」' : ''); }, done = (t) => { base += t; $('req').value = base.trim(); parse(); };
+  if (d) { d.onPartial(({ text }) => { if (on) $('live').textContent = text; }); d.onFinal(({ text }) => done(text)); d.onState(({ state }) => { if (state === 'idle' && on) set(false); }); b.onclick = () => { if (on) { d.stop(); set(false); return; } base = ''; d.start().then(() => set(true)).catch((x) => { if (x && x.code === 'not_granted') b.hidden = true; $('live').textContent = '沒有開啟麥克風，請直接輸入。'; }); }; return; }
+  const R = window.SpeechRecognition || window.webkitSpeechRecognition, r = new R(); r.lang = 'zh-TW'; r.interimResults = true;
+  r.onresult = (e) => { const x = e.results[e.results.length - 1], t = x[0].transcript; if (x.isFinal) done(t); else $('live').textContent = t; }; r.onend = () => set(false); r.onerror = () => set(false, '沒有聽清楚，或麥克風沒有開啟。請再試一次，或直接輸入。');
+  b.onclick = () => { if (on) r.stop(); else { base = ''; try { r.start(); set(true); } catch { set(false, '請直接輸入。'); } } };
+}
+
+/* ── 介面二：DDL 學習單 ── */
+const bars = (p) => { const m = Math.max(...p.bars.flatMap((b) => b.v)); return `<p class="mute" style="margin-bottom:10px">${E(p.unit)}</p>` + p.bars.map((b) => `<div class="row"><div class="t">${E(b.label)}${b.tag ? ` <small>${E(b.tag)}</small>` : ''}</div>${[0, 1].map((i) => `<div class="br ${'ab'[i]}"><i style="width:${Math.max(.4, 100 * b.v[i] / m)}%"></i><span>${b.less[i] ? '不到 ' : ''}${b.pct ? b.v[i].toFixed(1) + '%' : Obs.r1(b.v[i])}</span></div>`).join('')}</div>`).join(''); };
+const groups = (p) => p.groups.map((g, i) => `<div class="grp w${'ab'[i]}"><b>${E(g.word)}</b><ul>${g.items.map((x) => `<li>${E(x.w)}</li>`).join('')}</ul></div>`).join('');
+const TIER = { known: '學生已學過', target: '這次要學', hard: '太難，只附解釋', drop: '不放', ask: '詞表沒有，請選擇' };
+const lvT = (l) => (l == null ? '詞表沒有' : `第 ${l} 級`);
+const ovText = (t) => { const r = Obs.over(t, opt(), D.words); return r.over.length || r.miss.length ? `較難的詞：${[...r.over.map((x) => `${E(x.w)}（第 ${x.level} 級）`), ...r.miss.map((w) => `${E(w)}（詞表沒有）`)].join('、')}` : `都在第 ${opt().level} 級以內`; };
+const fitted = (p) => Obs.merged(p, rev(), opt().gloss);
+const ovLines = (t, p) => t.split('\n').map((x) => x.trim()).filter(Boolean).map((x) => { const r = Obs.over(x.replace(/（[^）]*）/g, ''), { ...opt(), quoted: 1 }, [...D.words, ...Object.keys(fitted(p).gl)]); return { x, h: [...r.over.map((y) => `${y.w}（${y.level}）`), ...r.miss] }; });
+const otherLines = (p) => P.filter((q) => q.id !== p.id).map((q) => (rev()[q.id] || {}).lines || '');
+const issueHTML = (t, p) => { const r = Obs.lineIssues(D, p, t, otherLines(p)), bad = r.lines.map((n, i) => [i, n]).filter(([, n]) => n.length); return r.card.length || bad.length ? `<div class="tc" style="margin-top:8px"><strong>例句檢查</strong><ul>${r.card.map((x) => `<li class="wa">${E(x)}</li>`).join('')}${bad.map(([i, n]) => `<li class="wa">第 ${i + 1} 句：${E(n.join('；'))}</li>`).join('')}</ul></div>` : (t.trim() ? '<p class="mute" style="margin-top:8px">例句檢查：沒有發現問題。</p>' : ''); };
+const lineHTML = (t, p) => issueHTML(t, p) + _lineHTML(t, p);
+const _lineHTML = (t, p) => { const a = ovLines(t, p); return a.length ? `<p class="mute" style="margin-top:8px">每句最好只有一個較難的詞（已附解釋的新詞不算）。${a.filter((y) => y.h.length < 2).length}／${a.length} 句符合。人名、地名也可能算進去，請您判斷。</p><ol class="le">${a.map((y) => `<li class="${y.h.length < 2 ? '' : 'wa'}">${y.h.length ? `較難：${E(y.h.join('、'))}` : '沒有較難的詞'}</li>`).join('')}</ol><button data-sort>把容易的句子排前面</button>${(rev()[p.id] || {}).ai ? ' <small class="mute">排序會改變例句編號；AI 初稿若寫了「看例 n」，排序後請重新請 AI 設計。</small>' : ''}` : ''; };
+/* 教師看詞表分工；學生頁不顯示級別 */
+function wordHTML(p, m, ai) {
+  const all = m.words.filter((x, i, a) => a.findIndex((y) => y.w === x.w) === i); if (!all.length && !p.skip.length) return ''; const id = E(p.id), R = rev()[p.id] || {}, hard = all.filter((x) => x.tier !== 'known'), ok = all.filter((x) => x.tier === 'known'), rest = p.skip.filter((x) => !all.some((y) => y.w === x.w));
+  const row = (x) => `<li data-w="${E(x.w)}"><b class="${x.side == null ? '' : 'w' + 'ab'[x.side]}">${E(x.w)}</b><small>${lvT(x.level)}</small><select data-tr aria-label="「${E(x.w)}」的用途">${Object.entries(TIER).filter(([k]) => k !== 'ask' || x.tier === 'ask').filter(([k]) => k !== 'drop' || p.groups).map(([k, n]) => `<option value="${k}" ${x.tier === k ? 'selected' : ''}>${n}</option>`).join('')}</select><span><input type="text" data-gl aria-label="「${E(x.w)}」的簡單解釋" placeholder="寫一句簡單解釋，空白就不顯示" value="${E(m.gl[x.w] || '')}">${ai.gloss && ai.gloss[x.w] && ai.gloss[x.w] !== m.gl[x.w] ? `<div class="sug"><span><b>AI 建議：</b>${E(ai.gloss[x.w])}</span><button data-ug>套用</button></div>` : ''}</span></li>`;
+  return `<div class="full wd"><strong>用詞表安排新詞</strong><p class="mute">${all.length} 個詞中，${all.length - hard.length} 個不超過學生級別。下面的解釋是 AI 初稿，按「採用」後學生才看得到。</p>${hard.length ? `<ul>${hard.map(row).join('')}</ul>` : ''}
+  ${ok.length || rest.length ? `<details><summary>調整其他詞${rest.length ? `（另有 ${rest.length} 個詞沒有放進學習單）` : ''}</summary>${ok.length ? `<p><span class="mute">學生已學過，按一下改成「這次要學」：</span> ${ok.map((x) => `<button data-mv="${E(x.w)}" data-to="target">${E(x.w)}</button>`).join(' ')}</p>` : ''}${rest.length ? `<p style="margin-top:8px"><span class="mute">沒有放進學習單${p.groups ? '，按一下放入並附解釋' : ''}：</span> ${rest.map((x) => (p.groups ? `<button data-mv="${E(x.w)}" data-to="hard">${E(x.w)} <small>${lvT(x.level)}</small></button>` : `${E(x.w)} <small>${lvT(x.level)}</small>`)).join(' ')}</p>` : ''}</details>` : ''}</div>`;
+}
+const LB = { ok: '已採用', no: '已決定不用', todo: '尚未核對', stale: '內容已因設定改變，請重新核對' };
+function tCard(p) {
+  const R = rev()[p.id] || {}, st = Obs.status(p, rev()), m = Obs.merged(p, rev(), opt().gloss), ai = R.ai || {}, id = E(p.id), qz = Obs.quiz(D, p), kn = known().filter((x) => x.ev.some((e) => e.pid === p.id));
+  return `<article class="band ph ${st}" data-id="${id}"><header><span class="mute">${E(p.type)}</span><h3>${E(p.title)}</h3></header>
+  <div>${p.groups ? groups(m) : bars(p)}<div class="tc ev"><strong>語料證據</strong><ul>${p.teach.map((t) => `<li>${E(t)}</li>`).join('')}</ul><strong>解讀時注意</strong><ul>${p.care.map((t) => `<li>${E(t)}</li>`).join('')}</ul>${kn.length ? `<strong>您採用的歸納</strong><ul>${kn.map((x) => `<li>${E(x.res)}${E(x.read)}</li>`).join('')}</ul>` : ''}${ai.drop ? `<strong class="wa">AI 建議不用這組</strong><ul><li>${E(ai.drop)}</li></ul>` : ''}${ai.comment ? `<strong>AI 說明</strong><ul><li>${E(ai.comment)}</li></ul>` : ''}</div></div>
+  <div class="st">${Obs.STEPS.map(([k, n]) => `<div><label for="q-${id}-${k}">${n}</label><textarea id="q-${id}-${k}" data-k="${k}">${E(m.ask[k])}</textarea><small class="ov" data-ov="${k}">${ovText(m.ask[k])}</small>${ai[k] ? (m.ask[k] === ai[k] ? `<div class="sug"><span><b>AI 初稿</b>，請審核。系統原題：${E(p.ask[k])}</span><button data-undo="${k}">還原系統原題</button></div>` : `<div class="sug"><span><b>AI 初稿：</b>${E(ai[k])}</span><button data-use="${k}">改用 AI 初稿</button></div>`) : ''}</div>`).join('')}
+  <div><label for="b-${id}">學生寫完推論後看到的回饋</label><textarea id="b-${id}" data-fb>${E(m.fb || Obs.feedback(D, fitted(p)))}</textarea><small class="ov" data-ov="fb">${ovText(m.fb || Obs.feedback(D, fitted(p)))}</small></div></div>
+  ${wordHTML(p, m, ai)}
+  <div class="full"><details ${m.lines ? 'open' : ''}><summary>放入語料例句，讓學生觀察</summary><label for="e-${id}" class="mute">一行一句。請確認您有權使用；匯出的學習單會包含這些句子。</label><textarea id="e-${id}" data-ln>${E(m.lines)}</textarea><div data-le>${lineHTML(m.lines, p)}</div><div class="lk">${p.look.map((l) => `<div><code>${E(l.q)}</code><button data-q="${E(l.q)}">複製</button></div>`).join('')}</div></details>
+  ${qz.length ? `<details><summary>先猜猜看（${qz.length} 題，依語料自動產生）</summary><ul>${qz.map((q) => `<li>${E(q.q)}<br><small>${E(q.why)}</small></li>`).join('')}</ul></details>` : ''}
+  ${p.grammar.length ? `<strong>語法點鷹架</strong> <small>系統自動對應，勾選後學生才看得到</small><ul class="gp">${p.grammar.map((g) => `<li><label><input type="checkbox" data-g="${g.id}" ${m.grammar.some((x) => x.id === g.id) ? 'checked' : ''}><span><b>${E(g.name)}</b> <small>第 ${g.level} 級</small><br>${E(g.ex)}${g.unsure ? '<br><small>這個語法點只適用狀態動詞，請確認。</small>' : ''}</span></label></li>`).join('')}</ul>` : ''}</div>
+  <div class="dec full"><button data-st="ok" aria-pressed="${st === 'ok'}">採用</button><button data-st="no" aria-pressed="${st === 'no'}">不用</button><span class="mute" data-l>${LB[st]}</span><input type="text" data-note id="n-${id}" aria-label="修改或不用的理由" placeholder="修改或不用的理由（選填）" value="${E(m.note)}"></div></article>`;
+}
+function count() { const s = P.map((p) => Obs.status(p, rev())), k = s.filter((x) => x === 'ok').length, n = k + s.filter((x) => x === 'no').length; $('cnt').textContent = `已核對 ${n}／${P.length} 組，採用 ${k} 組`; $('pgi').style.width = (P.length ? 100 * n / P.length : 0) + '%'; $('exp').hidden = !k || !cap.save; }
+/* 單一詞結果：次數、每百萬詞、顯著搭配詞與來源版本；不產生學習單 */
+function singleHTML(rep) {
+  const rows = rep.rows.map((x) => `<tr><td>${E(x.w)}</td><td>${n0(x.freq)}</td><td>${x.per1000.toFixed(1)}</td></tr>`).join('');
+  return `<h3>搭配詞統計：「${E(rep.word)}」</h3><p class="hit"><b>${E(rep.corpus)}</b><span class="wa">${E(rep.word)} <span class="n">${n0(rep.hits)}</span> 次 <small>每 100 萬詞 ${rep.perMillion.toFixed(1)} 次</small></span></p>
+  ${rep.rows.length ? `<table class="sg"><thead><tr><th>搭配詞</th><th>共現次數</th><th>每千次</th></tr></thead><tbody>${rows}</tbody></table>` : '<p class="mute">沒有達到顯著門檻的搭配詞。</p>'}
+  <p class="mute">${E(rep.note)}</p><p class="mute">${E(rep.credit)}</p>`;
+}
+function drawSingle() {
+  if (face === 'ddl') face = 'query';
+  FACES.forEach((f) => { $(f).hidden = f !== face; $('f-' + f).setAttribute('aria-pressed', f === face); });
+  $('res').innerHTML = ready && D.result ? singleHTML(Obs.singleReport(D)) : '';
+  $('cr').textContent = D.result ? Obs.corpusCredit(D) : ''; $('cr').parentNode.hidden = !D.result;
+}
+function draw() {
+  $('f-ddl').disabled = D.mode === 'single';
+  if (D.mode === 'single') return drawSingle();
+  const [a, b] = D.words; P = Obs.analyse(D, opt());
+  FACES.forEach((f) => { $(f).hidden = f !== face; $('f-' + f).setAttribute('aria-pressed', f === face); }); TABS.forEach((t) => { $(t).hidden = t !== tab; $('t-' + t).setAttribute('aria-pressed', t === tab); });
+  result(); $('ttl').innerHTML = `語料中有 ${P.length} 個值得觀察的 <span class="wa">${E(a)}</span>／<span class="wb">${E(b)}</span> 現象`; count();
+  if (face === 'ddl' && tab === 'teacher') $('tl').innerHTML = P.length ? P.map(tCard).join('') : '<p class="band empty">這組結果沒有足夠明顯的差異。可以換一個語料庫，或換一組詞。</p>';
+  if (face === 'ddl' && tab === 'student') { const d = sheet(), k = key(); if (d.items.length) mountSheet($('student'), d, { get: () => S.ans[k], set: (v) => { S.ans[k] = v; save(); } }); else { $('student').onclick = (e) => { if (e.target.dataset.go) { tab = 'teacher'; draw(); } }; $('student').innerHTML = '<div class="band empty"><p>還沒有可以使用的內容。教師核對並採用後，學習單才會出現在這裡。</p><p style="margin-top:16px"><button class="go" data-go="1">前往教師核對</button></p></div>'; } }
+  if (tab === 'record') $('rec').textContent = fullRecord(); $('cr').textContent = Obs.credit(D); $('cr').parentNode.hidden = face === 'ddl' && tab === 'student';
+}
+const go = (f) => { face = f; draw(); scrollTo(0, 0); };
+FACES.forEach((f) => ($('f-' + f).onclick = () => go(f))); TABS.forEach((t) => ($('t-' + t).onclick = () => { tab = t; draw(); })); $('lv').onchange = draw; $('sf').onchange = draw;
+const at = (e) => { const c = e.target.closest('[data-id]'); return c && [c, P.find((p) => p.id === c.dataset.id)]; };
+const entry = (p) => { const R = rev(), s = Obs.sign(p), o = R[p.id]; if (!o || (o.src && o.src !== s)) R[p.id] = { ...(o && o.ai ? { ai: o.ai } : {}), ...(o && o.lines ? { lines: o.lines } : {}) }; R[p.id].src = s; return R[p.id]; };
+const redraw = (c, p) => { const o = [...c.querySelectorAll('details')].map((x) => x.open); c.outerHTML = tCard(p); const n = $('tl').querySelector(`[data-id="${p.id}"]`); n.querySelectorAll('details').forEach((x, i) => { if (o[i]) x.open = true; }); };
+$('tl').oninput = (e) => {
+  const x = at(e); if (!x) return; const [, p] = x, r = entry(p), t = e.target, d = t.dataset;
+  if (d.k) { r.ask ||= {}; if (t.value.trim() && t.value !== p.ask[d.k]) r.ask[d.k] = t.value; else delete r.ask[d.k]; } else if ('fb' in d) { if (t.value.trim() && t.value !== Obs.feedback(D, fitted(p))) r.fb = t.value; else delete r.fb; } else if ('ln' in d) { r.lines = t.value; x[0].querySelector('[data-le]').innerHTML = lineHTML(t.value, p); } else if ('gl' in d) (r.gl ||= {})[t.closest('[data-w]').dataset.w] = t.value; else if ('tr' in d) (r.tier ||= {})[t.closest('[data-w]').dataset.w] = t.value; else if ('note' in d) r.note = t.value; else if (d.g) (r.gram ||= {})[d.g] = t.checked; if (d.k || 'fb' in d) x[0].querySelector(`[data-ov=${d.k || 'fb'}]`).innerHTML = ovText(t.value); save(); if ('tr' in d) redraw(x[0], p);
+};
+$('tl').onclick = (e) => {
+  const t = e.target, d = t.dataset; if (d.q) return copy(t, d.q);
+  const mv = t.closest('[data-mv]'); if (mv) { const [c, p] = at(e); (entry(p).tier ||= {})[mv.dataset.mv] = mv.dataset.to; save(); return redraw(c, p); }
+  if ('ug' in d) { const [c, p] = at(e), w = t.closest('[data-w]').dataset.w; (entry(p).gl ||= {})[w] = entry(p).ai.gloss[w]; save(); return redraw(c, p); }
+  if ('sort' in d) { const [c, p] = at(e), b = c.querySelector('[data-ln]'); b.value = ovLines(b.value, p).sort((x, y) => x.h.length - y.h.length).map((x) => x.x).join('\n'); entry(p).lines = b.value; c.querySelector('[data-le]').innerHTML = lineHTML(b.value, p); return save(); }
+  if (d.undo) { const [c, p] = at(e), r = entry(p); delete r.ask[d.undo]; save(); return redraw(c, p); }
+  if (d.use) { const [c, p] = at(e), r = entry(p); (r.ask ||= {})[d.use] = r.ai[d.use]; c.querySelector(`[data-k=${d.use}]`).value = r.ai[d.use]; c.querySelector(`[data-ov=${d.use}]`).innerHTML = ovText(r.ai[d.use]); t.textContent = '已套用'; save(); }
+  if (d.st) { const [c, p] = at(e), r = entry(p); if (r.st === d.st) delete r.st; else r.st = d.st; const st = Obs.status(p, rev()); c.className = `band ph ${st}`; c.querySelectorAll('[data-st]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.st === st)); c.querySelector('[data-l]').textContent = LB[st]; count(); save(); }
+};
+const putAI = (t) => { const a = Obs.readAI(t, P); let n = 0; for (const id in a) { const p = P.find((x) => x.id === id), r = entry(p); r.ai = a[id]; r.ask ||= {}; Obs.STEPS.forEach(([k]) => { if (a[id][k]) { r.ask[k] = a[id][k]; n++; } }); } save(); draw(); $('aie').textContent = `AI 已設計 ${Object.keys(a).length} 組、${n} 個提問，已放成初稿。請逐題審核，可直接修改，或還原系統原題。`; };
+$('ai').onclick = (e) => copy(e.target, Obs.aiPrompt(D, P, known().map((x) => x.res), opt().level)); $('aig').onclick = () => { try { putAI($('air').value); $('air').value = ''; } catch (e) { $('aie').textContent = e.message; } };
+$('aic').onclick = async (e) => { const b = e.target, k = key(); b.disabled = true; $('aie').textContent = 'Claude 正在看這組統計……'; try { const r = await cap.sample(Obs.aiPrompt(D, P, known().map((x) => x.res), opt().level, Object.fromEntries(P.map((p) => [p.id, (rev()[p.id] || {}).lines || ''])))); if (k !== key()) $('aie').textContent = '您已換了一組詞，這次的建議沒有放入。'; else if (r.truncated) $('aie').textContent = '回覆太長，沒有完整收到。請降低級別，或改用複製提示詞。'; else putAI(r.text); } catch (x) { $('aie').textContent = x && x.code === 'not_granted' ? '沒有取得同意。可以改用複製提示詞。' : x && x.code ? '目前無法取得建議，請稍後再試，或改用複製提示詞。' : x.message; } b.disabled = false; };
+$('crec').onclick = (e) => copy(e.target, fullRecord()); $('ctw').onclick = (e) => copy(e.target, Obs.worksheet(D, Obs.adopted(P, rev(), opt().gloss), true, $('sf').value === 'off' ? null : opt()));
+$('clr').onclick = (e) => { const b = e.target; if (b.dataset.sure) { S.rev[key()] = {}; if (S.dig) delete S.dig[key()]; save(); delete b.dataset.sure; b.textContent = '清除這組詞的核對'; draw(); } else { b.dataset.sure = 1; b.textContent = '再按一次確定清除'; setTimeout(() => { delete b.dataset.sure; b.textContent = '清除這組詞的核對'; }, 4000); } };
+
+/* 匯出單一 HTML：樣式、資料與程式都放在檔案內 */
+async function build() {
+  const c = window.SHEET_CSS;
+  const d = sheet(), K = 'ddl-' + D.words.join('-') + '-' + Date.now(), t = `${D.words.join('和')}有什麼不同`;
+  return `<!DOCTYPE html>\n<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${E(t)}</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap"><style>${c.replace(/<\//g, '<\\/')}</style></head><body><main id="app"></main><script>const DATA=${JSON.stringify(d).replace(/</g, '\\u003c')};\n${mountSheet.toString().replace(/<\/script/gi, '<\\/script')}\nconst K=${JSON.stringify(K)};mountSheet(document.getElementById('app'),DATA,{get(){try{return JSON.parse(localStorage.getItem(K))}catch{return null}},set(v){try{localStorage.setItem(K,JSON.stringify(v))}catch{}}});<\/script></body></html>`;
+}
+$('exp').onclick = async () => { $('exs').textContent = ''; try { await cap.save(`DDL學習單_${D.words.join('_')}.html`, await build()); $('exs').textContent = '已產生檔案。'; } catch { $('exs').textContent = '這次沒有存檔，可以再按一次。'; } };
+const chk = () => { const r = Obs.checkQuery($('cq').value); $('cqr').textContent = r.ok ? '可以使用。' : [...r.errors, ...r.load].join('；'); $('cqr').className = r.ok ? '' : 'wa'; }; $('cq').oninput = chk; chk();
+
+/* 啟動 */
+try { S = { rev: {}, ans: {}, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; for (const k in S.ans) if (S.ans[k] && Object.values(S.ans[k]).some((x) => x && typeof x === 'object' && !x.a)) delete S.ans[k]; } catch {}
+const boot = (s) => { if (s && s.f) { F.forEach((i) => { if (s.f[i] != null) $(i).value = s.f[i]; }); if (s.S) S = s.S; if (s.D) D = s.D; else if (s.i >= 0) D = SETS[s.i]; tab = s.tab || tab; face = s.face || face; } draw(); }, C = window.claude;
+try { const h = C && C.hot; if (h && h.snapshot) h.snapshot(() => ({ f: Object.fromEntries(F.map((i) => [i, $(i).value])), S, tab, face, i: SETS.indexOf(D), D: SETS.includes(D) ? null : D })); if (h && h.ready) h.ready(boot); else boot(h && h.data); } catch { boot(); }
+if (!P.length) draw();
+if (C && C.use) {
+  C.use('dictation').then((d) => d && voice(d)).catch(() => {}); C.use('sample').then((s) => { if (s) { cap.sample = s; $('aic').hidden = false; if ($('dga')) $('dga').hidden = false; } }).catch(() => {});
+  C.use('downloads').then((d) => { if (d) { cap.save = (filename, data) => d.save({ filename, data }); count(); } }).catch(() => {});
+} else {
+  if (window.SpeechRecognition || window.webkitSpeechRecognition) voice(null);
+  cap.save = async (n, t) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t], { type: 'text/html' })); a.download = n; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }; count();
+}
+}

@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <clipPath id="glass"><circle cx="264" cy="237" r="100"/></clipPath>
+    <symbol id="spark" viewBox="-10 -10 20 20" overflow="visible">
+      <path d="M0 -10 C1 -3 3 -1 10 0 C3 1 1 3 0 10 C-1 3 -3 1 -10 0 C-3 -1 -1 -3 0 -10 Z"/>
+    </symbol>
+  </defs>
+
+  <!-- 米白圓角方形底 -->
+  <rect width="512" height="512" rx="112" fill="#F4F1EA"/>
+
+  <g transform="translate(256 262) scale(.88) translate(-256 -256)">
+  <!-- 握柄（森林綠，焦糖端蓋，灰色金屬環） -->
+  <g stroke-linecap="round">
+    <line x1="182" y1="319" x2="80" y2="421" stroke="#1F4E3D" stroke-width="44"/>
+    <line x1="182" y1="319" x2="155" y2="346" stroke="#A9AEB0" stroke-width="22"/>
+    <line x1="104" y1="397" x2="82" y2="419" stroke="#E0A956" stroke-width="32"/>
+    <line x1="150" y1="351" x2="104" y2="397" stroke="#2C6A52" stroke-width="32" stroke-linecap="butt"/>
+    <line x1="156" y1="345" x2="146" y2="355" stroke="#E0A956" stroke-width="32" stroke-linecap="butt"/>
+    <line x1="134" y1="358" x2="114" y2="378" stroke="#5E977F" stroke-width="6"/>
+  </g>
+
+  <!-- 鏡框 -->
+  <circle cx="264" cy="237" r="124" fill="#1F4E3D"/>
+  <circle cx="264" cy="237" r="118" fill="#E0A956"/>
+  <circle cx="264" cy="237" r="103" fill="#1F4E3D"/>
+
+  <!-- 鏡片 -->
+  <circle cx="264" cy="237" r="100" fill="#E6F0EE"/>
+  <g clip-path="url(#glass)">
+    <!-- 兩張對比卡片 -->
+    <g transform="rotate(-8 222 244)">
+      <rect x="180" y="196" width="84" height="100" rx="14" fill="#F3C07A" stroke="#E98A6B" stroke-width="7"/>
+      <circle cx="206" cy="270" r="7" fill="#E98A6B"/>
+      <rect x="220" y="266" width="30" height="8" rx="4" fill="#E98A6B" opacity=".7"/>
+    </g>
+    <g transform="rotate(7 306 240)">
+      <rect x="262" y="194" width="88" height="100" rx="14" fill="#F7FAF8" stroke="#86B9AE" stroke-width="7"/>
+      <rect x="276" y="212" width="40" height="22" rx="5" fill="#86B9AE" opacity=".7"/>
+      <rect x="290" y="262" width="44" height="7" rx="3.5" fill="#86B9AE" opacity=".8"/>
+      <rect x="290" y="276" width="30" height="7" rx="3.5" fill="#86B9AE" opacity=".6"/>
+    </g>
+    <!-- 鏡面反光 -->
+    <path d="M196 182 a84 84 0 0 1 46 -40" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round" fill="none" opacity=".9"/>
+    <circle cx="190" cy="198" r="5" fill="#FFFFFF" opacity=".9"/>
+  </g>
+
+  <!-- COCT 字樣（圓角描邊字，不依賴字型） -->
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round" transform="translate(4 0)">
+    <g stroke="#1F4E3D" stroke-width="22">
+      <path d="M212 225 A17 17 0 1 0 212 249"/>
+      <circle cx="254" cy="237" r="17"/>
+      <path d="M300 225 A17 17 0 1 0 300 249"/>
+      <path d="M318 220 H350 M334 220 V255"/>
+    </g>
+    <g stroke="#F4F1EA" stroke-width="10">
+      <path d="M212 225 A17 17 0 1 0 212 249"/>
+      <circle cx="254" cy="237" r="17"/>
+      <path d="M300 225 A17 17 0 1 0 300 249"/>
+      <path d="M318 220 H350 M334 220 V255"/>
+    </g>
+  </g>
+
+  <!-- 焦糖偵探軟呢帽，斜戴在鏡框右上 -->
+  <g transform="translate(322 138) rotate(20) scale(.8)" stroke="#8A5A2B" stroke-width="5" stroke-linejoin="round">
+    <path d="M-92 22 C-70 6 70 6 92 22 C96 34 70 40 0 40 C-70 40 -96 34 -92 22 Z" fill="#D9A15A"/>
+    <path d="M-50 22 C-54 -12 -40 -40 -14 -44 C-4 -46 2 -36 10 -40 C34 -48 52 -20 50 22 C30 28 -30 28 -50 22 Z" fill="#E0A956"/>
+    <path d="M-50 8 C-30 14 30 14 51 8 L50 22 C30 28 -30 28 -50 22 Z" fill="#8A5A2B"/>
+    <path d="M-10 -38 C-2 -28 8 -30 14 -36" fill="none" stroke-width="4"/>
+  </g>
+
+  <!-- 暖金星芒 -->
+  <g fill="#E0A956">
+    <use href="#spark" x="392" y="70" width="44" height="44"/>
+    <use href="#spark" x="440" y="118" width="30" height="30"/>
+    <use href="#spark" x="424" y="164" width="22" height="22"/>
+  </g>
+</g>
+</svg>
