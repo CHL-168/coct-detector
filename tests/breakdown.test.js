@@ -11,7 +11,7 @@ r = O.parseBreakdown('1\t巧克力\t4\n2\t生活\t2\n', '生');
 ok(r.rows.length === 2 && r.rows[1].w === '生活', '只有右邊一個詞時照原樣保留');
 const C = '查詢 word="生" 傳回 100 筆\n1\t巧克力\t50\t9\t5\t3.2\t1\n';
 r = O.parseBreakdown(C, '生'); ok(r.colloc, '認出搭配詞檔');
-let e = ''; try { O.fromBreakdown(['生'], '書面語2026', [C]); } catch (x) { e = x.message; } ok(/Frequency breakdown/.test(e), '放錯成搭配詞檔時提示改下載');
+let e = ''; try { O.fromBreakdown(['生'], '書面語2026', [C]); } catch (x) { e = x.message; } ok(/頻率分析/.test(e), '放錯成搭配詞檔時提示改下載');
 const d = O.fromBreakdown(['漂亮', '美麗'], '書面語2026', [A.replace(/生/g, '漂亮'), A.replace(/生/g, '美麗')]);
 ok(d.mode === 'frame' && d.lists.length === 2 && d.lists[1].rows[0].w === '巧克力', '兩個詞各自讀入');
 e = ''; try { O.fromBreakdown(['好看'], '書面語2026', [A]); } catch (x) { e = x.message; } ok(/查的是「生」/.test(e), '檔案的詞不符時擋下');

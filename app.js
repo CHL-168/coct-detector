@@ -84,8 +84,19 @@ $('res').onclick = async (e) => {
 const setMode = (single) => { if ($('w2').closest('label')) $('w2').closest('label').hidden = single; $('dropB').hidden = single; $('l2').hidden = single; };
 const COCT_URL = 'https://bcoct.naer.edu.tw/cqpweb/';
 /* 生成查詢式後，告訴使用者在 COCT 哪裡按、怎麼設定、怎麼下載（按鈕名稱以 COCT 目前畫面為準） */
-const coctGuide = (frame) => `<section class="card coct-guide"><h3>到 COCT 查詢與下載</h3>
-<p class="need"><strong>要下載的檔案：</strong>${frame ? '每個詞一份 <strong>Frequency breakdown</strong> 檔（組合與次數），不是 Collocations 搭配詞檔' : '每個詞一份 <strong>Collocations</strong> 搭配詞檔'}。COCT 結果頁還能下載例句（Download）和 Distribution（分布）檔，本頁目前用不到。</p>
+/* COCT 結果頁右上「選擇動作…」選單可做的事與下載檔。依需求（AI 判斷的 output 或本機關鍵詞）決定這次要用哪一項 */
+const ACTS = {
+  breakdown: { act: '頻率分析', file: '頻率分析檔', what: '每種組合（例如「漂亮 衣服」）出現幾次' },
+  colloc: { act: '搭配詞…', file: '搭配詞檔', what: '常一起出現的詞與搭配強度' },
+  lines: { act: '下載…', file: '例句檔', what: '一句一句的例句' },
+};
+const OUT = { frequency_breakdown: 'breakdown', collocation: 'colloc', sentences: 'lines' };
+let NEED = null; /* 這次要下載的檔：breakdown／colloc／lines */
+const needFrom = (txt, out) => OUT[out] || (/例句|句子/.test(txt) ? 'lines' : /搭配/.test(txt) ? 'colloc' : null);
+const coctGuide = (kind, back) => { const a = ACTS[kind];
+  return `<section class="card coct-guide"><h3>到 COCT 查詢與下載</h3>
+<p class="need"><strong>這次要下載：${a.file}</strong>（${a.what}）。在 COCT 結果頁右上的「選擇動作…」選單選 <strong>${a.act.replace('…', '')}</strong>。${kind === 'breakdown' && back ? '不是「搭配詞」。' : ''}</p>
+<p class="mute">選單裡其他常用項目：頻率分析＝組合次數；搭配詞＝搭配強度；下載＝例句；分布＝在各類文本中的分布。</p>
 <p><a class="go" href="${COCT_URL}" target="_blank" rel="noopener">開啟 COCT（新分頁）</a></p>
 <ol>
 <li>在 COCT 登入。帳號與密碼由您自己輸入，本頁不會代為輸入。</li>
@@ -94,16 +105,16 @@ const coctGuide = (frame) => `<section class="card coct-guide"><h3>到 COCT 查�
 <li>語料庫（Restriction）：書面語選 <strong>書面語2026</strong>，口語選 <strong>口語2026</strong>。</li>
 <li>每頁筆數（Number of hits per page）設為 <strong>1000</strong>。</li>
 <li>把上方複製的查詢式貼到查詢框，按 <strong>開始查詢</strong>。每按一次算一次，每天最多 100 次。</li>
-${frame ? '<li>要看「後面接的名詞」，在結果頁選 <strong>Frequency breakdown</strong>，看整筆查詢結果（查詢詞＋名詞）的組合次數。</li>' : '<li>要看搭配詞，使用 <strong>Collocations</strong>，依畫面設定觀察視窗、統計公式與最低頻率。</li>'}
-<li>${frame ? '在 Frequency breakdown 頁' : '在 Collocations 頁'}找到下載功能，存成文字檔。請保留檔案開頭的「傳回 N 筆」，不要刪改內容。</li>
-<li>回到本頁，依序放入下載檔。</li>
+<li>在結果頁右上的「選擇動作…」選單選 <strong>${a.act}</strong>，按 <strong>執行！</strong>。${kind === 'breakdown' ? '頻率分析頁會列出整筆結果（查詢詞＋後面的詞）的各種組合與次數。' : kind === 'colloc' ? '依畫面設定觀察範圍、統計公式與最低頻率。' : ''}</li>
+<li>${kind === 'lines' ? '依畫面選擇下載格式，存成文字檔。' : `在${a.act.replace('…', '')}頁找到下載功能（名稱以畫面為準），存成文字檔。`}請保留檔案開頭的「傳回 N 筆」，不要刪改內容。</li>
+<li>${back ? '回到本頁，依序放入下載檔。' : '這類查詢不必把檔案放回本頁，在 COCT 頁面直接看結果即可；下載檔留作紀錄。'}</li>
 </ol>
-<p class="mute">按鈕位置或名稱若與上述不同，請回報，不要自行嘗試其他方法。遇到驗證碼、登入畫面或阻擋時，立即停止並回報，不要繞過。含語料的檔案不要放到公開處。</p></section>`;
+<p class="mute">按鈕位置或名稱若與上述不同，請回報，不要自行嘗試其他方法。遇到驗證碼、登入畫面或阻擋時，立即停止並回報，不要繞過。含語料的檔案不要放到公開處。</p></section>`; };
 function confirm() {
   if (MODE === 'formula' && FORM) {
     WORDS = []; ready = false; $('s2').hidden = false; $('s3').hidden = true;
     $('msg').textContent = `已產生查詢式（公式 ${FORM.formula}），請複製到 COCT 查詢。這類查詢在 COCT 的結果頁直接看次數和句子，不需要把檔案放回來。`;
-    $('qs').innerHTML = `<div class="card wa"><h3>${E(FORM.text)}</h3><code>${E(FORM.query)}</code><button data-q="${E(FORM.query)}">複製查詢式</button></div>` + coctGuide(false);
+    $('qs').innerHTML = `<div class="card wa"><h3>${E(FORM.text)}</h3><code>${E(FORM.query)}</code><button data-q="${E(FORM.query)}">複製查詢式</button></div>` + coctGuide(NEED || 'breakdown', false);
     $('hot').hidden = true; go('query'); return;
   }
   const single = !$('w2').value.trim(), w = single ? [$('w1').value.trim()] : [$('w1').value.trim(), $('w2').value.trim()];
@@ -114,7 +125,7 @@ function confirm() {
     $('w2').value = ''; WORDS = w; D = { mode: 'single', words: w, corpora: [] }; ready = false; $('s2').hidden = $('s3').hidden = false;
     $('msg').textContent = FRAME ? '已產生查詢式，請複製到 COCT 查詢。' : `單一詞模式：查「${w[0]}」的搭配詞。`;
     const qq = FRAME ? [{ simple: Obs.frameQuery(FRAME) }] : Obs.queries(w), hd = FRAME ? `「${E(w[0])}」＋名詞` : `「${E(w[0])}」`;
-    $('qs').innerHTML = qq.map((q) => `<div class="card wa"><h3>${hd}</h3><code>${E(q.simple)}</code><button data-q="${E(q.simple)}">複製查詢式</button></div>`).join('') + coctGuide(!!FRAME);
+    $('qs').innerHTML = qq.map((q) => `<div class="card wa"><h3>${hd}</h3><code>${E(q.simple)}</code><button data-q="${E(q.simple)}">複製查詢式</button></div>`).join('') + coctGuide(FRAME ? 'breakdown' : 'colloc', true);
     $('hot').textContent = Obs.loadAdvice(w); $('hot').hidden = !$('hot').textContent; $('l1').textContent = `「${w[0]}」的下載檔`; $('t1').value = ''; $('f1').value = ''; fileStatus(1);
     go('query'); return;
   }
@@ -122,7 +133,7 @@ function confirm() {
   if (d) { D = d; $('qs').innerHTML = ''; $('msg').textContent = `已有${d.corpora.map((c) => c.name).join('和')}的查詢結果。`; } else {
     $('msg').textContent = '這組詞還沒有結果，請依下面步驟查詢。'; /* 兩個詞都查「後面接名詞」時，各組一個查詢式 */
     const qq = FRAME ? w.map((x) => ({ simple: Obs.frameQuery({ ...FRAME, target: x }) })) : Obs.queries(w);
-    $('qs').innerHTML = qq.map((q, i) => `<div class="card w${'ab'[i]}"><h3>「${E(w[i])}」${FRAME ? '＋名詞' : ''}</h3><code>${E(q.simple)}</code><button data-q="${E(q.simple)}">複製查詢式</button></div>`).join('') + coctGuide(!!FRAME);
+    $('qs').innerHTML = qq.map((q, i) => `<div class="card w${'ab'[i]}"><h3>「${E(w[i])}」${FRAME ? '＋名詞' : ''}</h3><code>${E(q.simple)}</code><button data-q="${E(q.simple)}">複製查詢式</button></div>`).join('') + coctGuide(FRAME ? 'breakdown' : 'colloc', true);
     $('hot').textContent = Obs.loadAdvice(w); $('hot').hidden = !$('hot').textContent; $('l1').textContent = `「${w[0]}」的下載檔`; $('l2').textContent = `「${w[1]}」的下載檔`; [1, 2].forEach((i) => { $('t' + i).value = ''; $('f' + i).value = ''; fileStatus(i); });
   }
   draw();
@@ -136,7 +147,7 @@ const setOk = (on) => { $('ok').disabled = !on; };
 const INTRO = '請用一句話描述要觀察的用法，再按「整理需求」。';
 const parse = () => {
   const txt = $('req').value, fm = Obs.parseFormula(txt);
-  FORM = null; FRAME = null; MODE = null; setOk(true);
+  FORM = null; FRAME = null; MODE = null; NEED = needFrom(txt); setOk(true);
   /* 先用公式表（F1–F13）認需求；F1 走原本「後面緊接名詞」流程，其他公式只產生查詢式，到 COCT 直接看結果 */
   if (fm && !fm.ok) { $('plan').textContent = fm.errors.join('；') + '。請換一種說法，或重新描述。'; $('msg').textContent = ''; setOk(false); return; }
   if (fm && fm.formula !== 'F1') { FORM = fm; MODE = 'formula'; $('w1').value = ''; $('w2').value = ''; $('plan').textContent = fm.text; $('msg').textContent = ''; return; }
@@ -167,7 +178,7 @@ async function askAI(txt) {
   const ok1 = (w) => typeof w === 'string' && /^[\u3400-\u9fff]{1,6}$/.test(w);
   const notes = Array.isArray(spec.needs_confirmation) ? spec.needs_confirmation.filter((x) => typeof x === 'string').slice(0, 5) : [];
   const ask = notes.length ? '請確認：' + notes.join('；') : '';
-  spec = Obs.reviseSpec(spec, txt);
+  spec = Obs.reviseSpec(spec, txt); NEED = needFrom(txt, spec.output);
   if (spec.formula) {
     const f = Obs.formulaQuery(spec.formula, spec.slots || {});
     if (!f.ok) { $('plan').textContent = `AI 的判斷沒有通過檢核（${f.errors.join('；')}）。請換一種說法。`; $('msg').textContent = ask; return; }
@@ -193,13 +204,13 @@ function fileStatus(i) {
   try {
     if (FRAME) {
       const b = Obs.parseBreakdown(txt, w);
-      if (b.colloc) throw new Error('這是搭配詞（Collocations）檔。這種查法請改下載 Frequency breakdown 頁的檔案。');
-      if (!b.rows.length) throw new Error('讀不到組合與次數。請確認是 COCT Frequency breakdown 頁下載的文字檔。');
+      if (b.colloc) throw new Error('這是搭配詞（Collocations）檔。這種查法請改在 COCT「選擇動作…」選「頻率分析」，再下載那一頁的檔案。');
+      if (!b.rows.length) throw new Error('讀不到組合與次數。請確認是 COCT「頻率分析」頁下載的文字檔。');
       if (b.word && b.word !== w) throw new Error(b.word === other ? `這是「${other}」的檔案，請放到另一格。` : `這個檔案查的是「${b.word}」，不是「${w}」。`);
       return say(`已讀入：共 ${b.hits ? b.hits.toLocaleString() : '—'} 筆，後面的名詞 ${b.rows.length} 種。`, true);
     }
     const r = Obs.parseColloc(txt);
-    if (!r.rows.length && Obs.parseBreakdown(txt, w).rows.length) throw new Error('這像是 Frequency breakdown 檔。這種查法請改下載 Collocations 搭配詞檔。');
+    if (!r.rows.length && Obs.parseBreakdown(txt, w).rows.length) throw new Error('這像是頻率分析檔。這種查法請改在 COCT「選擇動作…」選「搭配詞」，再下載那一頁的檔案。');
     if (!r.rows.length) throw new Error('讀不到搭配詞資料。請確認是 COCT 下載的文字檔。');
     if (r.word && r.word !== w) throw new Error(r.word === other ? `這是「${other}」的檔案，請放到另一格。` : `這個檔案查的是「${r.word}」，不是「${w}」。`);
     say(`已讀入：傳回 ${r.hits ? r.hits.toLocaleString() : '—'} 筆，搭配詞 ${r.rows.length} 個。`, true);
@@ -275,7 +286,7 @@ function frameHTML(d) {
     const A = new Set(L[0].rows.map((x) => x.w)), B = new Set(L[1].rows.map((x) => x.w)), top = (l, f) => l.rows.filter((x) => f(x.w)).slice(0, 15).map((x) => E(x.w)).join('、') || '（無）';
     cmp = `<h4>比較</h4><ul><li>兩個詞都接：${top(L[0], (w) => B.has(w))}</li><li>只有「${E(L[0].word)}」接：${top(L[0], (w) => !B.has(w))}</li><li>只有「${E(L[1].word)}」接：${top(L[1], (w) => !A.has(w))}</li></ul>`;
   }
-  return `<h3>後面接的名詞：${L.map((l) => '「' + E(l.word) + '」').join('、')}</h3><p class="hit"><b>${E(d.corpus.name)}</b></p><div class="frame-cols">${L.map(col).join('')}</div>${cmp}<p class="mute">次數來自 COCT Frequency breakdown 下載檔，未計算搭配強度。</p>`;
+  return `<h3>後面接的名詞：${L.map((l) => '「' + E(l.word) + '」').join('、')}</h3><p class="hit"><b>${E(d.corpus.name)}</b></p><div class="frame-cols">${L.map(col).join('')}</div>${cmp}<p class="mute">次數來自 COCT「頻率分析」下載檔，未計算搭配強度。</p>`;
 }
 function drawFrame() {
   if (face === 'ddl') face = 'query';
