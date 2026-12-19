@@ -90,7 +90,7 @@ const coctGuide = (frame) => `<section class="card coct-guide"><h3>到 COCT 查�
 <ol>
 <li>在 COCT 登入。帳號與密碼由您自己輸入，本頁不會代為輸入。</li>
 <li>在主選單選 <strong>Standard query</strong>。</li>
-<li>查詢模式選 <strong>CQP syntax</strong>（使用 CQP 查詢語法）。不要選 Simple query。</li>
+<li>查詢模式選 <strong>CQP syntax</strong>（使用 CQP 查詢語法）。不要選 Simple query。若出現「Syntax error … your simple query …」，就是這一項沒改，請改選 CQP syntax 再查一次。</li>
 <li>語料庫（Restriction）：書面語選 <strong>書面語2026</strong>，口語選 <strong>口語2026</strong>。</li>
 <li>每頁筆數（Number of hits per page）設為 <strong>1000</strong>。</li>
 <li>把上方複製的查詢式貼到查詢框，按 <strong>開始查詢</strong>。每按一次算一次，每天最多 100 次。</li>
