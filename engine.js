@@ -229,7 +229,8 @@
     const s = String(text), head = s.slice(0, 4000), h = head.match(/傳回\s*([\d,]+)\s*筆/) || head.match(/returned\s*([\d,]+)\s*match/i);
     const num = (x) => +String(x).replace(/[,\s]/g, ''), strip = (x) => x.replace(/[\/_][A-Za-z][A-Za-z0-9]*(?=\s|$)/g, '').trim();
     const ql = (head.match(/查詢[^\n]*/) || head.match(/query[^\n]*/i) || [''])[0], qm = ql.match(/word\s*=\s*"([\u3400-\u9fff]+)"/);
-    const colloc = parseColloc(s).rows.length > 0, m = new Map();
+    const colloc = parseColloc(s).rows.length > 0, lines = /Context before|Query item|Tagged query item/.test(head), m = new Map();
+    if (lines) return { hits: null, rows: [], word: null, colloc, lines };
     for (const ln of s.split(/\r?\n/)) {
       const p = ln.split('\t').map((x) => x.trim()); if (p.length < 2) continue;
       const ti = p.findIndex((x) => /[\u3400-\u9fff]/.test(x) && !/傳回|查詢|語料庫|次數|百分比/.test(x)); if (ti < 0) continue;
@@ -241,7 +242,7 @@
     }
     const rows = [...m].map(([w, freq]) => ({ w, freq })).sort((a, b) => b.freq - a.freq), sum = rows.reduce((a, r) => a + r.freq, 0);
     rows.forEach((r) => { r.pct = sum ? 100 * r.freq / sum : 0; });
-    return { hits: h ? num(h[1]) : (sum || null), rows, word: qm ? qm[1] : null, colloc };
+    return { hits: h ? num(h[1]) : (sum || null), rows, word: qm ? qm[1] : null, colloc, lines };
   }
   /* 「某詞＋名詞」：讀入一或兩個詞的 Frequency breakdown 檔，只列組合與次數，不算搭配強度 */
   function fromBreakdown(words, code, texts) {
@@ -250,6 +251,7 @@
     const lists = words.map((w, i) => {
       const r = parseBreakdown(texts[i], w);
       if (r.colloc) throw new Error(`「${w}」放的是搭配詞（Collocations）檔。這種查法請改在 COCT「選擇動作…」選「頻率分析」，再下載那一頁的檔案。`);
+      if (r.lines) throw new Error(`「${w}」放的是例句檔。這種查法請改在 COCT「選擇動作…」選「頻率分析」，再下載那一頁的檔案。`);
       if (!r.rows.length) throw new Error(`讀不到「${w}」的組合與次數。請放入 COCT「頻率分析」頁下載的文字檔全文。`);
       if (r.word && r.word !== w) throw new Error(`第 ${i + 1} 份檔案查的是「${r.word}」，不是「${w}」。請確認檔案沒有放錯。`);
       return { word: w, hits: r.hits, rows: r.rows };

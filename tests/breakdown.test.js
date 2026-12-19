@@ -15,4 +15,8 @@ let e = ''; try { O.fromBreakdown(['生'], '書面語2026', [C]); } catch (x) { 
 const d = O.fromBreakdown(['漂亮', '美麗'], '書面語2026', [A.replace(/生/g, '漂亮'), A.replace(/生/g, '美麗')]);
 ok(d.mode === 'frame' && d.lists.length === 2 && d.lists[1].rows[0].w === '巧克力', '兩個詞各自讀入');
 e = ''; try { O.fromBreakdown(['好看'], '書面語2026', [A]); } catch (x) { e = x.message; } ok(/查的是「生」/.test(e), '檔案的詞不符時擋下');
+const R = '查詢“[word="漂亮"] [pos="(Na|Nv)"]"傳回 2,221 筆結果，分布於 1,030 篇文本（搜尋範圍共 365,888,129 詞次［4,939 篇文本］；頻率：6.070 次／百萬詞）, 依 *位置 +1* (2,221 筆）.\n\n本查詢中「詞形」的頻率分解，位於查詢詞; 此索引位置有 2 個不同詞型、2,221 個詞次。  [0.008 秒－由快取讀取] \n\n__________________\n\nNo.\tSearch result\tNo. of occurrences\tPercent\n\n1\t漂亮 女孩\t196\t8.82%\n2\t漂亮 衣服\t126\t5.67%\n';
+r = O.parseBreakdown(R, '漂亮'); ok(r.hits === 2221 && r.word === '漂亮' && r.rows.length === 2 && r.rows[0].w === '女孩', 'COCT 實際頻率分析檔格式（2026-12-20 核對）');
+const L = 'Number of hit\tText ID\tContext before\tQuery item\tContext after\tTagged context before\tTagged query item\tTagged context after\tURL\tMatch-begin corpus position\tMatch-end corpus position\n1\tX\t甲 乙\t漂亮 女人\t丙\t甲_Na\t漂亮_VH 女人_Na\t丙_Na\tu\t105280854\t105280855\n';
+r = O.parseBreakdown(L, '漂亮'); ok(r.lines && !r.rows.length, '認出例句檔，不誤讀成次數');
 if (bad) { console.log(bad + ' 項失敗'); process.exit(1); } console.log('全部通過');

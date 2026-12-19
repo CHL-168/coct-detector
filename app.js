@@ -205,11 +205,13 @@ function fileStatus(i) {
     if (FRAME) {
       const b = Obs.parseBreakdown(txt, w);
       if (b.colloc) throw new Error('這是搭配詞（Collocations）檔。這種查法請改在 COCT「選擇動作…」選「頻率分析」，再下載那一頁的檔案。');
+      if (b.lines) throw new Error('這是例句檔。這種查法請改在 COCT「選擇動作…」選「頻率分析」，再下載那一頁的檔案。');
       if (!b.rows.length) throw new Error('讀不到組合與次數。請確認是 COCT「頻率分析」頁下載的文字檔。');
       if (b.word && b.word !== w) throw new Error(b.word === other ? `這是「${other}」的檔案，請放到另一格。` : `這個檔案查的是「${b.word}」，不是「${w}」。`);
       return say(`已讀入：共 ${b.hits ? b.hits.toLocaleString() : '—'} 筆，後面的名詞 ${b.rows.length} 種。`, true);
     }
     const r = Obs.parseColloc(txt);
+    if (!r.rows.length && Obs.parseBreakdown(txt, w).lines) throw new Error('這是例句檔。這種查法請改在 COCT「選擇動作…」選「搭配詞」，再下載那一頁的檔案。');
     if (!r.rows.length && Obs.parseBreakdown(txt, w).rows.length) throw new Error('這像是頻率分析檔。這種查法請改在 COCT「選擇動作…」選「搭配詞」，再下載那一頁的檔案。');
     if (!r.rows.length) throw new Error('讀不到搭配詞資料。請確認是 COCT 下載的文字檔。');
     if (r.word && r.word !== w) throw new Error(r.word === other ? `這是「${other}」的檔案，請放到另一格。` : `這個檔案查的是「${r.word}」，不是「${w}」。`);
