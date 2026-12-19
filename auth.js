@@ -15,6 +15,8 @@
     sb.auth.getSession().then(({ data }) => {
       if (!data.session) return toLogin();
       root.style.visibility = '';
+      window.SB_SESSION = data.session;
+      window.dispatchEvent(new Event('sb-ready'));
       const out = document.getElementById('signout');
       if (out) { out.hidden = false; out.onclick = async () => { await sb.auth.signOut({ scope: 'local' }); toLogin(); }; }
     }, toLogin);

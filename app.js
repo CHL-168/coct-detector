@@ -4,7 +4,31 @@ const $ = (i) => document.getElementById(i), E = (s) => String(s).replace(/[&<>"
 const SETS = [DEMO, ...MORE], KEY = 'obs-v2', FACES = ['query', 'ddl', 'help'], TABS = ['teacher', 'student', 'record'], F = ['req', 'w1', 'w2', 't1', 't2', 'cn', 'lv', 'sf'];
 let WORDS = ['', ''], D = DEMO, P = [], face = 'query', tab = 'teacher', ready = true, cap = {}, S = { rev: {}, ans: {} };
 const key = () => D.words.join('/') + (D.corpora[0].id === 'user' ? '/' + D.corpora[0].name : ''), rev = () => (S.rev[key()] ||= {}), opt = () => ({ tbcl: TBCL, grammar: GRAMMAR, level: +$('lv').value, gloss: GLOSS[D.words.join('/')] || {}, l1: (globalThis.GLOSS_L1 || {})[D.words.join('/')] || {} });
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} }, sheet = () => Obs.sheetData(D, P, rev(), opt(), $('sf').value);
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} push(); }, sheet = () => Obs.sheetData(D, P, rev(), opt(), $('sf').value);
+/* 雲端同步：在 GitHub Pages 登入後，核對紀錄也存到 Supabase（資料表 analyses，只限本人讀寫）。其他環境只存在這個瀏覽器。 */
+let cloudT = null;
+const cloud = () => (window.SB && window.SB_SESSION ? window.SB : null), setCloud = (m) => { const el = $('cloud'); if (el) el.textContent = m; };
+function push() {
+  const sb = cloud(); if (!sb || !D || !D.words) return;
+  const k = key(), r = S.rev[k]; if (!r || !Object.keys(r).length) return;
+  clearTimeout(cloudT);
+  cloudT = setTimeout(async () => {
+    const row = { key: k, title: D.words.join('／'), review: r, data: D.corpora && D.corpora[0] && D.corpora[0].id === 'user' ? D : null };
+    const { error } = await sb.from('analyses').upsert(row, { onConflict: 'owner,key' });
+    setCloud(error ? '雲端儲存失敗，紀錄仍保存在這個瀏覽器。' : `已存到雲端（${new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' })}）`);
+  }, 800);
+}
+async function pull() {
+  const sb = cloud(); if (!sb) return;
+  const { data, error } = await sb.from('analyses').select('key,review');
+  if (error) return setCloud('讀不到雲端紀錄，先使用這個瀏覽器的紀錄。');
+  let n = 0;
+  for (const row of data) { const loc = S.rev[row.key]; if ((!loc || !Object.keys(loc).length) && row.review && Object.keys(row.review).length) { S.rev[row.key] = row.review; n++; } }
+  if (n) { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} if (typeof draw === 'function') draw(); }
+  setCloud(`已登入，雲端有 ${data.length} 組核對紀錄。`);
+  push();
+}
+window.addEventListener('sb-ready', pull);
 const copy = async (b, t) => { const o = b.dataset.o || (b.dataset.o = b.textContent); try { await navigator.clipboard.writeText(t); b.textContent = '已複製'; } catch { b.textContent = '無法複製，請手動選取'; } setTimeout(() => (b.textContent = o), 1600); };
 const fullRecord = () => { const g = (S.dig || {})[key()], r = Obs.record(D, P, rev()); return g && g.src === stamp() ? r.replace(/\n\n## /, `\n\n${Obs.digestRecord(g)}\n## `) : r; };
 const n0 = (x) => Math.round(x).toLocaleString();
@@ -117,14 +141,42 @@ const parse = () => {
   FRAME = f;
   if (f) { $('w1').value = f.target; $('w2').value = ''; setMode(true); MODE = 'single'; $('plan').textContent = fm ? `${fm.text}結果：「${f.target}＋名詞」的組合，依次數排序。` : Obs.frameText(f); $('msg').textContent = ''; return; }
   const r = Obs.parseRequest(txt), lost = /名詞|形容詞|動詞/.test(txt);
+  /* 本機認不出、或看不出意圖時，已登入就請 AI 判斷（只送這句需求文字） */
+  if (cloud() && (lost || !r.words.length || (r.words.length >= 2 && !INTENT.test(txt)))) return askAI(txt);
   $('w1').value = r.words[0] || ''; $('w2').value = r.words[1] || ''; setMode(r.words.length === 1);
   const [a, b] = r.words;
   if (r.words.length === 1) { MODE = 'single'; $('plan').textContent = `我會查「${a}」的搭配詞。`; }
   else if (r.words.length >= 2 && INTENT.test(txt)) { MODE = 'compare'; $('plan').textContent = `我會比較「${a}」和「${b}」的用法差異。`; }
   else if (r.words.length >= 2) { $('plan').textContent = `我看不出要比較「${a}」和「${b}」，還是分別查它們的搭配詞。請重新描述。`; setOk(false); }
   else { $('plan').textContent = ''; setOk(false); }
-  $('msg').textContent = lost ? '這個句子的條件較多，需要 AI 協助判斷；目前尚未連接。請先用「「生」後面接名詞」這樣的寫法，或重新描述。' : (r.issues.join('；') || '');
+  $('msg').textContent = lost ? '這個句子的條件較多，需要 AI 協助判斷；登入後才能使用。請先用「「生」後面接名詞」這樣的寫法，或重新描述。' : (r.issues.join('；') || '');
 };
+/* AI 判斷：只把需求文字送到 Supabase 函式（再轉給 OpenAI）。回來的規格要通過 validateSpec 和公式檢核，才給使用者確認 */
+async function askAI(txt) {
+  setOk(false); $('w1').value = ''; $('w2').value = ''; $('plan').textContent = 'AI 正在判斷您要查什麼……'; $('msg').textContent = '';
+  let spec;
+  try {
+    const { data, error } = await cloud().functions.invoke('parse-request', { body: { request: txt } });
+    if (error || !data || !data.spec) throw new Error((data && data.error) || '');
+    spec = data.spec;
+  } catch (x) { $('plan').textContent = `AI 暫時無法判斷${x.message ? `（${x.message}）` : ''}。請換一種說法，或用「「生」後面接名詞」這樣的寫法。`; return; }
+  if ($('req').value !== txt) return;
+  const notes = Array.isArray(spec.needs_confirmation) ? spec.needs_confirmation.filter((x) => typeof x === 'string').slice(0, 5) : [];
+  const ask = notes.length ? '請確認：' + notes.join('；') : '';
+  if (spec.formula) {
+    const f = Obs.formulaQuery(spec.formula, spec.slots || {});
+    if (!f.ok) { $('plan').textContent = `AI 的判斷沒有通過檢核（${f.errors.join('；')}）。請換一種說法。`; $('msg').textContent = ask; return; }
+    if (spec.formula === 'F1') { FRAME = { target: spec.slots.t, slot: 'next', nextPos: 'noun', targetPos: spec.slots.vset || null, nounScope: spec.slots.nset || 'common' }; MODE = 'single'; $('w1').value = FRAME.target; $('w2').value = ''; setMode(true); $('plan').textContent = `${f.text}結果：「${FRAME.target}＋名詞」的組合，依次數排序。`; }
+    else { FORM = { ...f, slots: spec.slots }; MODE = 'formula'; $('w1').value = ''; $('w2').value = ''; $('plan').textContent = f.text; }
+    $('msg').textContent = [ask, spec.target2 && spec.formula === 'F1' ? `「${spec.target2}」請另外再查一次，兩個詞分開查。` : ''].filter(Boolean).join(' ');
+    setOk(true); return;
+  }
+  const ok1 = (w) => typeof w === 'string' && /^[\u3400-\u9fff]{1,6}$/.test(w);
+  if (ok1(spec.target) && ok1(spec.target2) && spec.intent === 'compare') { MODE = 'compare'; $('w1').value = spec.target; $('w2').value = spec.target2; setMode(false); $('plan').textContent = `我會比較「${spec.target}」和「${spec.target2}」的用法差異。`; }
+  else if (ok1(spec.target) && !spec.target2) { MODE = 'single'; $('w1').value = spec.target; $('w2').value = ''; setMode(true); $('plan').textContent = `我會查「${spec.target}」的搭配詞。`; }
+  else { $('plan').textContent = ask || '看不出要查哪個詞，請重新描述。'; $('msg').textContent = ''; return; }
+  $('msg').textContent = ask; setOk(true);
+}
 $('say').onsubmit = (e) => { e.preventDefault(); parse(); }; $('ok').onclick = confirm;
 $('redo').onclick = () => { $('req').value = ''; FRAME = null; MODE = null; FORM = null; setOk(false); $('plan').textContent = INTRO; $('msg').textContent = ''; $('req').focus(); };
 $('run').onclick = () => { try { const single = !$('w2').value.trim(); D = single ? Obs.fromPastedSingle($('w1').value.trim(), $('cn').value, $('t1').value) : Obs.fromPasted([$('w1').value.trim(), $('w2').value.trim()], $('cn').value, $('t1').value, $('t2').value); ready = true; $('err').textContent = ''; $('msg').textContent = '已讀取結果。'; draw(); $('res').scrollIntoView(); } catch (e) { $('err').textContent = e.message; } };
@@ -256,4 +308,5 @@ if (C && C.use) {
   if (window.SpeechRecognition || window.webkitSpeechRecognition) voice(null);
   cap.save = async (n, t) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t], { type: 'text/html' })); a.download = n; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }; count();
 }
+if (window.SB_SESSION) pull();
 }
