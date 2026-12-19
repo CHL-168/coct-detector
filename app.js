@@ -85,6 +85,7 @@ const setMode = (single) => { if ($('w2').closest('label')) $('w2').closest('lab
 const COCT_URL = 'https://bcoct.naer.edu.tw/cqpweb/';
 /* 生成查詢式後，告訴使用者在 COCT 哪裡按、怎麼設定、怎麼下載（按鈕名稱以 COCT 目前畫面為準） */
 const coctGuide = (frame) => `<section class="card coct-guide"><h3>到 COCT 查詢與下載</h3>
+<p class="need"><strong>要下載的檔案：</strong>${frame ? '每個詞一份 <strong>Frequency breakdown</strong> 檔（組合與次數），不是 Collocations 搭配詞檔' : '每個詞一份 <strong>Collocations</strong> 搭配詞檔'}。COCT 結果頁還能下載例句（Download）和 Distribution（分布）檔，本頁目前用不到。</p>
 <p><a class="go" href="${COCT_URL}" target="_blank" rel="noopener">開啟 COCT（新分頁）</a></p>
 <ol>
 <li>在 COCT 登入。帳號與密碼由您自己輸入，本頁不會代為輸入。</li>
@@ -93,8 +94,8 @@ const coctGuide = (frame) => `<section class="card coct-guide"><h3>到 COCT 查�
 <li>語料庫（Restriction）：書面語選 <strong>書面語2026</strong>，口語選 <strong>口語2026</strong>。</li>
 <li>每頁筆數（Number of hits per page）設為 <strong>1000</strong>。</li>
 <li>把上方複製的查詢式貼到查詢框，按 <strong>開始查詢</strong>。每按一次算一次，每天最多 100 次。</li>
-${frame ? '<li>要看「後面接的名詞」，在結果頁使用 <strong>Frequency breakdown</strong>，觀察對象選「關鍵詞右邊的詞」（需實測確認）。</li>' : '<li>要看搭配詞，使用 <strong>Collocations</strong>，依畫面設定觀察視窗、統計公式與最低頻率。</li>'}
-<li>在結果頁找到下載功能，存成文字檔。請保留檔案開頭的「傳回 N 筆」，不要刪改內容。</li>
+${frame ? '<li>要看「後面接的名詞」，在結果頁選 <strong>Frequency breakdown</strong>，看整筆查詢結果（查詢詞＋名詞）的組合次數。</li>' : '<li>要看搭配詞，使用 <strong>Collocations</strong>，依畫面設定觀察視窗、統計公式與最低頻率。</li>'}
+<li>${frame ? '在 Frequency breakdown 頁' : '在 Collocations 頁'}找到下載功能，存成文字檔。請保留檔案開頭的「傳回 N 筆」，不要刪改內容。</li>
 <li>回到本頁，依序放入下載檔。</li>
 </ol>
 <p class="mute">按鈕位置或名稱若與上述不同，請回報，不要自行嘗試其他方法。遇到驗證碼、登入畫面或阻擋時，立即停止並回報，不要繞過。含語料的檔案不要放到公開處。</p></section>`;
@@ -183,14 +184,22 @@ async function askAI(txt) {
 }
 $('say').onsubmit = (e) => { e.preventDefault(); parse(); }; $('ok').onclick = confirm;
 $('redo').onclick = () => { $('req').value = ''; FRAME = null; MODE = null; FORM = null; setOk(false); $('plan').textContent = INTRO; $('msg').textContent = ''; $('req').focus(); };
-$('run').onclick = () => { try { const single = !$('w2').value.trim(); D = single ? Obs.fromPastedSingle($('w1').value.trim(), $('cn').value, $('t1').value) : Obs.fromPasted([$('w1').value.trim(), $('w2').value.trim()], $('cn').value, $('t1').value, $('t2').value); ready = true; $('err').textContent = ''; $('msg').textContent = '已讀取結果。'; draw(); $('res').scrollIntoView(); } catch (e) { $('err').textContent = e.message; } };
+$('run').onclick = () => { try { const single = !$('w2').value.trim(); D = FRAME ? Obs.fromBreakdown(single ? [$('w1').value.trim()] : [$('w1').value.trim(), $('w2').value.trim()], $('cn').value, [$('t1').value, $('t2').value]) : single ? Obs.fromPastedSingle($('w1').value.trim(), $('cn').value, $('t1').value) : Obs.fromPasted([$('w1').value.trim(), $('w2').value.trim()], $('cn').value, $('t1').value, $('t2').value); ready = true; $('err').textContent = ''; $('msg').textContent = '已讀取結果。'; draw(); $('res').scrollIntoView(); } catch (e) { $('err').textContent = e.message; } };
 /* 每個下載檔放入後立即檢查：是不是 COCT 的檔案、是不是這個詞、同一個語料庫 */
 function fileStatus(i) {
   const txt = $('t' + i).value.trim(), el = $('st' + i), w = WORDS[i - 1], other = WORDS[2 - i];
   const say = (m, ok) => { el.textContent = m; el.className = 'chk ' + (ok === undefined ? '' : ok ? 'ok' : 'err'); };
   if (!txt) return say(`還沒有放入「${w}」的檔案。`);
   try {
+    if (FRAME) {
+      const b = Obs.parseBreakdown(txt, w);
+      if (b.colloc) throw new Error('這是搭配詞（Collocations）檔。這種查法請改下載 Frequency breakdown 頁的檔案。');
+      if (!b.rows.length) throw new Error('讀不到組合與次數。請確認是 COCT Frequency breakdown 頁下載的文字檔。');
+      if (b.word && b.word !== w) throw new Error(b.word === other ? `這是「${other}」的檔案，請放到另一格。` : `這個檔案查的是「${b.word}」，不是「${w}」。`);
+      return say(`已讀入：共 ${b.hits ? b.hits.toLocaleString() : '—'} 筆，後面的名詞 ${b.rows.length} 種。`, true);
+    }
     const r = Obs.parseColloc(txt);
+    if (!r.rows.length && Obs.parseBreakdown(txt, w).rows.length) throw new Error('這像是 Frequency breakdown 檔。這種查法請改下載 Collocations 搭配詞檔。');
     if (!r.rows.length) throw new Error('讀不到搭配詞資料。請確認是 COCT 下載的文字檔。');
     if (r.word && r.word !== w) throw new Error(r.word === other ? `這是「${other}」的檔案，請放到另一格。` : `這個檔案查的是「${r.word}」，不是「${w}」。`);
     say(`已讀入：傳回 ${r.hits ? r.hits.toLocaleString() : '—'} 筆，搭配詞 ${r.rows.length} 個。`, true);
@@ -257,9 +266,27 @@ function drawSingle() {
   $('res').innerHTML = ready && D.result ? singleHTML(Obs.singleReport(D)) : '';
   $('cr').textContent = D.result ? Obs.corpusCredit(D) : ''; $('cr').parentNode.hidden = !D.result;
 }
+/* 「某詞＋名詞」結果：每個詞列出後面接的名詞與次數；兩個詞時另列共同與各自獨有的名詞 */
+function frameHTML(d) {
+  const tb = (l) => `<table class="sg"><thead><tr><th>後面的名詞</th><th>次數</th><th>占比</th></tr></thead><tbody>${l.rows.slice(0, 50).map((x) => `<tr><td>${E(x.w)}</td><td>${n0(x.freq)}</td><td>${x.pct.toFixed(1)}%</td></tr>`).join('')}</tbody></table>${l.rows.length > 50 ? `<p class="mute">只列前 50 種，共 ${l.rows.length} 種。</p>` : ''}`;
+  const L = d.lists, col = (l, i) => `<div class="w${'ab'[i]}"><h4>「${E(l.word)}」＋名詞 <small>共 ${n0(l.hits)} 筆</small></h4>${tb(l)}</div>`;
+  let cmp = '';
+  if (L.length === 2) {
+    const A = new Set(L[0].rows.map((x) => x.w)), B = new Set(L[1].rows.map((x) => x.w)), top = (l, f) => l.rows.filter((x) => f(x.w)).slice(0, 15).map((x) => E(x.w)).join('、') || '（無）';
+    cmp = `<h4>比較</h4><ul><li>兩個詞都接：${top(L[0], (w) => B.has(w))}</li><li>只有「${E(L[0].word)}」接：${top(L[0], (w) => !B.has(w))}</li><li>只有「${E(L[1].word)}」接：${top(L[1], (w) => !A.has(w))}</li></ul>`;
+  }
+  return `<h3>後面接的名詞：${L.map((l) => '「' + E(l.word) + '」').join('、')}</h3><p class="hit"><b>${E(d.corpus.name)}</b></p><div class="frame-cols">${L.map(col).join('')}</div>${cmp}<p class="mute">次數來自 COCT Frequency breakdown 下載檔，未計算搭配強度。</p>`;
+}
+function drawFrame() {
+  if (face === 'ddl') face = 'query';
+  FACES.forEach((f) => { $(f).hidden = f !== face; $('f-' + f).setAttribute('aria-pressed', f === face); });
+  $('res').innerHTML = ready ? frameHTML(D) : '';
+  $('cr').textContent = Obs.corpusCredit(D); $('cr').parentNode.hidden = false;
+}
 function draw() {
-  $('f-ddl').disabled = D.mode === 'single';
+  $('f-ddl').disabled = D.mode === 'single' || D.mode === 'frame';
   if (D.mode === 'single') return drawSingle();
+  if (D.mode === 'frame') return drawFrame();
   const [a, b] = D.words; P = Obs.analyse(D, opt());
   FACES.forEach((f) => { $(f).hidden = f !== face; $('f-' + f).setAttribute('aria-pressed', f === face); }); TABS.forEach((t) => { $(t).hidden = t !== tab; $('t-' + t).setAttribute('aria-pressed', t === tab); });
   result(); $('ttl').innerHTML = `語料中有 ${P.length} 個值得觀察的 <span class="wa">${E(a)}</span>／<span class="wb">${E(b)}</span> 現象`; count();

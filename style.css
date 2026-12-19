@@ -273,3 +273,5 @@ rt{font-size:15px;font-weight:400;color:var(--mute);letter-spacing:.02em}
 .kx td{line-height:2.1}
 .kx rt{font-size:13px;letter-spacing:0;line-height:1}
 .kx ruby{margin:0 1px}
+.coct-guide .need { background: #F4F1EA; border-left: 4px solid #E0A956; padding: 8px 12px; }
+.frame-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }

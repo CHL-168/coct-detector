@@ -224,6 +224,38 @@
     const ql = (head.match(/查詢[^\n]*/) || [''])[0], qm = ql.match(/word\s*=\s*"([\u3400-\u9fff]+)"/) || ql.match(/[“"「]([\u3400-\u9fff]+)[”"」]/), q = qm, total = new Map(rows.slice(0, 400).map((r) => [r[0], r[2]]));
     return { hits: h ? n(h[1]) : null, rows, word: q ? q[1].trim() : null, total };
   }
+  /* COCT Frequency breakdown 下載檔：每列是一種「查詢詞＋名詞」組合與次數。欄位寫法依 CQPweb 常見格式，容許有無詞類標記、有無空格 */
+  function parseBreakdown(text, target) {
+    const s = String(text), head = s.slice(0, 4000), h = head.match(/傳回\s*([\d,]+)\s*筆/) || head.match(/returned\s*([\d,]+)\s*match/i);
+    const num = (x) => +String(x).replace(/[,\s]/g, ''), strip = (x) => x.replace(/[\/_][A-Za-z][A-Za-z0-9]*(?=\s|$)/g, '').trim();
+    const ql = (head.match(/查詢[^\n]*/) || head.match(/query[^\n]*/i) || [''])[0], qm = ql.match(/word\s*=\s*"([\u3400-\u9fff]+)"/);
+    const colloc = parseColloc(s).rows.length > 0, m = new Map();
+    for (const ln of s.split(/\r?\n/)) {
+      const p = ln.split('\t').map((x) => x.trim()); if (p.length < 2) continue;
+      const ti = p.findIndex((x) => /[\u3400-\u9fff]/.test(x) && !/傳回|查詢|語料庫|次數|百分比/.test(x)); if (ti < 0) continue;
+      const ci = p.findIndex((x, j) => j > ti && /^[\d,]+$/.test(x)); if (ci < 0) continue;
+      const toks = strip(p[ti]).split(/\s+/).filter(Boolean); if (!toks.length) continue;
+      let w = toks.length > 1 ? (target && toks[0] === target ? toks.slice(1).join('') : toks[toks.length - 1]) : toks[0];
+      if (!w || w === target) continue;
+      m.set(w, (m.get(w) || 0) + num(p[ci]));
+    }
+    const rows = [...m].map(([w, freq]) => ({ w, freq })).sort((a, b) => b.freq - a.freq), sum = rows.reduce((a, r) => a + r.freq, 0);
+    rows.forEach((r) => { r.pct = sum ? 100 * r.freq / sum : 0; });
+    return { hits: h ? num(h[1]) : (sum || null), rows, word: qm ? qm[1] : null, colloc };
+  }
+  /* 「某詞＋名詞」：讀入一或兩個詞的 Frequency breakdown 檔，只列組合與次數，不算搭配強度 */
+  function fromBreakdown(words, code, texts) {
+    const c = CORPORA[code];
+    if (!c) throw new Error(`不認得的語料庫「${code}」。`);
+    const lists = words.map((w, i) => {
+      const r = parseBreakdown(texts[i], w);
+      if (r.colloc) throw new Error(`「${w}」放的是搭配詞（Collocations）檔。這種查法請改下載 Frequency breakdown 頁的檔案。`);
+      if (!r.rows.length) throw new Error(`讀不到「${w}」的組合與次數。請放入 COCT Frequency breakdown 頁下載的文字檔全文。`);
+      if (r.word && r.word !== w) throw new Error(`第 ${i + 1} 份檔案查的是「${r.word}」，不是「${w}」。請確認檔案沒有放錯。`);
+      return { word: w, hits: r.hits, rows: r.rows };
+    });
+    return { mode: 'frame', words, source: 'COCT', queried: null, corpus: { code, ...c }, lists };
+  }
   function fromPasted(words, corpusName, a, b, minFreq = 5) {
     const pa = parseColloc(a), pb = parseColloc(b);
     if (!pa.rows.length || !pb.rows.length) throw new Error('讀不到搭配詞資料。請貼上 COCT 搭配詞頁面下載的文字檔全文。');
@@ -608,6 +640,6 @@
     const c = d.corpus;
     return c ? `語料來源：國家教育研究院「臺灣華語文語料庫」，${c.name}（網址代號 ${c.slug}，總詞數 ${c.size.toLocaleString('en-US')}）${d.queried ? `，查詢日期 ${d.queried}` : ''}。` : '';
   }
-  const api = { FORMULA_OPEN, formulaQuery, tidySlots, reviseSpec, parseFormula, lineIssues, snippet, validateSpec, parseFrame, frameQuery, frameText, parseRequest, queries, slotQuery, checkQuery, parseColloc, fromPasted, fromPastedSingle, singleReport, corpusCredit, CORPORA, measure, analyse, worksheet, scaffold, sign, status, merged, adopted, record, aiPrompt, readAI, loadAdvice, quiz, feedback, sheetData, over, summary, evidence, outline, digestPrompt, readDigest, verify, fromAdvice, digestText, digestRecord, STEPS, credit, r1 };
+  const api = { FORMULA_OPEN, formulaQuery, tidySlots, reviseSpec, parseFormula, lineIssues, snippet, validateSpec, parseFrame, frameQuery, frameText, parseRequest, queries, slotQuery, checkQuery, parseColloc, parseBreakdown, fromBreakdown, fromPasted, fromPastedSingle, singleReport, corpusCredit, CORPORA, measure, analyse, worksheet, scaffold, sign, status, merged, adopted, record, aiPrompt, readAI, loadAdvice, quiz, feedback, sheetData, over, summary, evidence, outline, digestPrompt, readDigest, verify, fromAdvice, digestText, digestRecord, STEPS, credit, r1 };
   g.Obs = api; if (typeof module !== 'undefined') module.exports = api;
 })(globalThis);
