@@ -472,6 +472,48 @@
   /* 例句檢查：把舊版學習單的五類問題（Q2、Q4、Q7、Q11、Q12）變成自動提醒，由教師判斷 */
   const splitLines = (t) => String(t || '').split('\n').map((x) => x.trim()).filter(Boolean);
   const keyWords = (p) => (/^(slot|func)-/.test(p.id) ?(p.words || []).map((x) => x.w) : []);
+  /* COCT 例句檔（選擇動作「下載…」）：每列有前文、查詢詞、後文，詞與詞之間以空格隔開。
+     接回原句時只去掉分詞空格（英數詞之間保留空格），不改字；前後只取到句子邊界，切不到邊界處標〔…〕 */
+  const joinToks = (t) => String(t || '').trim().split(/\s+/).filter(Boolean).reduce((a, x) => a + (a && /[A-Za-z0-9]$/.test(a) && /^[A-Za-z0-9]/.test(x) ? ' ' : '') + x, '');
+  function sentenceOf(before, item, after) {
+    let b = joinToks(before), a = joinToks(after), pre = '', post = '';
+    const bi = Math.max(...[...'。！？!?；;'].map((c) => b.lastIndexOf(c)));
+    if (bi >= 0) b = b.slice(bi + 1).replace(/^[」』）)”’]+/, ''); else if (b) pre = '〔…〕';
+    const am = a.match(/^[^。！？!?；;]*[。！？!?；;][」』）)”’]*/);
+    if (am) a = am[0]; else if (a) post = '〔…〕';
+    return pre + b + joinToks(item) + a + post;
+  }
+  function parseConcordance(text) {
+    const ls = String(text).split(/\r?\n/), h = (ls[0] || '').split('\t').map((x) => x.trim());
+    const ib = h.indexOf('Context before'), iq = h.indexOf('Query item'), ia = h.indexOf('Context after'), it = h.indexOf('Text ID');
+    if (iq < 0 || ib < 0 || ia < 0) return { rows: [], word: null };
+    const rows = [], seen = new Set(), freq = new Map();
+    for (const ln of ls.slice(1)) {
+      const p = ln.split('\t'); if (p.length <= Math.max(ib, iq, ia)) continue;
+      const item = joinToks(p[iq]), t = sentenceOf(p[ib], p[iq], p[ia]); if (!item || seen.has(t)) continue;
+      seen.add(t); const w0 = String(p[iq]).trim().split(/\s+/)[0]; freq.set(w0, (freq.get(w0) || 0) + 1);
+      rows.push({ t, item, text: it >= 0 ? String(p[it]).trim() : '' });
+    }
+    const word = [...freq].sort((x, y) => y[1] - x[1])[0];
+    return { rows, word: word ? word[0] : null };
+  }
+  /* AI 挑句前先在本機縮小範圍：每題、每個詞只留含觀察詞、只含一次目標詞、長度適中的句子，較難的詞少者優先 */
+  function exampleCandidates(d, P, concs, opt = {}) {
+    const per = opt.per || 6, max = opt.max || 120, out = [], hard = opt.hard || (() => 0), used = new Set();
+    const core = (x, w) => x.replace(/〔…〕/g, '').replace(w, '').replace(/[\p{P}\s]/gu, '').length;
+    P.forEach((p) => {
+      const kw = (p.words || []).map((x) => x.w).filter((w) => w && !d.words.includes(w)); if (!kw.length) return;
+      d.words.forEach((w, i) => {
+        const c = concs[i]; if (!c || !c.rows.length) return;
+        const other = d.words[1 - i];
+        c.rows.filter((r) => r.t.split(w).length === 2 && !(other && r.t.includes(other)) && kw.some((k) => r.t.replace(w, '').includes(k)) && core(r.t, w) >= 6 && r.t.length <= 60)
+          .map((r) => ({ r, s: Math.abs(r.t.length - 24) + 8 * hard(r.t) + (r.t.includes('〔…〕') ? 6 : 0) }))
+          .sort((x, y) => x.s - y.s).filter((x) => !used.has(p.id + x.r.t) && used.add(p.id + x.r.t)).slice(0, per)
+          .forEach((x) => out.push({ id: 's' + out.length, point: p.id, word: w, t: x.r.t }));
+      });
+    });
+    return out.slice(0, max);
+  }
   function lineIssues(d, p, text, others = []) {
     const [A, B] = d.words, ls = splitLines(text), used = new Set(others.flatMap(splitLines)), cnt = (x, w) => x.split(w).length - 1, kw = keyWords(p);
     const lines = ls.map((x) => {
@@ -642,6 +684,6 @@
     const c = d.corpus;
     return c ? `語料來源：國家教育研究院「臺灣華語文語料庫」，${c.name}（網址代號 ${c.slug}，總詞數 ${c.size.toLocaleString('en-US')}）${d.queried ? `，查詢日期 ${d.queried}` : ''}。` : '';
   }
-  const api = { FORMULA_OPEN, formulaQuery, tidySlots, reviseSpec, parseFormula, lineIssues, snippet, validateSpec, parseFrame, frameQuery, frameText, parseRequest, queries, slotQuery, checkQuery, parseColloc, parseBreakdown, fromBreakdown, fromPasted, fromPastedSingle, singleReport, corpusCredit, CORPORA, measure, analyse, worksheet, scaffold, sign, status, merged, adopted, record, aiPrompt, readAI, loadAdvice, quiz, feedback, sheetData, over, summary, evidence, outline, digestPrompt, readDigest, verify, fromAdvice, digestText, digestRecord, STEPS, credit, r1 };
+  const api = { FORMULA_OPEN, formulaQuery, tidySlots, reviseSpec, parseFormula, lineIssues, snippet, validateSpec, parseFrame, frameQuery, frameText, parseRequest, queries, slotQuery, checkQuery, parseColloc, parseBreakdown, parseConcordance, sentenceOf, exampleCandidates, fromBreakdown, fromPasted, fromPastedSingle, singleReport, corpusCredit, CORPORA, measure, analyse, worksheet, scaffold, sign, status, merged, adopted, record, aiPrompt, readAI, loadAdvice, quiz, feedback, sheetData, over, summary, evidence, outline, digestPrompt, readDigest, verify, fromAdvice, digestText, digestRecord, STEPS, credit, r1 };
   g.Obs = api; if (typeof module !== 'undefined') module.exports = api;
 })(globalThis);

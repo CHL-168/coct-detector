@@ -1,0 +1,57 @@
+// 例句挑選：網頁先在本機把 COCT 例句檔縮小成候選句（最多 120 句），這裡請 OpenAI 依學習單每一題挑句子。
+// 使用者 2026-12-20 決定例句可送 AI 篩選（已確認 COCT 使用條款允許）。AI 只回傳句子編號與理由，不改寫句子；網頁用原句放入學習單。
+const PROMPT = `你協助華語教師為「資料驅動學習（DDL）」學習單挑選語料例句。學生要從例句中自己發現兩個近義詞的差別。
+輸入是 JSON：words（兩個比較的詞）、level（學生的 TBCL 級別，1–7）、points（學習單的每一題：id、標題、要學生觀察的問題）、sentences（候選句：id、題目 point、目標詞 word、句子 t）。
+請依每一題，為每個目標詞各挑最多 3 句，原則：
+1. 句子能清楚呈現這一題要觀察的現象（例如觀察詞緊接在目標詞旁邊、意思明確）。
+2. 句子自成一句、不靠上下文就看得懂；〔…〕表示刪節，越少越好。
+3. 用詞盡量在學生級別以內，句子不要太長。
+4. 避開性、暴力、歧視等不適合課堂的內容，也避開需要專門背景知識的句子。
+5. 兩個詞的句子情境盡量相近，方便學生對照。
+只能從候選句中挑，不得改寫、合併或新增句子。沒有合適的句子就不要挑。
+reason 用繁體中文，一句話說明為什麼這句適合（20 字以內）。`;
+const FORMAT = { type: 'json_schema', json_schema: { name: 'picks', strict: true, schema: { type: 'object', additionalProperties: false, required: ['picks'], properties: { picks: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['id', 'reason'], properties: { id: { type: 'string' }, reason: { type: 'string' } } } } } } } };
+
+const ORIGINS = ['https://chl-168.github.io'];
+const cors = (origin: string | null) => ({
+  'Access-Control-Allow-Origin': origin && ORIGINS.includes(origin) ? origin : ORIGINS[0],
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+  Vary: 'Origin',
+});
+const reply = (body: unknown, status: number, origin: string | null) =>
+  new Response(JSON.stringify(body), { status, headers: { ...cors(origin), 'Content-Type': 'application/json' } });
+const str = (x: unknown, n: number) => typeof x === 'string' && x.length > 0 && x.length <= n;
+
+Deno.serve(async (req) => {
+  const origin = req.headers.get('Origin');
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: cors(origin) });
+  if (req.method !== 'POST') return reply({ error: '只接受 POST' }, 405, origin);
+  const key = Deno.env.get('OPENAI_API_KEY');
+  if (!key) return reply({ error: '尚未設定 OpenAI 金鑰' }, 503, origin);
+  let b: any;
+  try { b = await req.json(); } catch { return reply({ error: '格式不對' }, 400, origin); }
+  const words = Array.isArray(b.words) ? b.words.filter((w: unknown) => str(w, 6)).slice(0, 2) : [];
+  const points = Array.isArray(b.points) ? b.points.filter((p: any) => p && str(p.id, 40) && str(p.title, 120)).slice(0, 20).map((p: any) => ({ id: p.id, title: p.title, ask: str(p.ask, 200) ? p.ask : '' })) : [];
+  const sentences = Array.isArray(b.sentences) ? b.sentences.filter((s: any) => s && str(s.id, 10) && str(s.point, 40) && str(s.word, 6) && str(s.t, 80)).slice(0, 120).map((s: any) => ({ id: s.id, point: s.point, word: s.word, t: s.t })) : [];
+  if (!words.length || !points.length || !sentences.length) return reply({ error: '沒有可挑選的句子' }, 400, origin);
+  const level = Number.isInteger(b.level) && b.level >= 1 && b.level <= 7 ? b.level : 3;
+  const r = await fetch('https://api.openai.com/v1/chat/completions', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model: Deno.env.get('OPENAI_MODEL') || 'gpt-4.1-mini',
+      temperature: 0,
+      response_format: FORMAT,
+      messages: [{ role: 'system', content: PROMPT }, { role: 'user', content: JSON.stringify({ words, level, points, sentences }) }],
+    }),
+  });
+  if (!r.ok) return reply({ error: `AI 服務回應錯誤（${r.status}）` }, 502, origin);
+  try {
+    const out = await r.json(), ids = new Set(sentences.map((s: any) => s.id));
+    const picks = JSON.parse(out.choices[0].message.content).picks.filter((p: any) => ids.has(p.id)).map((p: any) => ({ id: p.id, reason: String(p.reason || '').slice(0, 60) }));
+    return reply({ picks }, 200, origin);
+  } catch {
+    return reply({ error: 'AI 回覆不是可讀的格式' }, 502, origin);
+  }
+});
