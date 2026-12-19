@@ -117,9 +117,11 @@ function confirm() {
     $('hot').textContent = Obs.loadAdvice(w); $('hot').hidden = !$('hot').textContent; $('l1').textContent = `「${w[0]}」的下載檔`; $('t1').value = ''; $('f1').value = ''; fileStatus(1);
     go('query'); return;
   }
-  const d = SETS.find((x) => [...x.words].sort().join() === [...w].sort().join()); WORDS = w; ready = !!d; $('s2').hidden = $('s3').hidden = !!d;
+  const d = FRAME ? null : SETS.find((x) => [...x.words].sort().join() === [...w].sort().join()); WORDS = w; ready = !!d; $('s2').hidden = $('s3').hidden = !!d;
   if (d) { D = d; $('qs').innerHTML = ''; $('msg').textContent = `已有${d.corpora.map((c) => c.name).join('和')}的查詢結果。`; } else {
-    $('msg').textContent = '這組詞還沒有結果，請依下面步驟查詢。'; $('qs').innerHTML = Obs.queries(w).map((q, i) => `<div class="card w${'ab'[i]}"><h3>「${E(w[i])}」</h3><code>${E(q.simple)}</code><button data-q="${E(q.simple)}">複製查詢式</button></div>`).join('') + coctGuide(false);
+    $('msg').textContent = '這組詞還沒有結果，請依下面步驟查詢。'; /* 兩個詞都查「後面接名詞」時，各組一個查詢式 */
+    const qq = FRAME ? w.map((x) => ({ simple: Obs.frameQuery({ ...FRAME, target: x }) })) : Obs.queries(w);
+    $('qs').innerHTML = qq.map((q, i) => `<div class="card w${'ab'[i]}"><h3>「${E(w[i])}」${FRAME ? '＋名詞' : ''}</h3><code>${E(q.simple)}</code><button data-q="${E(q.simple)}">複製查詢式</button></div>`).join('') + coctGuide(!!FRAME);
     $('hot').textContent = Obs.loadAdvice(w); $('hot').hidden = !$('hot').textContent; $('l1').textContent = `「${w[0]}」的下載檔`; $('l2').textContent = `「${w[1]}」的下載檔`; [1, 2].forEach((i) => { $('t' + i).value = ''; $('f' + i).value = ''; fileStatus(i); });
   }
   draw();
@@ -161,20 +163,21 @@ async function askAI(txt) {
     spec = data.spec;
   } catch (x) { $('plan').textContent = `AI 暫時無法判斷${x.message ? `（${x.message}）` : ''}。請換一種說法，或用「「生」後面接名詞」這樣的寫法。`; return; }
   if ($('req').value !== txt) return;
+  const ok1 = (w) => typeof w === 'string' && /^[\u3400-\u9fff]{1,6}$/.test(w);
   const notes = Array.isArray(spec.needs_confirmation) ? spec.needs_confirmation.filter((x) => typeof x === 'string').slice(0, 5) : [];
   const ask = notes.length ? '請確認：' + notes.join('；') : '';
-  if (spec.formula) Object.assign(spec, Obs.tidySlots(spec.formula, spec.slots));
+  if (spec.formula) Object.assign(spec, Obs.tidySlots(spec.formula, spec.slots, spec));
   /* AI 只填了「後面緊接名詞」卻沒給公式時，依欄位補成 F1 */
   if (!spec.formula && spec.relation === 'next' && spec.target) { spec.formula = 'F1'; spec.slots = { t: spec.target, vset: ['adj', 'verb'].includes(spec.pos_target) ? spec.pos_target : null, nset: spec.noun_scope === 'broad' ? 'broad' : 'common' }; }
   if (spec.formula) {
     const f = Obs.formulaQuery(spec.formula, spec.slots || {});
     if (!f.ok) { $('plan').textContent = `AI 的判斷沒有通過檢核（${f.errors.join('；')}）。請換一種說法。`; $('msg').textContent = ask; return; }
-    if (spec.formula === 'F1') { FRAME = { target: spec.slots.t, slot: 'next', nextPos: 'noun', targetPos: spec.slots.vset || null, nounScope: spec.slots.nset || 'common' }; MODE = 'single'; $('w1').value = FRAME.target; $('w2').value = ''; setMode(true); $('plan').textContent = `${f.text}結果：「${FRAME.target}＋名詞」的組合，依次數排序。`; }
+    const two = spec.formula === 'F1' && ok1(spec.target2) && spec.target2 !== spec.slots.t;
+    if (spec.formula === 'F1') { FRAME = { target: spec.slots.t, slot: 'next', nextPos: 'noun', targetPos: spec.slots.vset || null, nounScope: spec.slots.nset || 'common' }; MODE = two ? 'compare' : 'single'; $('w1').value = FRAME.target; $('w2').value = two ? spec.target2 : ''; setMode(!two); $('plan').textContent = two ? `${f.text}「${spec.target2}」也用同樣的查法。結果：兩個詞各自的「詞＋名詞」組合${spec.intent === 'compare' ? '，再比較差異' : ''}。` : `${f.text}結果：「${FRAME.target}＋名詞」的組合，依次數排序。`; }
     else { FORM = { ...f, slots: spec.slots }; MODE = 'formula'; $('w1').value = ''; $('w2').value = ''; $('plan').textContent = f.text; }
-    $('msg').textContent = [ask, spec.target2 && spec.formula === 'F1' ? `「${spec.target2}」請另外再查一次，兩個詞分開查。` : ''].filter(Boolean).join(' ');
+    $('msg').textContent = ask;
     setOk(true); return;
   }
-  const ok1 = (w) => typeof w === 'string' && /^[\u3400-\u9fff]{1,6}$/.test(w);
   if (ok1(spec.target) && ok1(spec.target2) && spec.intent === 'compare') { MODE = 'compare'; $('w1').value = spec.target; $('w2').value = spec.target2; setMode(false); $('plan').textContent = `我會比較「${spec.target}」和「${spec.target2}」的用法差異。`; }
   else if (ok1(spec.target) && !spec.target2) { MODE = 'single'; $('w1').value = spec.target; $('w2').value = ''; setMode(true); $('plan').textContent = `我會查「${spec.target}」的搭配詞。`; }
   else { $('plan').textContent = ask || '看不出要查哪個詞，請重新描述。'; $('msg').textContent = ''; return; }

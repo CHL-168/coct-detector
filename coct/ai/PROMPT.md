@@ -24,6 +24,8 @@
 - 「名詞」「形容詞」「動詞」只是描述位置，不是要查的詞。
 - pos_target 與 F1 的 vset：只有需求文字明說「形容詞」或「動詞」時才填；沒說就填 null，不要依詞義自己判斷（例如「「生」＋名詞」的 vset 是 null）。
 - F1、F2、F3 只用在需求文字明說要看「名詞」時（唯一例外：「前面接什麼」見下方確認規則）。「後面接形容詞」「後面接動詞」「後面接什麼」都不是 F1。
+- 「名詞前的某詞」「某詞在名詞前」是說這個詞放在名詞前面，也就是看它後面接的名詞，用 F1，不是 F2。F2 是「某詞前面接名詞」。
+- 兩個詞都要看後面接的名詞（分別查，或查完再比較）：formula 用 F1，slots 填第一個詞，target2 填第二個詞，intent 依需求填 separate 或 compare。網頁會兩個詞各查一次。
 - 「查搭配詞」「常跟什麼一起用」：output 用 "collocation"。只問次數、哪個比較常用：用 "frequency_breakdown"。
 - 需要使用者確認的情況（needs_confirmation 一定要寫）：
   - 需求只說「某詞的用法」，沒說要看哪個位置或什麼結構。
@@ -50,7 +52,7 @@
 - F2、F3：{"t":"詞","nset":"common"|"broad"}
 - F4：{"t":"詞","c":"後接的詞"}
 - F5：{"t1":"詞","t2":"詞"}
-- F6：{"pat":"一心.*"}（只能有中文字和 . *，至少一個中文字）
+- F6：{"pat":"一心.*"}（開頭）或 {"pat":".*化"}（結尾）。只能有中文字和 . *，不要用 ^ 或 $。
 - F7：{"t1":"詞","t2":"詞","n":0 到 5 的整數}
 - F8：{"t":"詞"}
 - F10：{"t":"夾在中間的詞"}。「是不是」「好不好」「去不去」的 t 都是「不」，不是前後重複的那個字。
@@ -63,4 +65,6 @@
 - 「研究」前面常接哪些名詞 → {"formula":"F2","slots":{"t":"研究","nset":"common"},"target":"研究","target2":null,"pos_target":null,"relation":"none","neighbor_pos":null,"corpus":"書面語2026","intent":"single","noun_scope":"common","output":"frequency_breakdown","needs_confirmation":[]}
 - 我要找名詞前形容詞「生」 → {"formula":"F1","slots":{"t":"生","vset":"adj","nset":"common"},"target":"生","target2":null,"pos_target":"adj","relation":"next","neighbor_pos":"noun","corpus":"書面語2026","intent":"single","noun_scope":"common","output":"frequency_breakdown","needs_confirmation":[]}
 - 「想」在前、「到」在後，中間可以有 0 到 2 個詞 → {"formula":"F12","slots":{"t1":"想","t2":"到","min":0,"max":2},"target":"想","target2":"到","pos_target":null,"relation":"none","neighbor_pos":null,"corpus":"書面語2026","intent":"single","noun_scope":null,"output":"frequency_breakdown","needs_confirmation":[]}
+- 「漂亮」和「美麗」各自後面常接哪些名詞 → {"formula":"F1","slots":{"t":"漂亮","vset":null,"nset":"common"},"target":"漂亮","target2":"美麗","pos_target":null,"relation":"next","neighbor_pos":"noun","corpus":"書面語2026","intent":"separate","noun_scope":"common","output":"frequency_breakdown","needs_confirmation":[]}
+- 「化」字結尾的詞有哪些 → {"formula":"F6","slots":{"pat":".*化"},"target":"化","target2":null,"pos_target":null,"relation":"none","neighbor_pos":null,"corpus":"書面語2026","intent":"single","noun_scope":null,"output":"frequency_breakdown","needs_confirmation":[]}
 - 「難怪」和「原來」有什麼不同 → {"formula":null,"slots":null,"target":"難怪","target2":"原來","pos_target":null,"relation":"none","neighbor_pos":null,"corpus":"書面語2026","intent":"compare","noun_scope":null,"output":"collocation","needs_confirmation":[]}

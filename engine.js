@@ -131,9 +131,13 @@
   }
   /* 整理 AI 給的槽位：只留公式用得到的鍵；兩詞公式缺 t1 時用 t 補；F13 只有兩個詞時改成 F5 */
   const FORMULA_KEYS = { F1: ['t', 'vset', 'nset'], F2: ['t', 'nset'], F3: ['t', 'nset'], F4: ['t', 'c'], F5: ['t1', 't2'], F6: ['pat'], F7: ['t1', 't2', 'n'], F8: ['t'], F10: ['t'], F11: ['t', 'cat'], F12: ['t1', 't2', 'min', 'max'], F13: ['ws'] };
-  function tidySlots(formula, slots) {
+  function tidySlots(formula, slots, spec = {}) {
     const s = Object.fromEntries(Object.entries(slots || {}).filter(([, v]) => v !== null && v !== undefined));
-    if (['F5', 'F7', 'F12'].includes(formula) && s.t1 == null && s.t != null) s.t1 = s.t;
+    if (['F5', 'F7', 'F12'].includes(formula)) { if (s.t1 == null) s.t1 = s.t != null ? s.t : spec.target; if (s.t2 == null && spec.target2) s.t2 = spec.target2; }
+    if (['F1', 'F2', 'F3', 'F8', 'F10', 'F11'].includes(formula) && s.t == null && spec.target) s.t = spec.target;
+    if (formula === 'F4' && s.c == null && spec.target2) s.c = spec.target2;
+    /* F6：AI 有時用 ^ 或 $ 表示開頭、結尾，改成 . * 寫法 */
+    if (formula === 'F6' && typeof s.pat === 'string') { let p = s.pat; if (p.startsWith('^')) { p = p.slice(1); if (!/[.*]/.test(p)) p += '.*'; } if (p.endsWith('$')) { p = p.slice(0, -1); if (!/[.*]/.test(p)) p = '.*' + p; } s.pat = p; }
     if (formula === 'F13' && Array.isArray(s.ws) && s.ws.length === 2) return { formula: 'F5', slots: { t1: s.ws[0], t2: s.ws[1] } };
     const keys = FORMULA_KEYS[formula];
     return { formula, slots: keys ? Object.fromEntries(keys.filter((k) => k in s).map((k) => [k, s[k]])) : s };
