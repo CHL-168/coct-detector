@@ -135,6 +135,7 @@
     const num = (s) => { const m = String(s).match(/[0-9０-９]+|[一二兩三四五零]/); if (!m) return null; const d = '零一二三四五'.indexOf(m[0]); return m[0] === '兩' ? 2 : d >= 0 ? d : +String(m[0]).replace(/[０-９]/g, (x) => x.charCodeAt(0) - 65296); };
     const mk = (formula, slots) => { const r = formulaQuery(formula, slots); return r.ok ? { formula, slots, ...r } : null; };
     const broad = /專有名詞|地名|地方/.test(t) ? 'broad' : 'common';
+    if (qs.length && /前後.*(同一|一樣|相同)/.test(t)) return mk('F10', { t: [...qs].sort((x, y) => x.length - y.length)[0] });
     if (qs.length === 1) {
       const [w] = qs;
       if (/疊字|大大小小/.test(t)) return { formula: 'F9', slots: {}, ok: false, errors: ['疊字查詢（F9）目前未開放'] };
@@ -142,7 +143,7 @@
       if (/開頭/.test(t)) return mk('F6', { pat: w + '.*' });
       if (/結尾/.test(t)) return mk('F6', { pat: '.*' + w });
       if (/名物化/.test(t)) return mk('F8', { t: w });
-      if (/任何.*(名詞|動詞)|各種.*(名詞|動詞)|所有.*(名詞|動詞)/.test(t)) return mk('F11', { t: w, cat: /動詞/.test(t) ? 'V' : 'N' });
+      if (/任何.*(名詞|動詞)|各種.*(名詞|動詞)|所有.*(名詞|動詞)|(名詞|動詞).*各種.*標記|標記都/.test(t)) return mk('F11', { t: w, cat: /動詞/.test(t) ? 'V' : 'N' });
       if (/前面.*名詞|名詞.*在.*前/.test(t) && !/名詞前/.test(t)) return mk('F2', { t: w, nset: broad });
       if (/附近|兩個(詞|字)內|兩個(詞|字)以內/.test(t) && /名詞/.test(t)) return mk('F3', { t: w, nset: broad });
       if (/名詞/.test(t)) return mk('F1', { t: w, vset: /形容詞|形容/.test(t) ? 'adj' : /動詞/.test(t) ? 'verb' : null, nset: broad });
@@ -156,7 +157,7 @@
       if (r && /之間|中間/.test(t)) return mk('F12', { t1: a, t2: b, min: num(r[1]), max: num(r[2]) });
       const n = t.match(/(?:隔|相隔|距離)\s*([0-9０-９一二兩三四五零])\s*個/);
       if (n) return mk('F7', { t1: a, t2: b, n: num(n[1]) });
-      if (new RegExp(`${a}」?\\s*(後面|之後)?\\s*(緊)?接(著)?\\s*「?${b}`).test(t) && !/比較|差|不同/.test(t)) return mk('F4', { t: a, c: b });
+      if (new RegExp(`${a}」?\\s*(後面|之後)?\\s*(緊|直接)?接(著)?\\s*「?${b}`).test(t) && !/比較|差|不同/.test(t)) return mk('F4', { t: a, c: b });
     }
     return null;
   }
