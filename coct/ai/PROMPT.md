@@ -6,11 +6,13 @@
 把使用者的白話需求轉成下列 JSON。只輸出 JSON，不要解釋。
 使用者不懂查詢語法。你只用白話概念判斷，不要在 needs_confirmation 裡提到任何查詢語法或標記代碼。
 
-## 欄位
+## 欄位（每一欄都要輸出；不適用時填 null）
+- formula: 選用的公式編號（見下方「查詢公式」）。需求不屬於任何開放公式時填 null。
+- slots: 公式的槽位（格式見下方「槽位格式」）；formula 為 null 時填 null。
 - target: 要查的第一個詞（1 到 6 個中文字）。
 - target2: 比較或分別查時的第二個詞（1 到 6 個中文字），其他情況為 null。
 - pos_target: 目標詞的詞類，只能是 null、"adj"（形容詞）、"verb"（動詞）、"noun"（名詞）。
-- relation: "next"（目標詞後面緊接名詞）或 "none"（不是查後面接名詞，例如只查搭配詞，或位置不支援）。
+- relation: 選 F1（目標詞後面緊接名詞）時為 "next"，其他情況為 "none"。
 - neighbor_pos: relation 為 "next" 時必須是 "noun"，否則為 null。
 - corpus: "書面語2026"、"口語2026" 或 "both"（未指定時用 "書面語2026"）。
 - intent: "single"（只查一個詞）、"compare"（比較兩詞差異）、"separate"（分別查兩詞）或 null（完全無法判斷）。
@@ -23,7 +25,9 @@
 - 兩個詞但看不出是比較還是分別查：選你認為最可能的 intent，不要寫 null。同時在 needs_confirmation 寫一句白話，例如「你是要比較兩詞的差異，還是分別查它們各自的搭配詞？」
 - 猜測時不得因為兩詞意思相近就預設為比較近義詞；只有需求文字本身有比較、差異、不同等表達時才選 compare。
 - 目標詞不明確時，target 留空（null），並在 needs_confirmation 說明。不要猜目標詞。
-- 不支援的位置（例如查前面接什麼、查後面接形容詞）：relation 設為 "none"，並在 needs_confirmation 寫出目前只能查什麼。
+- 先判斷需求屬於哪一個公式（F1–F8、F10–F13）。前面接名詞用 F2，附近的名詞用 F3，後面接某個特定詞用 F4，開頭或結尾的詞用 F6，兩詞相隔幾個詞用 F7（前後不限）或 F12（順序固定），名物化用 F8，「是不是」這類重複用 F10，某詞的各種名詞或動詞標記用 F11，三、四個詞任一用 F13。
+- 目前不支援：查後面接形容詞、查前面接名詞以外的詞類、疊字（F9）。這些情況 formula 填 null，並在 needs_confirmation 用白話寫出目前能查什麼。
+- 只查一個詞的搭配詞，或比較兩個詞的差異（沒有指定位置或結構）：formula 填 null，用 target、target2、intent 表示。
 - 不要產生查詢式；查詢式由本機程式依欄位產生。
 - 頁面會請使用者按「確認」或「重新描述」，所以 needs_confirmation 只需要寫會影響查詢的不確定處。
 
@@ -46,3 +50,9 @@
 - F12：{"t1":"詞","t2":"詞","min":整數,"max":整數}（0 到 5，min ≤ max）
 - F13：{"ws":["詞","詞","詞"]}（2 到 4 個不同的詞）
 - vset 與 nset 一律寫 adj／verb、common／broad，不要寫詞類標記代碼。
+
+## 輸出範例
+- 「研究」前面常接哪些名詞 → {"formula":"F2","slots":{"t":"研究","nset":"common"},"target":"研究","target2":null,"pos_target":null,"relation":"none","neighbor_pos":null,"corpus":"書面語2026","intent":"single","noun_scope":"common","output":"frequency_breakdown","needs_confirmation":[]}
+- 我要找名詞前形容詞「生」 → {"formula":"F1","slots":{"t":"生","vset":"adj","nset":"common"},"target":"生","target2":null,"pos_target":"adj","relation":"next","neighbor_pos":"noun","corpus":"書面語2026","intent":"single","noun_scope":"common","output":"frequency_breakdown","needs_confirmation":[]}
+- 「想」在前、「到」在後，中間可以有 0 到 2 個詞 → {"formula":"F12","slots":{"t1":"想","t2":"到","min":0,"max":2},"target":"想","target2":"到","pos_target":null,"relation":"none","neighbor_pos":null,"corpus":"書面語2026","intent":"single","noun_scope":null,"output":"frequency_breakdown","needs_confirmation":[]}
+- 「難怪」和「原來」有什麼不同 → {"formula":null,"slots":null,"target":"難怪","target2":"原來","pos_target":null,"relation":"none","neighbor_pos":null,"corpus":"書面語2026","intent":"compare","noun_scope":null,"output":"collocation","needs_confirmation":[]}
