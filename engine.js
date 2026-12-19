@@ -129,6 +129,15 @@
     if (!e.length) { const k = checkQuery(q); if (!k.ok) e.push(...k.errors, ...k.load); }
     return { ok: !e.length, errors: e, query: e.length ? null : q, text: e.length ? '' : text, formula };
   }
+  /* 整理 AI 給的槽位：只留公式用得到的鍵；兩詞公式缺 t1 時用 t 補；F13 只有兩個詞時改成 F5 */
+  const FORMULA_KEYS = { F1: ['t', 'vset', 'nset'], F2: ['t', 'nset'], F3: ['t', 'nset'], F4: ['t', 'c'], F5: ['t1', 't2'], F6: ['pat'], F7: ['t1', 't2', 'n'], F8: ['t'], F10: ['t'], F11: ['t', 'cat'], F12: ['t1', 't2', 'min', 'max'], F13: ['ws'] };
+  function tidySlots(formula, slots) {
+    const s = Object.fromEntries(Object.entries(slots || {}).filter(([, v]) => v !== null && v !== undefined));
+    if (['F5', 'F7', 'F12'].includes(formula) && s.t1 == null && s.t != null) s.t1 = s.t;
+    if (formula === 'F13' && Array.isArray(s.ws) && s.ws.length === 2) return { formula: 'F5', slots: { t1: s.ws[0], t2: s.ws[1] } };
+    const keys = FORMULA_KEYS[formula];
+    return { formula, slots: keys ? Object.fromEntries(keys.filter((k) => k in s).map((k) => [k, s[k]])) : s };
+  }
   /* 本機規則：在還沒接上 AI 之前，先認出常見的白話需求，轉成公式與槽位。認不出就回傳 null。 */
   function parseFormula(text) {
     const t = String(text || ''), qs = [...t.matchAll(/[「『"“]([\u3400-\u9fff]{1,6})[」』"”]/g)].map((m) => m[1]).filter((w) => !CATS.includes(w));
@@ -580,6 +589,6 @@
     const c = d.corpus;
     return c ? `語料來源：國家教育研究院「臺灣華語文語料庫」，${c.name}（網址代號 ${c.slug}，總詞數 ${c.size.toLocaleString('en-US')}）${d.queried ? `，查詢日期 ${d.queried}` : ''}。` : '';
   }
-  const api = { FORMULA_OPEN, formulaQuery, parseFormula, lineIssues, snippet, validateSpec, parseFrame, frameQuery, frameText, parseRequest, queries, slotQuery, checkQuery, parseColloc, fromPasted, fromPastedSingle, singleReport, corpusCredit, CORPORA, measure, analyse, worksheet, scaffold, sign, status, merged, adopted, record, aiPrompt, readAI, loadAdvice, quiz, feedback, sheetData, over, summary, evidence, outline, digestPrompt, readDigest, verify, fromAdvice, digestText, digestRecord, STEPS, credit, r1 };
+  const api = { FORMULA_OPEN, formulaQuery, tidySlots, parseFormula, lineIssues, snippet, validateSpec, parseFrame, frameQuery, frameText, parseRequest, queries, slotQuery, checkQuery, parseColloc, fromPasted, fromPastedSingle, singleReport, corpusCredit, CORPORA, measure, analyse, worksheet, scaffold, sign, status, merged, adopted, record, aiPrompt, readAI, loadAdvice, quiz, feedback, sheetData, over, summary, evidence, outline, digestPrompt, readDigest, verify, fromAdvice, digestText, digestRecord, STEPS, credit, r1 };
   g.Obs = api; if (typeof module !== 'undefined') module.exports = api;
 })(globalThis);

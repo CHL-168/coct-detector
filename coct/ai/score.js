@@ -13,7 +13,8 @@ const norm = (v) => (v === undefined || v === '' ? null : v);
 const canon = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, canon(v[k])])) : v);
 const stats = {}; let validOk = 0; const fails = [];
 for (const c of cases) {
-  const spec = preds.get(c.id) || {};
+  const spec = { ...(preds.get(c.id) || {}) };
+  if (spec.formula) Object.assign(spec, O.tidySlots(spec.formula, spec.slots)); // 與網頁相同的槽位整理
   const v = O.validateSpec(spec);
   if (v.ok === c.expected_valid) validOk++; else fails.push([c.id, 'valid', c.expected_valid, v.ok, v.errors.join('；')]);
   /* 公式：有選公式時，本機要能組出合格查詢式；F9 或不屬於任何公式時應為 null */
