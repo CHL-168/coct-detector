@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI 判斷測試 · 華語 COCT 偵探社</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script src="auth.js"></script>
+</head><body>
+<header id="top" class="band"><h1>AI 判斷測試</h1><p>用評測集的需求句逐句問 AI，檢查它選的公式和槽位。</p></header>
+<main class="band">
+<p>只會送出評測集裡的需求句（共 <span id="n">?</span> 句），不送語料。每句問一次，全部約需一兩分鐘。結果會存到您的雲端紀錄，方便 Claude 讀取比對。</p>
+<p class="pair"><button id="go" class="go" type="button">開始測試</button><a href="index.html">回到首頁</a></p>
+<p id="st" role="status" class="mute"></p>
+<pre id="out" style="white-space:pre-wrap;background:var(--soft);padding:14px;border-radius:10px"></pre>
+</main>
+<script src="tbcl.js"></script><script src="engine.js"></script>
+<script>
+(async () => {
+  const $ = (i) => document.getElementById(i);
+  const cases = (await (await fetch('coct/ai/eval_set.jsonl')).text()).trim().split('\n').map((l) => JSON.parse(l));
+  $('n').textContent = cases.length;
+  $('go').onclick = async () => {
+    const sb = window.SB_SESSION && window.SB;
+    if (!sb) { $('st').textContent = '請先登入。'; return; }
+    $('go').disabled = true; const preds = {}; let i = 0, fails = 0;
+    for (const c of cases) {
+      $('st').textContent = `正在問第 ${++i}／${cases.length} 句……`;
+      const { data, error } = await sb.functions.invoke('parse-request', { body: { request: c.request } });
+      if (error || !data || !data.spec) { preds[c.id] = { error: (data && data.error) || String(error && error.message || '無回應') }; fails++; continue; }
+      preds[c.id] = data.spec;
+    }
+    const ok = cases.filter((c) => preds[c.id] && !preds[c.id].error && (preds[c.id].formula ?? null) === (c.expected.formula ?? null)).length;
+    const qok = cases.filter((c) => { const p = preds[c.id]; return p && p.formula ? Obs.formulaQuery(p.formula, p.slots || {}).ok : true; }).length;
+    const { error } = await sb.from('analyses').upsert({ key: 'eval/' + new Date().toISOString().slice(0, 16), title: 'AI 判斷測試', review: preds }, { onConflict: 'owner,key' });
+    $('st').textContent = `完成。公式選對 ${ok}／${cases.length}；查詢式可通過檢核 ${qok}／${cases.length}；呼叫失敗 ${fails}。` + (error ? '（存到雲端失敗，請把下面的內容複製給 Claude）' : '結果已存到雲端，請告訴 Claude「測完了」。');
+    $('out').textContent = cases.map((c) => { const p = preds[c.id] || {}; return `${c.id} ${c.request}\n  應為 ${c.expected.formula ?? '無'}，AI 選 ${p.error ? '錯誤：' + p.error : p.formula ?? '無'} ${p.slots ? JSON.stringify(p.slots) : ''}`; }).join('\n');
+  };
+})();
+</script>
+</body></html>
