@@ -26,6 +26,9 @@ if (!window.supabase || !window.supabase.createClient) {
     $('loginForm').hidden = on;
     $('status').hidden = !on;
     $('who').textContent = on ? session.user.email : '';
+    /* 從首頁轉來的，登入後直接回去 */
+    const next = new URLSearchParams(location.search).get('next');
+    if (on && next && /^[\w-]+\.html$/.test(next)) location.replace(next);
   }
 
   sb.auth.getSession().then(({ data }) => show(data.session));
