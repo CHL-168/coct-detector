@@ -127,7 +127,7 @@ function confirm() {
     $('w2').value = ''; WORDS = w; D = { mode: 'single', words: w, corpora: [] }; ready = false; $('s2').hidden = $('s3').hidden = false;
     $('msg').textContent = FRAME ? '已產生查詢式，請複製到 COCT 查詢。' : `單一詞模式：查「${w[0]}」的搭配詞。`;
     const qq = FRAME ? [{ simple: Obs.frameQuery(FRAME) }] : Obs.queries(w), hd = FRAME ? `「${E(w[0])}」＋名詞` : `「${E(w[0])}」`;
-    $('qs').innerHTML = qq.map((q) => `<div class="card wa"><h3>${hd}</h3><code>${E(q.simple)}</code><button data-q="${E(q.simple)}">複製查詢式</button></div>`).join('') + coctGuide(FRAME ? 'breakdown' : 'colloc', true);
+    $('qs').innerHTML = qq.map((q) => `<div class="card wa"><h3>${hd}</h3><code>${E(q.cqp || q.simple)}</code><button data-q="${E(q.cqp || q.simple)}">複製查詢式</button></div>`).join('') + coctGuide(FRAME ? 'breakdown' : 'colloc', true);
     $('hot').textContent = Obs.loadAdvice(w); $('hot').hidden = !$('hot').textContent; $('l1').textContent = `「${w[0]}」的下載檔`; $('t1').value = ''; $('f1').value = ''; fileStatus(1);
     go('query'); return;
   }
@@ -135,7 +135,7 @@ function confirm() {
   if (d) { D = d; $('qs').innerHTML = ''; $('msg').textContent = `已有${d.corpora.map((c) => c.name).join('和')}的查詢結果。`; } else {
     $('msg').textContent = '這組詞還沒有結果，請依下面步驟查詢。'; /* 兩個詞都查「後面接名詞」時，各組一個查詢式 */
     const qq = FRAME ? w.map((x) => ({ simple: Obs.frameQuery({ ...FRAME, target: x }) })) : Obs.queries(w);
-    $('qs').innerHTML = qq.map((q, i) => `<div class="card w${'ab'[i]}"><h3>「${E(w[i])}」${FRAME ? '＋名詞' : ''}</h3><code>${E(q.simple)}</code><button data-q="${E(q.simple)}">複製查詢式</button></div>`).join('') + coctGuide(FRAME ? 'breakdown' : 'colloc', true);
+    $('qs').innerHTML = qq.map((q, i) => `<div class="card w${'ab'[i]}"><h3>「${E(w[i])}」${FRAME ? '＋名詞' : ''}</h3><code>${E(q.cqp || q.simple)}</code><button data-q="${E(q.cqp || q.simple)}">複製查詢式</button></div>`).join('') + coctGuide(FRAME ? 'breakdown' : 'colloc', true);
     $('hot').textContent = Obs.loadAdvice(w); $('hot').hidden = !$('hot').textContent; $('l1').textContent = `「${w[0]}」的下載檔`; $('l2').textContent = `「${w[1]}」的下載檔`; [1, 2].forEach((i) => { $('t' + i).value = ''; $('f' + i).value = ''; fileStatus(i); });
   }
   draw();
@@ -144,7 +144,7 @@ let FRAME = null, MODE = null, FORM = null;
 /* 已有資料的詞組：按一下直接看結果，不必到 COCT 查詢 */
 $('pre').insertAdjacentHTML('beforeend', SETS.map((d, i) => `<button type="button" data-i="${i}">${E(d.words.join('／'))}</button>`).join(''));
 $('pre').onclick = (e) => { const i = e.target.dataset.i; if (i == null) return; const w = SETS[i].words; $('req').value = `${w[0]}和${w[1]}有什麼不同？`; $('w1').value = w[0]; $('w2').value = w[1]; FRAME = null; FORM = null; MODE = 'compare'; $('plan').textContent = `我會比較「${w[0]}」和「${w[1]}」的用法差異。`; setOk(true); confirm(); };
-const INTENT = /比較|差異|差別|不同|一樣|相同|有什麼差/;
+const INTENT = /比較|差異|差別|不同|一樣|相同|有什麼差|對比|對照|比一比|比比|區別|區分|分辨|怎麼分/;
 const setOk = (on) => { $('ok').disabled = !on; };
 const INTRO = '請用一句話描述要觀察的用法，再按「整理需求」。';
 const parse = () => {
