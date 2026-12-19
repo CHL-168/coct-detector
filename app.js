@@ -29,7 +29,9 @@ async function pull() {
   push();
 }
 window.addEventListener('sb-ready', pull);
-const copy = async (b, t) => { const o = b.dataset.o || (b.dataset.o = b.textContent); try { await navigator.clipboard.writeText(t); b.textContent = '已複製'; } catch { b.textContent = '無法複製，請手動選取'; } setTimeout(() => (b.textContent = o), 1600); };
+/* 複製：先用剪貼簿 API；被瀏覽器或內嵌頁擋下時，改用選取文字後複製的舊方法 */
+const copyOld = (t) => { const x = document.createElement('textarea'); x.value = t; x.setAttribute('readonly', ''); x.style.cssText = 'position:fixed;top:0;left:0;opacity:0'; document.body.appendChild(x); x.select(); let ok = false; try { ok = document.execCommand('copy'); } catch {} x.remove(); return ok; };
+const copy = async (b, t) => { const o = b.dataset.o || (b.dataset.o = b.textContent); let ok = false; try { await navigator.clipboard.writeText(t); ok = true; } catch { ok = copyOld(t); } b.textContent = ok ? '已複製' : '無法複製，請手動選取'; setTimeout(() => (b.textContent = o), 1600); };
 const fullRecord = () => { const g = (S.dig || {})[key()], r = Obs.record(D, P, rev()); return g && g.src === stamp() ? r.replace(/\n\n## /, `\n\n${Obs.digestRecord(g)}\n## `) : r; };
 const n0 = (x) => Math.round(x).toLocaleString();
 
@@ -309,6 +311,7 @@ function draw() {
   if (tab === 'record') $('rec').textContent = fullRecord(); $('cr').textContent = Obs.credit(D); $('cr').parentNode.hidden = face === 'ddl' && tab === 'student';
 }
 const go = (f) => { face = f; draw(); scrollTo(0, 0); };
+$('qs').onclick = (e) => { const b = e.target.closest('[data-q]'); if (b) copy(b, b.dataset.q); };
 /* 例句檔 → 本機篩候選句 → AI 挑句（只回編號）→ 原句放入各題的語料例句 */
 let CONC = { k: '', c: [null, null] };
 const concs = () => { if (CONC.k !== D.words.join('/')) CONC = { k: D.words.join('/'), c: [null, null] }; return CONC.c; };
