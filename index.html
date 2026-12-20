@@ -32,7 +32,7 @@
       <h2>到 COCT 取證</h2>
       <p>每個詞分開查。複製查詢式，貼到 COCT 的查詢框。</p>
       <div id="qs" class="cards"></div>
-      <details class="how"><summary>COCT 操作步驟</summary><ol><li>打開 <a href="https://bcoct.naer.edu.tw/cqpweb/" target="_blank" rel="noopener">COCT 索引典系統</a>，選 Standard query。</li><li>查詢模式改選 <strong>CQP syntax</strong>（預設常是 Simple query，要改），貼上本頁複製的查詢式，按開始查詢。</li><li>在結果頁右上的「選擇動作…」選「搭配詞…」，按「執行！」。設定框的「最大視窗範圍」最小是 4，先選 4。</li><li>進到搭配詞結果頁後，改選左 3、右 3；「共同出現至少」和「搭配詞出現至少」都設 5，統計方法維持預設。</li><li>下載文字檔，留到下一步放回來。</li><li>要做 DDL 學習單時，回到查詢結果頁（不是搭配詞頁），在「選擇動作…」選「下載…」，存 concordance.txt（例句檔）。常用詞可先選「篩選…」隨機留 1000 筆再下載。</li></ol></details>
+      <details class="how"><summary>COCT 操作步驟</summary><ol><li>打開 <a href="https://bcoct.naer.edu.tw/cqpweb/" target="_blank" rel="noopener">COCT 索引典系統</a>，選 Standard query。</li><li>查詢模式改選 <strong>CQP syntax</strong>（預設常是 Simple query，要改），貼上本頁複製的查詢式，按開始查詢。</li><li>在結果頁右上的「選擇動作…」選「搭配詞…」，按「執行！」。設定框的「最大視窗範圍」最小是 4，先選 4。</li><li>進到搭配詞結果頁後，改選左 3、右 3；「共同出現至少」和「搭配詞出現至少」都設 5，統計方法維持預設。</li><li>下載文字檔，留到下一步放回來。</li><li>要做 DDL 學習單時，回到查詢結果頁（不是搭配詞頁），在「選擇動作…」選「下載…」，存 concordance.txt（例句檔）。常用詞建議先選「篩選…」按「執行！」，篩選方式選「隨機」、1000 筆，按「篩選此查詢」；再選「下載…」按「執行！」。</li></ol></details>
       <p id="hot" class="tip" hidden></p>
     </li>
     <li id="s3" class="step" hidden>
@@ -42,7 +42,7 @@
         <div class="drop wa"><h3 id="l1" class="wa"></h3><input type="file" id="f1" accept=".txt,.tsv" aria-label="第一個詞的檔案"><textarea id="t1" aria-label="第一個詞的檔案內容" placeholder="或貼上下載檔全文"></textarea><p id="st1" class="chk" role="status"></p></div>
         <div class="drop wb" id="dropB"><h3 id="l2" class="wb"></h3><input type="file" id="f2" accept=".txt,.tsv" aria-label="第二個詞的檔案"><textarea id="t2" aria-label="第二個詞的檔案內容" placeholder="或貼上下載檔全文"></textarea><p id="st2" class="chk" role="status"></p></div>
       </div>
-      <details id="exd" class="how" hidden><summary>做 DDL 學習單用的例句檔（可現在放，也可之後在學習單裡放）</summary><p class="mute">回到 COCT「開始查詢」後的查詢結果頁，「選擇動作…」選「下載…」，兩個詞各存一份 concordance.txt。常用詞例句很多，可先選「篩選…」隨機留 1000 筆再下載；檔案再大，本頁也只隨機讀 1000 句。進入學習單時，會自動為每一題挑例句。</p><div class="drops"><div class="drop wa"><h3 id="el1" class="wa"></h3><input type="file" id="ef1" accept=".txt,.tsv" aria-label="第一個詞的例句檔"><p id="es1" class="chk" role="status"></p></div><div class="drop wb"><h3 id="el2" class="wb"></h3><input type="file" id="ef2" accept=".txt,.tsv" aria-label="第二個詞的例句檔"><p id="es2" class="chk" role="status"></p></div></div></details>
+      <details id="exd" class="how" hidden><summary>做 DDL 學習單用的例句檔（可現在放，也可之後在學習單裡放）</summary><p class="mute">回到 COCT「開始查詢」後的查詢結果頁，「選擇動作…」選「下載…」，兩個詞各存一份 concordance.txt。常用詞例句很多，建議先選「篩選…」按「執行！」，篩選方式選「隨機」、1000 筆，按「篩選此查詢」；再選「下載…」按「執行！」。沒篩選也沒關係，本頁只隨機讀 1000 句。進入學習單時，會自動為每一題挑例句。</p><div class="drops"><div class="drop wa"><h3 id="el1" class="wa"></h3><input type="file" id="ef1" accept=".txt,.tsv" aria-label="第一個詞的例句檔"><p id="es1" class="chk" role="status"></p></div><div class="drop wb"><h3 id="el2" class="wb"></h3><input type="file" id="ef2" accept=".txt,.tsv" aria-label="第二個詞的例句檔"><p id="es2" class="chk" role="status"></p></div></div></details>
       <div class="pair"><button id="run" class="go">找出語料現象</button><span id="err" role="alert" class="wa"></span></div>
     </li>
   </ol>
