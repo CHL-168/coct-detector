@@ -18,4 +18,4 @@ Copyright (c) 2026 CHL-168
 - vendor/supabase-js-2.120.1.js：Supabase，MIT License（見 vendor/supabase-js-LICENSE）。
 - demo.js：以 COCT（國家教育研究院臺灣華語文語料庫）查詢所得的統計數字，不含例句原文；
   語料庫權利屬國家教育研究院。
-- logo.jpg、favicon.svg：本專案標誌，保留所有權利，未經同意不得使用。
+- logo.jpg、favicon.svg、favicon.ico：本專案標誌，保留所有權利，未經同意不得使用。

@@ -1,18 +1,22 @@
-/* 登入狀態：每一頁在引用本檔的 <script> 上明確設定 data-auth：
-   - "optional"：不登入也能用（首頁示範）；登入後才開放 AI 與雲端存檔。
-   - "required"：一定要登入，未登入轉到登入頁（開發用的評測頁）。
-   這只控制頁面顯示；真正保護資料的是資料庫的 RLS 與後台函式的登入驗證。網站不放語料。 */
+/* 登入狀態：每一頁在引用本檔前可設定 window.COCT_CONFIG：
+   - AUTH_REQUIRED：true 一定要登入；false 可不登入。
+   - PUBLIC_DEMO_MODE：true 時允許免登入示範。
+   也可在 <script src="auth.js"> 上設 data-auth="optional|required"。
+   不以 location.hostname 後綴判斷。這只控制頁面顯示；真正保護資料的是資料庫 RLS 與後台函式的登入驗證。網站不放語料。 */
 (function () {
-  const me = document.currentScript, mode = (me && me.dataset.auth) || 'required';
+  const me = document.currentScript, cfg = window.COCT_CONFIG || {};
+  const dataMode = (me && me.dataset.auth) || '';
+  const AUTH_REQUIRED = cfg.AUTH_REQUIRED === true || dataMode === 'required';
+  const PUBLIC_DEMO_MODE = cfg.PUBLIC_DEMO_MODE !== false && dataMode !== 'required';
   const SUPABASE_URL = 'https://fdlmkflolqfijbarxrgt.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_vPf4iklK1pg97HEizKo4QA_FlJHGhLP';
   const page = location.pathname.split('/').pop() || 'index.html';
   const toLogin = () => location.replace('login.html?next=' + encodeURIComponent(page));
-  const root = document.documentElement, need = mode === 'required';
+  const root = document.documentElement, need = AUTH_REQUIRED && !PUBLIC_DEMO_MODE;
   if (need) root.style.visibility = 'hidden';
   const fail = () => { if (need) toLogin(); else (window.SB_GUEST = true, window.dispatchEvent(new Event('sb-guest'))); };
   const s = document.createElement('script');
-  s.src = 'vendor/supabase-js-2.120.1.js'; /* 固定版本、與網站一起發布，不經外部 CDN */
+  s.src = (location.pathname.includes('/scripts/') ? '../../' : '') + 'vendor/supabase-js-2.120.1.js';
   s.onerror = fail;
   s.onload = () => {
     if (!window.supabase || !window.supabase.createClient) return fail();
@@ -27,7 +31,7 @@
           if (inn) inn.hidden = true;
           window.dispatchEvent(new Event('sb-ready'));
         } else {
-          if (inn && !window.claude) { inn.hidden = false; inn.href = 'login.html?next=' + encodeURIComponent(page); }
+          if (inn && !window.claude) { inn.hidden = false; inn.href = (location.pathname.includes('/scripts/') ? '../../' : '') + 'login.html?next=' + encodeURIComponent(page); }
           (window.SB_GUEST = true, window.dispatchEvent(new Event('sb-guest')));
         }
       };

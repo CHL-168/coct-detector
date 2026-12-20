@@ -1,22 +1,30 @@
 <!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>華語 COCT 偵探社</title>
-<meta name="claude:search" content="A Chinese corpus-observation platform with two parts. First, describe the usage you want to observe and it plans separate COCT corpus queries for each word and summarises the results. Second, it turns the results into an interactive data-driven learning (DDL) worksheet: students guess, observe paired red and blue bars and aligned sentences, infer a rule, and get feedback. Teachers review every question first and can save the worksheet as one HTML file.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap">
+<meta name="description" content="給華語教師的語料觀察工具：先做語料統計，再看 AI 分析，接著依分析結果設計 DDL 學習，教師核對後匯出學生學習單。">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="favicon.svg">
 <link rel="stylesheet" href="style.css">
+<script src="config.js"></script>
 <script src="auth.js" data-auth="optional"></script>
 </head><body>
 <header id="top" class="band">
   <div class="brand"><img src="logo.jpg" alt="華語 COCT 偵探社標誌" class="brand-logo"><div>
   <h1>華語 COCT 偵探社</h1>
-  <p>從語料統計找出現象、擬出提問，教師核對後，學生一步一步觀察和推論。</p></div></div>
-  <nav id="face" aria-label="兩大介面"><button id="f-query" aria-pressed="true">動口查 COCT</button><button id="f-ddl" aria-pressed="false">DDL 學習</button><button id="f-help" aria-pressed="false">說明</button></nav>
+  <p>先看語料統計，再做 AI 分析；分析完成後，依結果設計 DDL 學習。教師核對後，學生一步一步觀察和推論。</p></div></div>
+  <nav id="face" aria-label="兩大介面"><button id="f-query" aria-pressed="true">語料分析</button><button id="f-ddl" aria-pressed="false">DDL 學習</button><button id="f-help" aria-pressed="false">說明</button></nav>
 </header>
 <main>
-  <p id="guest" class="guest" hidden><strong>示範模式</strong>：不用登入就能試用。頁面已放好「高興／快樂」的語料統計示範，可以直接看結果、做成 DDL 學習（示範學習單的例句是自編句）。也可以自己到 COCT 查詢，把下載檔放進來分析，檔案只在您的瀏覽器裡讀取。AI 判斷需求、AI 歸納、AI 挑例句要 <a id="guest-in" href="login.html?next=index.html">登入</a> 後才能使用。</p>
+  <ol id="pipe" class="pipe" aria-label="從分析到學習的步驟">
+    <li data-step="1" aria-current="step"><b>1. 語料統計</b><span>看次數與搭配</span></li>
+    <li data-step="2"><b>2. AI 分析</b><span>整理差異與教學重點</span></li>
+    <li data-step="3"><b>3. 依結果設計 DDL 學習</b><span>預測、觀察、歸納、應用</span></li>
+    <li data-step="4"><b>4. 核對與匯出學習單</b><span>教師採用後才給學生</span></li>
+  </ol>
+  <p id="guest" class="guest" hidden><strong>評審／訪客示範</strong>：不用登入就能體驗「高興／快樂」的語料統計、預先寫好的分析結果，以及依分析設計的四階段 DDL 學習與學習單預覽。示範學習單裡的句子是<strong>教師自編的教學示例</strong>，依統計發現撰寫，不是 COCT 語料原句。要上傳自己的 COCT 檔、做即時 AI 分析或存到雲端，請 <a id="guest-in" class="go" href="login.html?next=index.html">登入</a>。</p>
 <section id="query" class="band">
-  <p class="lead">用一句話描述你想觀察的用法。系統會先說明它要查什麼，你確認後，再依序到 COCT 取證，把下載檔放回來。</p>
+  <p class="lead">用一句話描述你想觀察的用法。系統會先說明它要查什麼，你確認後，再依序到 COCT 取證，把下載檔放回來。統計完成後，會先整理分析結果，再依結果設計 DDL 學習。</p>
   <ol class="flow">
     <li id="s1" class="step">
       <h2>描述你想找的用法</h2>
@@ -53,26 +61,29 @@
 <section id="ddl" hidden>
 <nav id="sub" class="band" aria-label="學習單的工作區"><button id="t-teacher" aria-pressed="true">教師核對</button><button id="t-student" aria-pressed="false">學生學習單</button><button id="t-record" aria-pressed="false">核對紀錄</button><button id="exp" class="go" hidden>下載互動學習單（HTML）</button><span id="exs" class="mute" role="status"></span></nav>
 <div id="teacher"><div class="band bar"><h2 id="ttl"></h2><span id="cnt"></span><div class="pg" aria-hidden="true"><i id="pgi"></i></div><div><label for="lv" class="mute">學生的級別</label><br><select id="lv"><option value="2">TBCL 第 2 級</option><option value="3" selected>TBCL 第 3 級</option><option value="4">TBCL 第 4 級</option><option value="5">TBCL 第 5 級</option><option value="6">TBCL 第 6 級</option></select></div><div><label for="sf" class="mute">句型和新詞</label><br><select id="sf"><option value="open">一開始就顯示</option><option value="tap" selected>需要時打開</option><option value="off">不提供</option></select></div></div>
-<details class="band" id="aid"><summary>請 AI 依語料設計提問</summary><p>按「請 AI 依語料設計提問」時（claude.ai 版用 Claude，GitHub Pages 版經本站後台用 OpenAI），會送出統計、提問，以及您放入的例句中關鍵詞前後各 10 字的片段（每題最多 12 句），不送整句。複製給其他 AI 的提示詞只含統計和提問，不含任何例句。AI 寫的提問會直接成為初稿，系統原題保留可還原；每一組都要您按「採用」才會給學生。AI 認為不值得觀察的現象，會在該組標出理由。</p><p class="pair" style="margin:10px 0"><button id="aic" class="go" hidden>請 Claude 依語料設計提問</button><button id="ai">複製提示詞，改用其他 AI</button> <span id="aie" role="status"></span></p><label for="air">用其他 AI 時，把回覆貼在這裡</label><textarea id="air"></textarea><button id="aig" style="margin-top:8px">放入 AI 建議</button></details><details class="band" id="exa"><summary>放入例句檔，請 AI 挑例句</summary><p>在 COCT 查詢結果頁的「選擇動作…」選「下載…」，兩個詞各存一份例句檔（concordance.txt），放在下面。檔案很大也沒關係，網頁只隨機讀 1000 句。網頁先在本機挑出含各題觀察詞、長度適中的候選句（最多 120 句），再送到本站後台轉給 OpenAI，依學生級別為每一題挑句子。AI 只回傳挑中的句子編號，句子用原檔文字放入，不改寫；刪節處標〔…〕。挑好的句子會放進各題的「語料例句」，請逐句確認。</p><div class="pair" style="margin:10px 0"><label><span id="xl1">第一個詞的例句檔</span><br><input type="file" id="xf1" accept=".txt,.tsv,text/plain"></label><span id="xs1" class="chk"></span></div><div class="pair" style="margin:10px 0"><label><span id="xl2">第二個詞的例句檔</span><br><input type="file" id="xf2" accept=".txt,.tsv,text/plain"></label><span id="xs2" class="chk"></span></div><p class="pair"><button id="xgo" class="go">請 AI 挑例句</button> <span id="xst" role="status"></span></p></details><div id="tl"></div></div>
+<div id="ddlplan" class="band"></div>
+<details class="band" id="aid"><summary>請 AI 依分析結果設計提問</summary><p>這一步會依剛才的分析結果，重新設計每一組的預測、觀察、歸納與應用提問。GitHub Pages 版經本站後台用 OpenAI，會送出統計、提問，以及您放入的例句中關鍵詞前後各 10 字的片段（每題最多 12 句），不送整句。複製給其他 AI 的提示詞只含統計和提問，不含任何例句。AI 寫的提問會直接成為初稿，系統原題保留可還原；每一組都要您按「採用」才會給學生。AI 認為不值得觀察的現象，會在該組標出理由。</p><p class="pair" style="margin:10px 0"><button id="aic" class="go" hidden>請 AI 依分析結果設計提問</button><button id="ai">複製提示詞，改用其他 AI</button> <span id="aie" role="status"></span></p><label for="air">用其他 AI 時，把回覆貼在這裡</label><textarea id="air"></textarea><button id="aig" style="margin-top:8px">放入 AI 建議</button></details><details class="band" id="exa"><summary>放入例句檔，請 AI 挑例句</summary><p>在 COCT 查詢結果頁的「選擇動作…」選「下載…」，兩個詞各存一份例句檔（concordance.txt），放在下面。檔案很大也沒關係，網頁只隨機讀 1000 句。網頁先在本機挑出含各題觀察詞、長度適中的候選句（最多 120 句），再送到本站後台轉給 OpenAI，依學生級別為每一題挑句子。AI 只回傳挑中的句子編號，句子用原檔文字放入，不改寫；刪節處標〔…〕。挑好的句子會放進各題的「語料例句」，請逐句確認。</p><div class="pair" style="margin:10px 0"><label><span id="xl1">第一個詞的例句檔</span><br><input type="file" id="xf1" accept=".txt,.tsv,text/plain"></label><span id="xs1" class="chk"></span></div><div class="pair" style="margin:10px 0"><label><span id="xl2">第二個詞的例句檔</span><br><input type="file" id="xf2" accept=".txt,.tsv,text/plain"></label><span id="xs2" class="chk"></span></div><p class="pair"><button id="xgo" class="go">請 AI 挑例句</button> <span id="xst" role="status"></span></p></details><div id="tl"></div></div>
 <div id="student" class="band" hidden></div>
 <div id="record" class="band" hidden><h2>教師核對紀錄</h2><p>保留系統初稿、AI 建議、教師定稿和取捨理由，可作為人機協作說明的依據。</p><p class="pair" style="margin:14px 0"><button id="crec" class="go">複製紀錄</button><button id="ctw">複製教師版學習單</button><button id="clr">清除這組詞的核對</button></p><pre id="rec"></pre></div>
 </section>
 <section id="help" class="band" hidden>
+<h2>四步完成：從分析到 DDL 學習</h2>
+<ol><li><strong>語料統計</strong>：說出想比較的詞，或直接看「高興／快樂」示範。系統整理次數、搭配詞與詞類。</li><li><strong>AI 分析</strong>：依統計整理核心差異、顯著搭配、TBCL 分級，以及學生容易混淆的地方。每一點都附語料證據，由您決定採用或不用。</li><li><strong>依結果設計 DDL 學習</strong>：把分析出的搭配模式做成四階段任務——預測、觀察、歸納、應用與回饋。</li><li><strong>核對與匯出學習單</strong>：每一組提問都要教師按「採用」，才會出現在學生學習單，並可下載成單一 HTML 離線使用。</li></ol>
 <h2>兩種用法</h2>
-<ol><li><strong>動口查 COCT</strong>：給華語教師，或需要快速取得語料答案的人。說出想比較的詞，取得查詢式與統計結果。</li><li><strong>DDL 學習</strong>：給學習者自學，也可以由老師引導。學生先自己找規律，最後才看摘要。</li></ol>
-<h2>三步完成一組比較</h2>
-<ol><li><strong>說出兩個詞</strong>：例如「二和兩有什麼不同？」，再確認兩個詞。三組詞已有資料，可直接看結果。</li><li><strong>到 COCT 查兩次</strong>：每個詞複製一次查詢式，在同一個結果頁下載本頁指定的兩個檔，回來全部拖進大格子。</li><li><strong>放回下載檔</strong>：每個檔案放入後會立即檢查，確認是對的詞、對的語料庫，再按「找出語料現象」。</li></ol>
-<p>結果會整理兩個詞的差異，AI 說明可能的解釋和教學建議。每一點都附語料證據，由您決定採用或不用。</p>
+<ol><li><strong>語料分析</strong>：給華語教師。說出想比較的詞，取得查詢式、統計結果與分析。</li><li><strong>DDL 學習</strong>：給學習者自學，也可以由老師引導。學生先自己找規律，最後才看摘要。</li></ol>
+<h2>自己查一組詞</h2>
+<ol><li><strong>說出兩個詞</strong>：例如「二和兩有什麼不同？」，再確認兩個詞。三組詞已有資料，可直接看結果。</li><li><strong>到 COCT 查兩次</strong>：每個詞複製一次查詢式，在同一個結果頁下載本頁指定的檔，回來全部拖進大格子。</li><li><strong>放回下載檔</strong>：每個檔案放入後會立即檢查，確認是對的詞、對的語料庫，再按「找出語料現象」。</li></ol>
+<p>結果會整理兩個詞的差異。分析說明可能的解釋和教學建議。每一點都附語料證據，由您決定採用或不用。</p>
 <h2>學生怎麼學</h2>
-<ol><li><strong>先猜猜看</strong>：馬上看到自己的想法和語料是否一樣。</li><li><strong>看一看、比一比、想一想、試一試</strong>：每個步驟一頁，寫完再往下。</li><li><strong>看結果</strong>：寫完「想一想」後，和教師核對過的說明比較。</li></ol>
-<p>學習單的回饋只看說明是否完整，不判斷對錯。</p>
+<ol><li><strong>預測</strong>：先猜兩個詞在不同搭配中的差異，馬上看到自己的想法和語料是否一樣。</li><li><strong>觀察</strong>：對照紅藍搭配統計圖表。有例句時看對齊的句子；還沒有例句時看搭配對照表。</li><li><strong>歸納</strong>：依據分析指出的搭配模式，自己寫出用法規律。教師核對後才給學生看說明。</li><li><strong>應用與回饋</strong>：用高頻或容易混淆的搭配練習，寫完可看回饋。</li></ol>
+<p>學習單的回饋只看說明是否完整，不判斷對錯。示範學習單的句子是教師自編示例，不是 COCT 語料原句。</p>
 <h2>TBCL 詞表怎麼用</h2>
 <ol><li><strong>控制題目用語</strong>：題目不用比學生級別更難的詞；您改寫時，也會提醒較難的詞。</li><li><strong>選出新詞</strong>：高一級的詞列為「這次要學」，附簡單解釋，最後用來寫句子。更難的詞只在是重要證據時才放。</li><li><strong>挑選例句</strong>：貼上例句後，會列出每句較難的詞，也可以把容易的句子排前面。</li></ol>
 <p>級別只給教師看。詞表標的是詞，不分意思，也不代表學生真的學過，請依班級情況調整。</p>
 <h2>檢查查詢式</h2>
 <div><p>自己寫 CQP 查詢式時，先在這裡檢查。</p><input id="cq" aria-label="CQP 查詢式" style="width:100%;margin:8px 0" value='[word="高興" & pos="VK"]'><p id="cqr" role="status"></p></div>
 <h2>適用對象與限制</h2>
-<p>適用華語教師和 TBCL 第 2 級以上的學習者。核對內容和答案存在這個瀏覽器，換裝置或清除瀏覽資料後不會保留。統計只能說明常見程度，不能單獨決定一句話對不對。詞類與斷詞為自動標記。</p>
+<p>適用華語教師和 TBCL 第 2 級以上的學習者。核對內容和答案存在這個瀏覽器，換裝置或清除瀏覽資料後不會保留。統計只能說明常見程度，不能單獨決定一句話對不對。詞類與斷詞為自動標記。本站不保存語料原文。</p>
 </section>
 </main>
 <footer class="band"><p id="cr"></p><span id="cloud" class="mute" role="status"></span> <a id="signin" href="login.html?next=index.html" hidden>登入</a> <button id="signout" type="button" hidden>登出</button> <span class="mute"><a href="terms.html">使用條款</a> · <a href="privacy.html">隱私權聲明</a> · 程式碼授權 <a href="https://creativecommons.org/licenses/by-nc/4.0/deed.zh-hant" rel="license noopener" target="_blank">CC BY-NC 4.0</a></span></footer>

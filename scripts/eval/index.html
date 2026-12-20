@@ -1,23 +1,25 @@
 <!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AI 判斷測試 · 華語 COCT 偵探社</title>
-<link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../../style.css">
 <meta name="robots" content="noindex,nofollow">
-<script src="auth.js" data-auth="required"></script>
+<script>window.COCT_CONFIG = { AUTH_REQUIRED: true, PUBLIC_DEMO_MODE: false };</script>
+<script src="../../auth.js" data-auth="required"></script>
 </head><body>
 <header id="top" class="band"><h1>AI 判斷測試</h1><p>用評測集的需求句逐句問 AI，檢查它選的公式和槽位。</p></header>
 <main class="band">
 <p>只會送出評測集裡的需求句（共 <span id="n">?</span> 句），不送語料。每句問一次，全部約需一兩分鐘。結果會存到您的雲端紀錄，供開發者比對。這是開發用的頁面，一般使用者不需要使用。</p>
-<p class="pair"><button id="go" class="go" type="button">開始測試</button><a href="index.html">回到首頁</a></p>
+<p class="pair"><button id="go" class="go" type="button">開始測試</button><a href="../../index.html">回到首頁</a></p>
 <p id="st" role="status" class="mute"></p>
 <pre id="out" style="white-space:pre-wrap;background:var(--soft);padding:14px;border-radius:10px"></pre>
 </main>
-<script src="tbcl.js"></script><script src="engine.js"></script>
+<script src="../../tbcl.js"></script><script src="../../engine.js"></script>
 <script>
 (async () => {
   const $ = (i) => document.getElementById(i);
-  const cases = (await (await fetch('coct/ai/eval_set.jsonl')).text()).trim().split('\n').map((l) => JSON.parse(l));
+  const cases = (await (await fetch('../../coct/ai/eval_set.jsonl')).text()).trim().split('\n').map((l) => JSON.parse(l));
   $('n').textContent = cases.length;
   $('go').onclick = async () => {
     const sb = window.SB_SESSION && window.SB;

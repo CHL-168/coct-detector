@@ -1,0 +1,42 @@
+/* Edge Function 守門與 SQL 遷移：只檢查 repo 內容，不連線 Supabase 或 OpenAI。 */
+const fs = require('fs'), path = require('path'), A = require('assert');
+const root = path.resolve(__dirname, '..');
+const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
+let n = 0; const t = (m, f) => { f(); n++; console.log('ok', m); };
+
+t('三支 Edge Function 都做每人次數上限', () => {
+  for (const f of ['parse-request', 'select-examples', 'ai-sample']) {
+    const src = read(`supabase/functions/${f}/index.ts`);
+    A(src.includes('check_usage_limit'), f);
+    A(src.includes('use_quota'), f);
+    A(src.includes('429'), f);
+  }
+});
+
+t('ai-sample 收緊提示詞長度與輸出 tokens', () => {
+  const src = read('supabase/functions/ai-sample/index.ts');
+  A(src.includes('PROMPT_MAX = 12000'));
+  A(src.includes('TOKEN_MAX = 2000'));
+  A(src.includes('max_tokens: TOKEN_MAX'));
+  A(!src.includes('max_tokens: 6000'));
+  A(!src.includes('prompt.length > 60000'));
+  A(!src.includes('prompt.length > 20000'));
+});
+
+t('usage_limits 遷移可重複執行，且撤銷 anon 權限', () => {
+  const sql = read('supabase/migrations/20261220_usage_limits.sql');
+  A(sql.includes('create table if not exists public.usage_limits'));
+  A(sql.includes('create or replace function public.check_usage_limit'));
+  A(sql.includes('enable row level security'));
+  A(/revoke all on table public\.usage_limits from public, anon/.test(sql));
+  A(/revoke all on function public\.check_usage_limit/.test(sql));
+  A(sql.includes('security invoker'));
+  A(sql.includes('for update'));
+});
+
+t('本測試只讀 repo 檔案，不呼叫 live OpenAI 或 Supabase', () => {
+  A(!/fetch\(|https\.request|supabase\.co/.test(read('tests/analysis-ddl.test.js')));
+  A(read('supabase/functions/ai-sample/index.ts').includes('OPENAI_API_KEY'));
+});
+
+console.log(n, 'tests passed');

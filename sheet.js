@@ -14,8 +14,8 @@ function mountSheet(root, data, store) {
   const rb = (s) => { const o = prefs(); return [...String(s)].map((c) => (o.py && PY[c] ? `<ruby>${E(c)}<rt>${E(PY[c])}</rt></ruby>` : E(c))).join(''); };
   const LANGS = [['zh', '中文'], ['en', 'English'], ['ja', '日本語'], ['vi', 'Tiếng Việt']];
   const l1 = (w, lang) => (lang === 'zh' || !w.l1 || !w.l1[lang] ? E(w.g) : E(w.l1[lang]));
-  const NAME = { quiz: '先猜', see: '看一看', compare: '比一比', infer: '想一想', test: '試一試', result: '看結果' };
-  const CALL = { see: '看一看', compare: '比一比', infer: '想一想', test: '試一試', use: '用一用新詞' };
+  const NAME = { quiz: '預測', see: '觀察', compare: '觀察：比較', infer: '歸納', test: '應用', result: '回饋' };
+  const CALL = { see: '觀察', compare: '比較', infer: '歸納', test: '應用', use: '用一用新詞' };
   const items = data.items, pages = [];
   items.forEach((p, i) => { p.n = i + 1; ['quiz', 'see', 'compare', 'infer', 'test', 'result'].forEach((k) => { if (k !== 'quiz' || p.quiz.length) pages.push({ i, k }); }); });
   pages.push({ i: -1, k: 'done' });
@@ -78,13 +78,13 @@ function mountSheet(root, data, store) {
 
   /* ── 每個學習階段的頁面 ── */
   const quizPage = (p) => { const s = st(p.id); return p.quiz.map((q, i) => `<div class="qz"><p class="qq">${E(q.q)}</p><div class="pair" role="group" aria-label="${E(q.q)}">${[A, B, '差不多'].map((x, v) => `<button data-z="${i}" data-v="${v}" aria-pressed="${s.q[i] === v}">${E(x)}</button>`).join('')}</div><div class="fbk" data-r="${i}" aria-live="polite">${s.q[i] == null ? '' : answer(p, i, s.q[i])}</div></div>`).join(''); };
-  /* 看一看：不看統計摘要，只看原始句子和新詞，由學生自己找規律 */
-  const seePage = (p) => `<p class="lead">先不看統計。句子前的標籤表示語料：「書面」來自書面語，「口語」來自口語。兩類句子一起看，找出你覺得會重複出現的規律，寫在下面。</p>${nwHTML(p)}<h4>看句子</h4><div class="pair" role="group" aria-label="句子的對齊方式"><button data-s="1" aria-pressed="true">看後面的字</button><button data-s="0" aria-pressed="false">看前面的字</button></div><div data-kw>${kwic(linesOf(p), 1)}</div>
+  /* 觀察：先對照紅藍搭配統計；有句子時再看對齊例句，沒有句子時以搭配對照呈現 */
+  const seePage = (p) => `<p class="lead">先對照下面的搭配統計。紅色是「${E(A)}」，藍色是「${E(B)}」。有句子時，再看對齊的句子；還沒有句子時，就用搭配對照表找出規律。</p>${nwHTML(p)}<h4>搭配統計</h4><div class="figure">${fig(p)}</div>${linesOf(p).length ? `<h4>看句子</h4><p class="mute">句子前的標籤表示語料：「書面」來自書面語，「口語」來自口語。示範句若標示為自編，就不是語料原句。</p><div class="pair" role="group" aria-label="句子的對齊方式"><button data-s="1" aria-pressed="true">看後面的字</button><button data-s="0" aria-pressed="false">看前面的字</button></div><div data-kw>${kwic(linesOf(p), 1)}</div>` : `<h4>搭配對照表</h4><p class="mute">這次還沒有放入例句，先依統計對照兩個詞旁邊常出現的詞。</p><div class="figure">${fig(p)}</div>`}
       <details class="add"><summary>加入自己找到的句子</summary>${p.look.length ? `<div class="lk">到 <a href="https://bcoct.naer.edu.tw/cqpweb/" target="_blank" rel="noopener">COCT</a> 選 CQP syntax，貼上查詢式：${p.look.map((l) => `<div><code>${E(l.q)}</code><button data-q="${E(l.q)}">複製</button></div>`).join('')}</div>` : ''}<label for="m-${E(p.id)}" class="mute">一行貼一句</label><textarea id="m-${E(p.id)}" data-m>${E(st(p.id).mine || '')}</textarea></details>
       ${write(p, 'see')}${help(p, CALL.see, true)}`;
-  const comparePage = (p) => `<p class="lead">兩個詞都要說到：<span class="wa">${E(A)}</span>和<span class="wb">${E(B)}</span>。</p>${write(p, 'compare')}${help(p, CALL.compare, false)}`;
-  const inferPage = (p) => `<p class="lead">說一說為什麼會這樣。可以用「因為……，所以……」。</p>${write(p, 'infer')}${help(p, CALL.infer, false)}`;
-  const testPage = (p) => `<p class="lead">找一個例子，檢查你的想法。如果例子不一樣，就想想要不要改。</p>${write(p, 'test')}${useBox(p)}${help(p, CALL.test, false)}`;
+  const comparePage = (p) => `<p class="lead">觀察之後再比較：兩個詞都要說到：<span class="wa">${E(A)}</span>和<span class="wb">${E(B)}</span>。</p>${write(p, 'compare')}${help(p, CALL.compare, false)}`;
+  const inferPage = (p) => `<p class="lead">依據剛才看到的搭配模式，自己歸納用法規律。說一說為什麼會這樣，可以用「因為……，所以……」。</p>${write(p, 'infer')}${help(p, CALL.infer, false)}`;
+  const testPage = (p) => `<p class="lead">應用剛才歸納的規律。找一個例子檢查你的想法；如果例子不一樣，就想想要不要改。</p>${write(p, 'test')}${useBox(p)}${help(p, CALL.test, false)}`;
   const resultPage = (p) => {
     if (!open(p)) return `<p class="lead">先寫完「想一想」，才能看結果。</p><p><button data-go="infer">回到想一想</button></p>`;
     st(p.id).seen = 1; save();
@@ -98,7 +98,7 @@ function mountSheet(root, data, store) {
 
   const body = (pg) => {
     if (pg.k === 'done') return donePage();
-    const p = items[pg.i], lead = pg.k === 'quiz' && pg.i === 0 ? `<p class="lead">先想一想，再看圖和句子，最後寫下你的想法。紅色是「${E(A)}」，藍色是「${E(B)}」。「書面語」是寫的時候用的話，「口語」是說話的時候用的話。</p>` : '';
+    const p = items[pg.i], lead = pg.k === 'quiz' && pg.i === 0 ? `<p class="lead">先預測兩個詞在不同搭配中的差異，再觀察圖和句子，接著自己歸納，最後應用並看回饋。紅色是「${E(A)}」，藍色是「${E(B)}」。「書面語」是寫的時候用的話，「口語」是說話的時候用的話。</p>` : '';
     const part = { quiz: () => quizPage(p), see: () => seePage(p), compare: () => comparePage(p), infer: () => inferPage(p), test: () => testPage(p), result: () => resultPage(p) }[pg.k]();
     return `${lead}<h3 class="ptitle" id="pt" tabindex="-1">${p.n}. ${E(p.title)}</h3>${part}`;
   };

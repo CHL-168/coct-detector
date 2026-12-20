@@ -2,25 +2,35 @@
 
 給華語教師與學習者的語料觀察工具，搭配 COCT（國教院華語文語料庫）使用。
 
-- **動口查 COCT**：用一句話描述想觀察的用法，系統依查詢公式（F1–F13，F9 未開放）組出查詢式，使用者自行到 COCT 查詢。
-- **DDL 學習**：把查詢結果整理成學生可一步一步觀察、推論的互動學習單，教師核對後才給學生。
+核心流程：**語料統計 → AI 分析 → 依結果設計 DDL 學習 → 教師核對後匯出學習單**。
+
+- **語料分析**：用一句話描述想觀察的用法，系統依查詢公式（F1–F13，F9 未開放）組出查詢式，使用者自行到 COCT 查詢。統計完成後，整理結構化分析結果：核心語義／語用差異、顯著搭配詞與詞性對照、TBCL 詞彙／語法分級摘要、學習者常見混淆點與教學建議。
+- **DDL 學習**：依分析結果設計四階段任務——預測、觀察、歸納、應用與回饋。教師核對後才給學生，並可匯出單一 HTML 學習單。
 
 ## 使用方式
 
-- 首頁不用登入即可試用示範（「高興／快樂」統計與自編例句的學習單）；自己的 COCT 下載檔只在瀏覽器裡讀取。
-- AI 判斷需求、AI 歸納、AI 挑例句需登入（目前只開放受邀帳號），每個帳號有每分鐘與每日次數上限。
-- `eval.html` 是開發用的 AI 評測頁，需登入。
+- 首頁不用登入即可試用示範（「高興／快樂」統計、預先寫好的分析結果，以及自編例句的學習單預覽）。示範句是教師自編教學示例，不是 COCT 語料原句。
+- 自己的 COCT 下載檔只在瀏覽器裡讀取。
+- AI 判斷需求、AI 分析、AI 挑例句需登入（目前只開放受邀帳號），每個帳號有每分鐘與每日次數上限。
+- 開發用 AI 評測頁已移到 `scripts/eval/`，不放在網站根目錄。本機執行見該資料夾的 README。
 
 ## 使用規則
 
 - 本庫只放程式，不放語料與例句；`raw/` 不上傳。
 - COCT 查詢由使用者自行操作；遇到驗證碼或登入畫面即停止，不繞過。
 - 前台只放 Supabase publishable key，不放 service_role key 或其他 API key。
-- 頁面是否需登入由 `<script src="auth.js" data-auth="optional|required">` 明確設定；資料真正的保護在資料庫 RLS 與後台函式的登入驗證。
+- 頁面是否需登入由 `config.js` 的 `AUTH_REQUIRED`／`PUBLIC_DEMO_MODE`，以及 `<script src="auth.js" data-auth="optional|required">` 明確設定；不以網域後綴判斷。資料真正的保護在資料庫 RLS 與後台函式的登入驗證。
 - supabase-js 固定版本放在 `vendor/`，不經外部 CDN。
-- 送給 AI 的資料：需求文字（parse-request）；DDL 學習的候選例句（select-examples，本機先篩，最多 120 句，AI 只回傳句子編號，句子不改寫）；AI 歸納與設計提問的統計與例句片段（ai-sample）。整份下載檔不外送。
+- 送給 AI 的資料：需求文字（parse-request）；DDL 學習的候選例句（select-examples，本機先篩，最多 120 句，AI 只回傳句子編號，句子不改寫）；AI 分析與設計提問的統計與例句片段（ai-sample，提示詞最多 12,000 字，輸出最多 2,000 tokens）。整份下載檔不外送。
 
 ## 測試
+
+```
+npm test
+npm run test:ui
+```
+
+既有測試仍包含：
 
 ```
 node test.js
@@ -37,10 +47,10 @@ node tests/formula.test.js .
 
 ## 後台
 
-- Supabase（免費方案）：資料表 `analyses`（核對紀錄）、`ai_usage`（AI 用量），皆以 RLS 限定本人；函式 `use_quota` 計算用量上限。SQL 見 `supabase/migrations/`。
-- Edge Functions：`parse-request`、`select-examples`、`ai-sample`，皆需登入、只接受本站來源。
+- Supabase（免費方案）：資料表 `analyses`（核對紀錄）、`ai_usage`（既有 AI 用量）、`usage_limits`（每人每函式用量上限）。SQL 見 `supabase/migrations/`。`20261220_usage_limits.sql` 可重複執行；**合併本 repo 不會自動改動線上 Supabase**，需由管理者另行套用。
+- Edge Functions：`parse-request`、`select-examples`、`ai-sample`，皆需登入、只接受本站來源。次數上限可用環境變數調整，例如 `AI_SAMPLE_PER_MIN`、`AI_SAMPLE_PER_DAY`。
 - `parse-request` 的提示詞由 `coct/ai/PROMPT.md`、`FORMULAS.md` 產生 `prompt.ts`，部署時從 GitHub 固定 commit 載入；改提示詞後要更新 `index.ts` 裡的 commit 再部署。
-- GitHub Actions：`test.yml` 每次推送跑全部測試；`keepalive.yml` 每 3 天連一次資料庫，避免免費方案閒置暫停。
+- GitHub Actions：`ci.yml`／`test.yml` 每次推送跑全部測試；`keepalive.yml` 每 3 天連一次資料庫，避免免費方案閒置暫停。
 
 ## 授權
 

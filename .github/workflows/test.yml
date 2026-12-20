@@ -11,6 +11,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node test.js
-      - run: node test_single.js
-      - run: for f in tests/*.test.js; do node "$f" . || exit 1; done
+      - run: npm test

@@ -23,18 +23,26 @@ const reply = (body: unknown, status: number, origin: string | null) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors(origin), 'Content-Type': 'application/json' } });
 const str = (x: unknown, n: number) => typeof x === 'string' && x.length > 0 && x.length <= n;
 
-// 用量上限：每個帳號每分鐘、每天的呼叫次數（資料表 ai_usage、函式 use_quota，受 RLS 保護）。查不到額度時一律拒絕
+// 用量上限：每個帳號每分鐘、每天的呼叫次數。先用 check_usage_limit，尚未套用時退回 use_quota。
+// 預設每分鐘 5 次、每天 40 次；可用 SELECT_EXAMPLES_PER_MIN、SELECT_EXAMPLES_PER_DAY 調整。
 async function quota(req: Request, fn: string, perMin: number, perDay: number): Promise<boolean | null> {
+  const headers = { apikey: req.headers.get('apikey') || Deno.env.get('SUPABASE_ANON_KEY') || '', Authorization: req.headers.get('Authorization') || '', 'Content-Type': 'application/json' };
+  const base = Deno.env.get('SUPABASE_URL') || '';
+  const call = async (rpc: string, body: unknown) => {
+    const r = await fetch(`${base}/rest/v1/rpc/${rpc}`, { method: 'POST', headers, body: JSON.stringify(body) });
+    if (r.status === 404) return { missing: true, ok: false, value: null as boolean | null };
+    if (!r.ok) return { missing: false, ok: false, value: null as boolean | null };
+    return { missing: false, ok: true, value: (await r.json()) === true };
+  };
   try {
-    const r = await fetch(`${Deno.env.get('SUPABASE_URL')}/rest/v1/rpc/use_quota`, {
-      method: 'POST',
-      headers: { apikey: req.headers.get('apikey') || Deno.env.get('SUPABASE_ANON_KEY') || '', Authorization: req.headers.get('Authorization') || '', 'Content-Type': 'application/json' },
-      body: JSON.stringify({ p_fn: fn, p_per_min: perMin, p_per_day: perDay }),
-    });
-    if (!r.ok) return null;
-    return (await r.json()) === true;
+    const primary = await call('check_usage_limit', { p_fn: fn, p_per_min: perMin, p_per_day: perDay });
+    if (primary.ok) return primary.value;
+    if (!primary.missing) return null;
+    const fallback = await call('use_quota', { p_fn: fn, p_per_min: perMin, p_per_day: perDay });
+    return fallback.ok ? fallback.value : null;
   } catch { return null; }
 }
+const envInt = (name: string, fallback: number) => { const n = Number(Deno.env.get(name)); return Number.isInteger(n) && n > 0 ? n : fallback; };
 
 Deno.serve(async (req) => {
   const origin = req.headers.get('Origin');
@@ -42,9 +50,10 @@ Deno.serve(async (req) => {
   if (req.method !== 'POST') return reply({ error: '只接受 POST' }, 405, origin);
   const key = Deno.env.get('OPENAI_API_KEY');
   if (!key) return reply({ error: '尚未設定 OpenAI 金鑰' }, 503, origin);
-  const ok = await quota(req, 'select-examples', 5, 40);
+  const perMin = envInt('SELECT_EXAMPLES_PER_MIN', 5), perDay = envInt('SELECT_EXAMPLES_PER_DAY', 40);
+  const ok = await quota(req, 'select-examples', perMin, perDay);
   if (ok === null) return reply({ error: '暫時無法確認用量，請稍後再試' }, 503, origin);
-  if (!ok) return reply({ error: '使用次數已達上限（每分鐘 5 次、每天 40 次），請稍後再試' }, 429, origin);
+  if (!ok) return reply({ error: `使用次數已達上限（每分鐘 ${perMin} 次、每天 ${perDay} 次），請稍後再試` }, 429, origin);
   let b: any;
   try { b = await req.json(); } catch { return reply({ error: '格式不對' }, 400, origin); }
   const words = Array.isArray(b.words) ? b.words.filter((w: unknown) => str(w, 6)).slice(0, 2) : [];

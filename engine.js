@@ -671,9 +671,10 @@
     return { side, both: sh ? [...new Set(sh.bars.map((b) => b.label.split('｜')[1]))] : [] };
   }
   function digestPrompt(d, ev) {
-    return [`你是協助華語教師的語料分析助理。以下是「${d.words.join('」和「')}」的語料統計。請歸納兩個詞的用法差異，供教師核對。`, '',
-      '要求：', '1. 只能使用下面的證據，每一點都要在 ev 寫出證據編號陣列，例如 ["E1","E3"]。不可加入證據中沒有的數字。', '2. 分開寫三件事：res 是語料結果，只說統計看到什麼；read 是可能的解釋，用「可能」；teach 是給教師的教學建議。', '3. 「較突出」「較常」不等於「只能」。不可說「沒有」或「不能用」。', '4. 數字是左右 3 詞內的共同出現次數，不等於兩個詞緊鄰。', '5. 可能只是斷詞、語料來源或固定說法造成的現象，寫在 limits。', '6. 不要編造語料例句；自己寫的例子標「（自編示例）」。', '7. 用臺灣繁體中文和簡單的句子，寫 3 到 5 點。', '',
-      '只回覆一個 JSON 物件，不要加其他文字：', '{"core":"一句話說明主要差異","points":[{"res":"","read":"","teach":"","ev":["E1"]}],"limits":[""]}', '',
+    return [`你是協助華語教師的語料分析助理。以下是「${d.words.join('」和「')}」的語料統計。請先完成語料分析，再依分析結果提出 DDL 學習設計要點，供教師核對。`, '',
+      '要求：', '1. 只能使用下面的證據，每一點都要在 ev 寫出證據編號陣列，例如 ["E1","E3"]。不可加入證據中沒有的數字。', '2. 分開寫三件事：res 是語料結果，只說統計看到什麼；read 是可能的解釋，用「可能」；teach 是給教師的教學建議。', '3. 「較突出」「較常」不等於「只能」。不可說「沒有」或「不能用」。', '4. 數字是左右 3 詞內的共同出現次數，不等於兩個詞緊鄰。', '5. 可能只是斷詞、語料來源或固定說法造成的現象，寫在 limits。', '6. 不要編造語料例句；自己寫的例子標「（自編示例）」。', '7. 用臺灣繁體中文和簡單的句子，寫 3 到 5 點。',
+      '8. 另外寫出：semantic（核心語義差異）、pragmatic（語用／場合差異）、collocations（顯著搭配詞與詞性對照）、tbcl（詞彙與語法分級摘要）、confusion（學習者常見混淆點與教學建議）、ddl（預測、觀察、歸納、應用與回饋四階段的教學提示）。這些欄位同樣只能根據證據，不可編造語料原句。', '',
+      '只回覆一個 JSON 物件，不要加其他文字：', '{"core":"一句話說明主要差異","semantic":"","pragmatic":"","collocations":"","tbcl":"","confusion":[""],"ddl":{"predict":"","observe":"","induce":"","apply":""},"points":[{"res":"","read":"","teach":"","ev":["E1"]}],"limits":[""]}', '',
       `總次數：${d.corpora.map((c) => `${c.name}「${d.words[0]}」${c.hits[0].toLocaleString()} 次，「${d.words[1]}」${c.hits[1].toLocaleString()} 次`).join('；')}`, ...ev.map((e) => `${e.id}：${e.text}`)].join('\n');
   }
   /* 檢查歸納：證據編號要存在，語料結果中的數字和「詞語」要能在證據裡找到 */
@@ -700,10 +701,16 @@
     const s = (x, n = 300) => (typeof x === 'string' ? x.trim().slice(0, n) : ''), by = new Map(ev.map((e) => [e.id, e]));
     const points = (Array.isArray(a && a.points) ? a.points : []).slice(0, 8).map((p) => p && ({ res: s(p.res), read: s(p.read), teach: s(p.teach), ev: evIds(p).map((i) => by.get(i)).filter(Boolean) })).filter((p) => p && p.res && p.ev.length);
     if (!points.length) throw new Error('回覆中沒有附上語料證據的歸納，所以沒有放入。請再試一次。');
-    return { core: s(a.core), points, limits: (Array.isArray(a.limits) ? a.limits : []).map((x) => s(x)).filter(Boolean).slice(0, 6) };
+    const ddlIn = a && a.ddl && typeof a.ddl === 'object' ? a.ddl : {};
+    return {
+      core: s(a.core), points, limits: (Array.isArray(a.limits) ? a.limits : []).map((x) => s(x)).filter(Boolean).slice(0, 6),
+      semantic: s(a.semantic, 400), pragmatic: s(a.pragmatic, 400), collocations: s(a.collocations, 500), tbcl: s(a.tbcl, 400),
+      confusion: (Array.isArray(a.confusion) ? a.confusion : []).map((x) => s(x, 240)).filter(Boolean).slice(0, 6),
+      ddl: { predict: s(ddlIn.predict, 240), observe: s(ddlIn.observe, 240), induce: s(ddlIn.induce, 240), apply: s(ddlIn.apply, 240) },
+    };
   }
   /* 內建初稿以文字比對證據 */
-  const fromAdvice = (a, ev) => ({ core: a.core, limits: a.limits, points: a.points.map(({ find, ...p }) => ({ ...p, ev: ev.filter((e) => find.some((f) => e.text.includes(f))) })) });
+  const fromAdvice = (a, ev) => ({ core: a.core, limits: a.limits, points: a.points.map(({ find, ...p }) => ({ ...p, ev: ev.filter((e) => find.some((f) => e.text.includes(f))) })), semantic: a.core, pragmatic: (a.points[0] && a.points[0].read) || '', confusion: a.points.map((p) => p.teach).filter(Boolean) });
   function digestText(d, g) {
     const N = { ok: '教師已採用', no: '教師不採用' }, pts = g.points.filter((p) => p.st !== 'no');
     return [`# 「${d.words.join('」和「')}」的用法歸納`, '', g.core, '', ...pts.flatMap((p, i) => [`## ${i + 1}. ${p.res}`, '', `- 可能的解釋：${p.read}`, `- 教學建議：${p.teach}`, ...p.ev.map((e) => `- 證據：${e.text}`), `- 核對：${N[p.st] || '尚未核對'}`, '']), ...(g.limits.length ? ['## 還不能確定的事', '', ...g.limits.map((x) => `- ${x}`), ''] : []), 'AI 依語料統計歸納，由教師核對。', credit(d)].join('\n');
@@ -738,6 +745,68 @@
     const c = d.corpus;
     return c ? `語料來源：國家教育研究院「臺灣華語文語料庫」，${c.name}（網址代號 ${c.slug}，總詞數 ${c.size.toLocaleString('en-US')}）${d.queried ? `，查詢日期 ${d.queried}` : ''}。` : '';
   }
-  const api = { FORMULA_OPEN, formulaQuery, tidySlots, reviseSpec, parseFormula, lineIssues, snippet, validateSpec, parseFrame, frameQuery, frameText, parseRequest, queries, slotQuery, checkQuery, parseColloc, parseBreakdown, parseConcordance, corpusOf, concSampler, sentenceOf, exampleCandidates, fromBreakdown, fromPasted, fromCollocSets, fromPastedSingle, singleReport, corpusCredit, CORPORA, measure, analyse, worksheet, scaffold, sign, status, merged, adopted, record, aiPrompt, readAI, loadAdvice, quiz, feedback, sheetData, over, summary, evidence, outline, digestPrompt, readDigest, verify, fromAdvice, digestText, digestRecord, STEPS, credit, r1 };
+  /* 結構化語料分析：統計完成後產出教師可讀的分析結果，再交給 DDL 設計。不含語料原句。 */
+  const DDL_STAGES = [['predict', '預測', '先猜猜兩個詞在不同搭配中的差異'], ['observe', '觀察', '對照搭配統計圖表與語料證據'], ['induce', '歸納', '依據分析指出的搭配模式，自己找出用法規律'], ['apply', '應用與回饋', '用高頻與易混淆搭配做練習，並得到回饋']];
+  function posSummary(d) {
+    const c = d.corpora && d.corpora[0]; if (!c || !c.pos) return [];
+    const tot = c.pos.map((p) => Object.values(p).reduce((s, x) => s + x, 0) || 1);
+    const tags = [...new Set(c.pos.flatMap(Object.keys))].filter((t) => POS[t]);
+    return tags.map((t) => ({ tag: t, name: POS[t][0], plain: POS[t][1], pct: c.pos.map((p, i) => +(100 * (p[t] || 0) / tot[i]).toFixed(1)) })).filter((x) => Math.max(...x.pct) >= 1).sort((a, b) => Math.max(...b.pct) - Math.max(...a.pct)).slice(0, 6);
+  }
+  function analysisReport(d, opt = {}, digest = null) {
+    const [A, B] = d.words, o = outline(d, opt), sm = summary(d), ps = analyse(d, { ...opt, level: opt.level || 7 }), tb = opt.tbcl || new Map();
+    const partners = (i) => [...new Set((o.side[i] || []).flatMap((x) => x.ws))].slice(0, 8);
+    const vocabMap = new Map();
+    for (const p of ps) for (const w of p.words || []) if (!vocabMap.has(w.w)) vocabMap.set(w.w, { w: w.w, level: w.level || tb.get(w.w) || null, tier: w.tier });
+    const grammar = [];
+    for (const p of ps) for (const g of p.grammar || []) if (!grammar.some((x) => x.id === g.id)) grammar.push({ id: g.id, name: g.name, level: g.level });
+    const points = digest && digest.points ? digest.points : [];
+    const confusion = (digest && digest.confusion && digest.confusion.length ? digest.confusion.map((x) => ({ point: x, teach: x, read: '' })) : points.map((p) => ({ point: p.res, teach: p.teach, read: p.read }))).slice(0, 6);
+    const core = (digest && digest.core) || `「${A}」和「${B}」在常見搭配與用法場合上有可觀察的差異，適合讓學生先猜、再對照統計。`;
+    return {
+      words: d.words,
+      core: {
+        semantic: (digest && digest.semantic) || core,
+        pragmatic: (digest && digest.pragmatic) || (points[0] && points[0].read) || `請對照「${A}」和「${B}」常用的場合，看是一時的情況，還是較長的狀態或固定說法。`,
+      },
+      collocations: {
+        a: partners(0), b: partners(1), both: o.both || [],
+        pos: posSummary(d),
+        top: sm.map((c) => ({ name: c.name, a: c.top[0].slice(0, 6), b: c.top[1].slice(0, 6) })),
+        note: (digest && digest.collocations) || '',
+      },
+      tbcl: {
+        level: opt.level || 3,
+        vocab: [...vocabMap.values()].slice(0, 16),
+        grammar: grammar.slice(0, 8),
+        summary: (digest && digest.tbcl) || `學習單用詞以 TBCL 第 ${opt.level || 3} 級為上限；較難的搭配詞只在作為關鍵證據時放入，並附簡單解釋。`,
+      },
+      confusion: confusion.length ? confusion : ps.slice(0, 4).map((p) => ({ point: p.title, teach: (p.care && p.care[0]) || '請用統計與例句確認，不要把「較常」說成「只能」。', read: (p.teach && p.teach[0]) || '' })),
+      limits: (digest && digest.limits) || ['統計只能說明常見程度，不能單獨決定一句話對不對。', '詞類與斷詞為自動標記，教學前請教師核對。'],
+      source: digest ? (digest.by || 'analysis') : 'statistics',
+      note: '本分析只使用詞頻、搭配與詞類統計，不含語料庫原句。',
+    };
+  }
+  /* 依分析結果設計四階段 DDL 學習任務。提問為教學自編，不是語料原句。 */
+  function ddlFromAnalysis(d, report, opt = {}) {
+    const [A, B] = d.words, r = report || analysisReport(d, opt), aTop = (r.collocations.a || []).slice(0, 3), bTop = (r.collocations.b || []).slice(0, 3);
+    const mix = [...aTop, ...bTop].slice(0, 4), hint = (r.confusion[0] && (r.confusion[0].teach || r.confusion[0].point)) || r.core.semantic;
+    const custom = opt.custom || {};
+    return {
+      words: d.words,
+      note: '以下提問是教師可修改的教學設計，依據語料統計與分析結果撰寫，不是 COCT 語料原句。',
+      stages: [
+        { id: 'predict', title: '預測', goal: DDL_STAGES[0][2], prompt: custom.predict || `先猜猜：「${aTop[0] || A}」比較常跟「${A}」還是「${B}」一起出現？「${bTop[0] || B}」呢？先寫下想法，再看統計。`, hint: '猜錯沒關係。這一階段先不要看答案。' },
+        { id: 'observe', title: '觀察', goal: DDL_STAGES[1][2], prompt: custom.observe || `對照「${A}」和「${B}」的紅藍搭配統計。有放入例句時，看對齊的句子；還沒有例句時，看搭配對照表。`, evidence: { a: aTop, b: bTop, both: r.collocations.both, pos: r.collocations.pos }, hint: '先看哪個詞旁邊比較常出現哪些字，再決定要不要修正剛才的猜測。' },
+        { id: 'induce', title: '歸納', goal: DDL_STAGES[2][2], prompt: custom.induce || `剛才的分析提到：${hint} 請用自己的話說出一條用法規律，並指出你是從哪個搭配看出來的。`, hint: '可以用「因為……，所以……」。教師核對並採用後，才會放進學生學習單。', review: true },
+        { id: 'apply', title: '應用與回饋', goal: DDL_STAGES[3][2], prompt: custom.apply || `試著用「${A}」或「${B}」和常見搭配寫句子。容易混淆、值得練習的詞：${mix.join('、') || '請看統計表'}。`, hint: '寫完後按「看看我寫得怎麼樣」。系統只檢查說明是否完整，不判斷對錯。', feedback: true },
+      ],
+    };
+  }
+  function analysisText(d, report) {
+    const r = report || analysisReport(d);
+    return [`# 「${d.words.join('」和「')}」AI 語料分析結果`, '', `## 核心語義／語用差異`, r.core.semantic, r.core.pragmatic, '', `## 顯著搭配詞與詞性對照`, `「${d.words[0]}」較突出：${r.collocations.a.join('、') || '（無）'}`, `「${d.words[1]}」較突出：${r.collocations.b.join('、') || '（無）'}`, ...r.collocations.pos.map((x) => `${x.name}：${d.words[0]} ${x.pct[0]}%、${d.words[1]} ${x.pct[1]}%`), '', `## TBCL 詞彙／語法分級摘要`, r.tbcl.summary, ...r.tbcl.vocab.map((x) => `- ${x.w}${x.level ? `（第 ${x.level} 級）` : ''}`), ...r.tbcl.grammar.map((x) => `- ${x.name}（第 ${x.level} 級）`), '', `## 學習者常見混淆點與教學建議`, ...r.confusion.map((x, i) => `${i + 1}. ${x.point}${x.teach && x.teach !== x.point ? `｜建議：${x.teach}` : ''}`), '', r.note].join('\n');
+  }
+  const api = { FORMULA_OPEN, formulaQuery, tidySlots, reviseSpec, parseFormula, lineIssues, snippet, validateSpec, parseFrame, frameQuery, frameText, parseRequest, queries, slotQuery, checkQuery, parseColloc, parseBreakdown, parseConcordance, corpusOf, concSampler, sentenceOf, exampleCandidates, fromBreakdown, fromPasted, fromCollocSets, fromPastedSingle, singleReport, corpusCredit, CORPORA, measure, analyse, worksheet, scaffold, sign, status, merged, adopted, record, aiPrompt, readAI, loadAdvice, quiz, feedback, sheetData, over, summary, evidence, outline, digestPrompt, readDigest, verify, fromAdvice, digestText, digestRecord, STEPS, DDL_STAGES, analysisReport, ddlFromAnalysis, analysisText, credit, r1 };
   g.Obs = api; if (typeof module !== 'undefined') module.exports = api;
 })(globalThis);
