@@ -303,6 +303,17 @@
     return { words, source: 'COCT', queried: null, minFreq, corpus: CORPORA[corpusName] ? { code: corpusName, ...CORPORA[corpusName] } : null, corpora: [{ id: 'user', name: CORPORA[corpusName] ? CORPORA[corpusName].name : corpusName, hits: [pa.hits, pb.hits], perMillion: null, pos: null, win: { both: [...m.values()] } }] };
   }
 
+  /* 一個或兩個語料庫（書面語在前、口語在後）的搭配詞檔；兩個都有時，analyse 會加做語體比較 */
+  function fromCollocSets(words, sets, minFreq = 5) {
+    if (!sets.length) throw new Error('沒有可以分析的搭配詞檔。');
+    const cs = sets.map(({ code, a, b }) => {
+      const C = CORPORA[code]; if (!C) throw new Error(`不認得的語料庫「${code}」。`);
+      const c = fromPasted(words, code, a, b, minFreq).corpora[0];
+      return { ...c, id: C.slug, name: C.name, perMillion: c.hits.map((h) => (1e6 * h) / C.size) };
+    });
+    return { words, source: 'COCT', queried: null, minFreq, user: true, corpus: { code: sets[0].code, ...CORPORA[sets[0].code] }, corpora: cs };
+  }
+
   const G = (a, A, b, B) => { const N = A + B, t = a + b, f = (o, e) => (o > 0 ? o * Math.log(o / e) : 0); return 2 * (f(a, t * A / N) + f(b, t * B / N) + f(A - a, (N - t) * A / N) + f(B - b, (N - t) * B / N)); };
   /* 未列出＝少於最低頻次；保守地以「最低頻次減 1」計算，不當成 0 */
   function measure(c, win, w, minFreq) {
@@ -717,6 +728,6 @@
     const c = d.corpus;
     return c ? `語料來源：國家教育研究院「臺灣華語文語料庫」，${c.name}（網址代號 ${c.slug}，總詞數 ${c.size.toLocaleString('en-US')}）${d.queried ? `，查詢日期 ${d.queried}` : ''}。` : '';
   }
-  const api = { FORMULA_OPEN, formulaQuery, tidySlots, reviseSpec, parseFormula, lineIssues, snippet, validateSpec, parseFrame, frameQuery, frameText, parseRequest, queries, slotQuery, checkQuery, parseColloc, parseBreakdown, parseConcordance, corpusOf, concSampler, sentenceOf, exampleCandidates, fromBreakdown, fromPasted, fromPastedSingle, singleReport, corpusCredit, CORPORA, measure, analyse, worksheet, scaffold, sign, status, merged, adopted, record, aiPrompt, readAI, loadAdvice, quiz, feedback, sheetData, over, summary, evidence, outline, digestPrompt, readDigest, verify, fromAdvice, digestText, digestRecord, STEPS, credit, r1 };
+  const api = { FORMULA_OPEN, formulaQuery, tidySlots, reviseSpec, parseFormula, lineIssues, snippet, validateSpec, parseFrame, frameQuery, frameText, parseRequest, queries, slotQuery, checkQuery, parseColloc, parseBreakdown, parseConcordance, corpusOf, concSampler, sentenceOf, exampleCandidates, fromBreakdown, fromPasted, fromCollocSets, fromPastedSingle, singleReport, corpusCredit, CORPORA, measure, analyse, worksheet, scaffold, sign, status, merged, adopted, record, aiPrompt, readAI, loadAdvice, quiz, feedback, sheetData, over, summary, evidence, outline, digestPrompt, readDigest, verify, fromAdvice, digestText, digestRecord, STEPS, credit, r1 };
   g.Obs = api; if (typeof module !== 'undefined') module.exports = api;
 })(globalThis);

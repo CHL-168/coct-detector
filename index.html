@@ -32,17 +32,19 @@
       <h2>到 COCT 取證</h2>
       <p>每個詞分開查。複製查詢式，貼到 COCT 的查詢框。</p>
       <div id="qs" class="cards"></div>
-      <details class="how"><summary>COCT 操作步驟</summary><ol><li>打開 <a href="https://bcoct.naer.edu.tw/cqpweb/" target="_blank" rel="noopener">COCT 索引典系統</a>，選 Standard query。</li><li>查詢模式改選 <strong>CQP syntax</strong>（預設常是 Simple query，要改），貼上本頁複製的查詢式，按開始查詢。</li><li>在結果頁右上的「選擇動作…」選「搭配詞…」，按「執行！」。設定框的「最大視窗範圍」最小是 4，先選 4。</li><li>進到搭配詞結果頁後，改選左 3、右 3；「共同出現至少」和「搭配詞出現至少」都設 5，統計方法維持預設。</li><li>下載文字檔，留到下一步放回來。</li><li>要做 DDL 學習單時，回到查詢結果頁（不是搭配詞頁），在「選擇動作…」選「下載…」，存 concordance.txt（例句檔）。常用詞建議先選「篩選…」按「執行！」，篩選方式選「隨機」、1000 筆，按「篩選此查詢」；再選「下載…」按「執行！」。</li></ol></details>
+      <details class="how"><summary>COCT 操作步驟</summary><ol><li>打開 <a href="https://bcoct.naer.edu.tw/cqpweb/" target="_blank" rel="noopener">COCT 索引典系統</a>，選 Standard query。</li><li>查詢模式改選 <strong>CQP syntax</strong>（預設常是 Simple query，要改），貼上本頁複製的查詢式，按開始查詢。</li><li>「選擇動作…」選「頻率分析」，按「執行！」，下載 query-freq-breakdown.txt。</li><li>回查詢結果頁，選「搭配詞…」。設定框的觀察範圍先選 4，進到結果頁再改成左 3、右 3；兩個「至少」都設 5，統計方法維持預設。下載 collocations.txt。</li><li>回查詢結果頁，<strong>最後才篩選</strong>：選「篩選…」按「執行！」，篩選方式選「隨機」、1000 筆，按「篩選此查詢」；再選「下載…」按「執行！」，存 concordance.txt。</li><li>每個詞各做一次。想比較寫和說的差異，再到口語語料庫各做一次（選用）。</li><li>回到本頁，把檔案全部拖進大格子。</li></ol></details>
       <p id="hot" class="tip" hidden></p>
     </li>
     <li id="s3" class="step" hidden>
       <h2>放回證據檔</h2>
-      <p class="pair"><a class="go" href="https://bcoct.naer.edu.tw/cqpweb/" target="_blank" rel="noopener">前往 COCT（新分頁開啟）</a><span id="cnl" class="mute">放入檔案後，網頁會自動認出是書面語還是口語。</span><select id="cn" hidden aria-hidden="true"><option value="書面語2026">書面語 2026</option><option value="口語2026">口語 2026</option></select></p>
+      <p class="pair"><a class="go" href="https://bcoct.naer.edu.tw/cqpweb/" target="_blank" rel="noopener">前往 COCT（新分頁開啟）</a><select id="cn" hidden aria-hidden="true"><option value="書面語2026">書面語 2026</option><option value="口語2026">口語 2026</option></select></p>
+      <label id="bulk" class="bulk" for="bf"><b>把這次下載的檔案全部拖進來，或按這裡選檔</b><span class="mute">可以一次選多個。頻率分析、搭配詞、例句檔都可以，書面語和口語的檔案也可以一起放；檔名不必改。</span><input type="file" id="bf" multiple accept=".txt,.tsv,text/plain"></label>
+      <div id="chk" aria-live="polite"></div>
+      <details id="paste" class="how"><summary>沒有檔案時：改用貼上文字</summary><p id="cnl" class="mute">貼上後，網頁會自動認出是書面語還是口語。</p>
       <div class="drops">
-        <div class="drop wa"><h3 id="l1" class="wa"></h3><input type="file" id="f1" accept=".txt,.tsv" aria-label="第一個詞的檔案"><textarea id="t1" aria-label="第一個詞的檔案內容" placeholder="或貼上下載檔全文"></textarea><p id="st1" class="chk" role="status"></p></div>
-        <div class="drop wb" id="dropB"><h3 id="l2" class="wb"></h3><input type="file" id="f2" accept=".txt,.tsv" aria-label="第二個詞的檔案"><textarea id="t2" aria-label="第二個詞的檔案內容" placeholder="或貼上下載檔全文"></textarea><p id="st2" class="chk" role="status"></p></div>
-      </div>
-      <details id="exd" class="how" hidden><summary>做 DDL 學習單用的例句檔（可現在放，也可之後在學習單裡放）</summary><p class="mute">回到 COCT「開始查詢」後的查詢結果頁，「選擇動作…」選「下載…」，兩個詞各存一份 concordance.txt。常用詞例句很多，建議先選「篩選…」按「執行！」，篩選方式選「隨機」、1000 筆，按「篩選此查詢」；再選「下載…」按「執行！」。沒篩選也沒關係，本頁只隨機讀 1000 句。進入學習單時，會自動為每一題挑例句。</p><div class="drops"><div class="drop wa"><h3 id="el1" class="wa"></h3><input type="file" id="ef1" accept=".txt,.tsv" aria-label="第一個詞的例句檔"><p id="es1" class="chk" role="status"></p></div><div class="drop wb"><h3 id="el2" class="wb"></h3><input type="file" id="ef2" accept=".txt,.tsv" aria-label="第二個詞的例句檔"><p id="es2" class="chk" role="status"></p></div></div></details>
+        <div class="drop wa"><h3 id="l1" class="wa"></h3><textarea id="t1" aria-label="第一個詞的檔案內容" placeholder="貼上下載檔全文"></textarea><p id="st1" class="chk" role="status"></p></div>
+        <div class="drop wb" id="dropB"><h3 id="l2" class="wb"></h3><textarea id="t2" aria-label="第二個詞的檔案內容" placeholder="貼上下載檔全文"></textarea><p id="st2" class="chk" role="status"></p></div>
+      </div></details>
       <div class="pair"><button id="run" class="go">找出語料現象</button><span id="err" role="alert" class="wa"></span></div>
     </li>
   </ol>
@@ -59,7 +61,7 @@
 <h2>兩種用法</h2>
 <ol><li><strong>動口查 COCT</strong>：給華語教師，或需要快速取得語料答案的人。說出想比較的詞，取得查詢式與統計結果。</li><li><strong>DDL 學習單</strong>：給學習者自學，也可以由老師引導。學生先自己找規律，最後才看摘要。</li></ol>
 <h2>三步完成一組比較</h2>
-<ol><li><strong>說出兩個詞</strong>：例如「二和兩有什麼不同？」，再確認兩個詞。三組詞已有資料，可直接看結果。</li><li><strong>到 COCT 查兩次</strong>：每個詞複製一次查詢式，查完下載文字檔。</li><li><strong>放回下載檔</strong>：每個檔案放入後會立即檢查，確認是對的詞、對的語料庫，再按「找出語料現象」。</li></ol>
+<ol><li><strong>說出兩個詞</strong>：例如「二和兩有什麼不同？」，再確認兩個詞。三組詞已有資料，可直接看結果。</li><li><strong>到 COCT 查兩次</strong>：每個詞複製一次查詢式，在同一個結果頁下載頻率分析、搭配詞、例句三個檔，回來全部拖進大格子。</li><li><strong>放回下載檔</strong>：每個檔案放入後會立即檢查，確認是對的詞、對的語料庫，再按「找出語料現象」。</li></ol>
 <p>結果會整理兩個詞的差異，AI 說明可能的解釋和教學建議。每一點都附語料證據，由您決定採用或不用。</p>
 <h2>學生怎麼學</h2>
 <ol><li><strong>先猜猜看</strong>：馬上看到自己的想法和語料是否一樣。</li><li><strong>看一看、比一比、想一想、試一試</strong>：每個步驟一頁，寫完再往下。</li><li><strong>看結果</strong>：寫完「想一想」後，和教師核對過的說明比較。</li></ol>

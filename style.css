@@ -295,3 +295,12 @@ a.go { display: inline-block; padding: 9px 16px; border-radius: 8px; text-decora
 .mock .box { font-family: ui-monospace, monospace; flex: 1 1 100%; }
 .mock.menu { flex-direction: column; align-items: stretch; }
 .mock .file { border-style: dashed; }
+
+.bulk { display: grid; gap: 6px; border: 3px dashed var(--line); border-radius: var(--r); padding: 26px 20px; text-align: center; cursor: pointer; background: var(--panel); margin: 12px 0; }
+.bulk:hover, .bulk.over { border-color: var(--brand); }
+.bulk input { justify-self: center; }
+.ck { border-collapse: collapse; width: 100%; margin: 8px 0; font-size: 16px; }
+.ck th, .ck td { border-bottom: 1px solid var(--line); padding: 6px 8px; text-align: left; }
+.ck .yes { color: var(--ink); font-weight: 700; }
+.ck .no { color: var(--a); font-weight: 700; }
+.ck .opt { color: var(--mute); }
