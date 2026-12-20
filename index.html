@@ -5,15 +5,16 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
-<script src="auth.js"></script>
+<script src="auth.js" data-auth="optional"></script>
 </head><body>
 <header id="top" class="band">
-  <img src="logo.jpg" alt="華語 COCT 偵探社標誌" style="width:96px;height:96px;border-radius:18px;float:left;margin:0 18px 8px 0">
+  <div class="brand"><img src="logo.jpg" alt="華語 COCT 偵探社標誌" class="brand-logo"><div>
   <h1>華語 COCT 偵探社</h1>
-  <p>從語料統計找出現象、擬出提問，教師核對後，學生一步一步觀察和推論。</p>
+  <p>從語料統計找出現象、擬出提問，教師核對後，學生一步一步觀察和推論。</p></div></div>
   <nav id="face" aria-label="兩大介面"><button id="f-query" aria-pressed="true">動口查 COCT</button><button id="f-ddl" aria-pressed="false">DDL 學習單</button><button id="f-help" aria-pressed="false">說明</button></nav>
 </header>
 <main>
+  <p id="guest" class="guest" hidden><strong>示範模式</strong>：不用登入就能試用。頁面已放好「高興／快樂」的語料統計示範，可以直接看結果、做成 DDL 學習單（示範學習單的例句是自編句）。也可以自己到 COCT 查詢，把下載檔放進來分析，檔案只在您的瀏覽器裡讀取。AI 判斷需求、AI 歸納、AI 挑例句要 <a id="guest-in" href="login.html?next=index.html">登入</a> 後才能使用。</p>
 <section id="query" class="band">
   <p class="lead">用一句話描述你想觀察的用法。系統會先說明它要查什麼，你確認後，再依序到 COCT 取證，把下載檔放回來。</p>
   <ol class="flow">
@@ -31,7 +32,7 @@
       <h2>到 COCT 取證</h2>
       <p>每個詞分開查。複製查詢式，貼到 COCT 的查詢框。</p>
       <div id="qs" class="cards"></div>
-      <details class="how"><summary>COCT 操作步驟</summary><ol><li>打開 <a href="https://bcoct.naer.edu.tw/cqpweb/" target="_blank" rel="noopener">COCT 索引典系統</a>，選 Standard query，選語料庫。</li><li>查詢模式改選 <strong>CQP syntax</strong>（預設常是 Simple query，要改）。貼上本頁複製的查詢式，按開始查詢。</li><li>在結果頁右上的「選擇動作…」選「搭配詞…」，按「執行！」。設定框的「最大視窗範圍」最小是 4，先選 4。</li><li>進到搭配詞結果頁後，改選左 3、右 3；「共同出現至少」和「搭配詞出現至少」都設 5，統計方法用預設的 Log-likelihood。</li><li>下載文字檔，留到下一步放回來。</li><li>要做 DDL 學習單時，回到查詢結果頁，在「選擇動作…」選「下載…」，再存一份例句檔。</li></ol></details>
+      <details class="how"><summary>COCT 操作步驟</summary><ol><li>打開 <a href="https://bcoct.naer.edu.tw/cqpweb/" target="_blank" rel="noopener">COCT 索引典系統</a>，選 Standard query，選語料庫。</li><li>查詢模式改選 <strong>CQP syntax</strong>（預設常是 Simple query，要改）。貼上本頁複製的查詢式，按開始查詢。</li><li>在結果頁右上的「選擇動作…」選「搭配詞…」，按「執行！」。設定框的「最大視窗範圍」最小是 4，先選 4。</li><li>進到搭配詞結果頁後，改選左 3、右 3；「共同出現至少」和「搭配詞出現至少」都設 5，統計方法維持預設。</li><li>下載文字檔，留到下一步放回來。</li><li>要做 DDL 學習單時，回到查詢結果頁，在「選擇動作…」選「下載…」，再存一份例句檔。</li></ol></details>
       <p id="hot" class="tip" hidden></p>
     </li>
     <li id="s3" class="step" hidden>
@@ -72,6 +73,6 @@
 <p>適用華語教師和 TBCL 第 2 級以上的學習者。核對內容和答案存在這個瀏覽器，換裝置或清除瀏覽資料後不會保留。統計只能說明常見程度，不能單獨決定一句話對不對。詞類與斷詞為自動標記。</p>
 </section>
 </main>
-<footer class="band"><p id="cr"></p><span id="cloud" class="mute" role="status"></span> <button id="signout" type="button" hidden>登出</button></footer>
-<script src="single.js"></script><script src="pinyin.js"></script><script src="gloss_l1.js"></script><script src="engine.js"></script><script src="demo.js"></script><script src="more.js"></script><script src="tbcl.js"></script><script src="grammar.js"></script><script src="gloss.js"></script><script src="advice.js"></script><script src="sheet.js"></script><script src="sheetcss.js"></script><script src="app.js"></script>
+<footer class="band"><p id="cr"></p><span id="cloud" class="mute" role="status"></span> <a id="signin" href="login.html?next=index.html" hidden>登入</a> <button id="signout" type="button" hidden>登出</button> <span class="mute"><a href="terms.html">使用條款</a> · <a href="privacy.html">隱私權聲明</a> · 程式碼授權 <a href="https://creativecommons.org/licenses/by-nc/4.0/deed.zh-hant" rel="license noopener" target="_blank">CC BY-NC 4.0</a></span></footer>
+<script src="single.js"></script><script src="pinyin.js"></script><script src="gloss_l1.js"></script><script src="engine.js"></script><script src="demo.js"></script><script src="demo_lines.js"></script><script src="more.js"></script><script src="tbcl.js"></script><script src="grammar.js"></script><script src="gloss.js"></script><script src="advice.js"></script><script src="sheet.js"></script><script src="sheetcss.js"></script><script src="app.js"></script>
 </body></html>

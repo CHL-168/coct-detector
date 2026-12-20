@@ -275,3 +275,23 @@ rt{font-size:15px;font-weight:400;color:var(--mute);letter-spacing:.02em}
 .kx ruby{margin:0 1px}
 .coct-guide .need { background: #F4F1EA; border-left: 4px solid #E0A956; padding: 8px 12px; }
 .frame-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+
+.brand { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
+.brand-logo { width: 96px; height: 96px; border-radius: 18px; flex: none; }
+.brand h1 { margin-top: 0; }
+.guest { background: #F4F1EA; color: #1F2A24; border-left: 4px solid #E0A956; padding: 10px 14px; margin: 18px max(16px,calc((100vw - 1120px)/2)) 0; border-radius: 6px; }
+a.go { display: inline-block; padding: 9px 16px; border-radius: 8px; text-decoration: none; font-weight: 600; }
+.flash { outline: 3px solid #E0A956; outline-offset: 4px; transition: outline-color 1.2s; }
+
+.steps { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; counter-reset: st; }
+.steps > li { counter-increment: st; background: #fff; border: 1px solid #ddd6c6; border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+.steps > li > b::before { content: counter(st); display: inline-block; width: 1.6em; height: 1.6em; line-height: 1.6em; text-align: center; border-radius: 50%; background: #1F4E3D; color: #fff; margin-right: 6px; font-size: .85em; }
+.steps small { color: #5b5b55; line-height: 1.5; }
+.mock { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; background: #F4F1EA; border-radius: 8px; padding: 8px; font-size: 14px; }
+.mock span { border: 1px solid #c9c2b2; border-radius: 6px; padding: 2px 8px; background: #fff; }
+.mock .on { border-color: #1F4E3D; background: #1F4E3D; color: #fff; }
+.mock .off { text-decoration: line-through; color: #999; }
+.mock .btn { background: #E0A956; border-color: #E0A956; color: #222; }
+.mock .box { font-family: ui-monospace, monospace; flex: 1 1 100%; }
+.mock.menu { flex-direction: column; align-items: stretch; }
+.mock .file { border-style: dashed; }

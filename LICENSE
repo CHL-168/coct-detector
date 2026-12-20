@@ -1,0 +1,21 @@
+華語 COCT 偵探社
+Copyright (c) 2026 CHL-168
+
+本專案的程式碼與說明文字，以「創用 CC 姓名標示－非商業性 4.0 國際」授權條款釋出
+（Creative Commons Attribution-NonCommercial 4.0 International，CC BY-NC 4.0）。
+
+您可以在標示出處、且不作商業用途的前提下，重製、散布、改作本專案。
+商業使用請先取得著作權人同意。
+
+授權條款全文：https://creativecommons.org/licenses/by-nc/4.0/legalcode.zh-hant
+授權摘要：https://creativecommons.org/licenses/by-nc/4.0/deed.zh-hant
+
+以下檔案不適用上述授權，依其原授權：
+
+- tbcl.js：國家教育研究院《TBCL 華語文詞表 2026 修訂版》，CC BY 4.0。
+- grammar.js：國家教育研究院《臺灣華語文能力基準語法點表》，CC BY 4.0
+  （語法點與語料現象的對應、表達鷹架與句框為本專案自編，依 CC BY-NC 4.0）。
+- vendor/supabase-js-2.120.1.js：Supabase，MIT License（見 vendor/supabase-js-LICENSE）。
+- demo.js：以 COCT（國家教育研究院臺灣華語文語料庫）查詢所得的統計數字，不含例句原文；
+  語料庫權利屬國家教育研究院。
+- logo.jpg、favicon.svg：本專案標誌，保留所有權利，未經同意不得使用。

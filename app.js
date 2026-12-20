@@ -102,16 +102,13 @@ const coctGuide = (kind, back) => { const a = ACTS[kind];
 <p class="need"><strong>這次要下載：${a.file}</strong>（${a.what}）。在 COCT 結果頁右上的「選擇動作…」選單選 <strong>${a.act.replace('…', '')}</strong>。${kind === 'breakdown' && back ? '不是「搭配詞」。' : ''}</p>
 <p class="mute">選單裡其他常用項目：頻率分析＝組合次數；搭配詞＝搭配強度；下載＝例句；分布＝在各類文本中的分布。</p>
 <p><a class="go" href="${COCT_URL}" target="_blank" rel="noopener">開啟 COCT（新分頁）</a></p>
-<ol>
-<li>在 COCT 登入。帳號與密碼由您自己輸入，本頁不會代為輸入。</li>
-<li>在主選單選 <strong>Standard query</strong>。</li>
-<li>查詢模式選 <strong>CQP syntax</strong>（使用 CQP 查詢語法）。不要選 Simple query。若出現「Syntax error … your simple query …」，就是這一項沒改，請改選 CQP syntax 再查一次。</li>
-<li>語料庫（Restriction）：書面語選 <strong>書面語2026</strong>，口語選 <strong>口語2026</strong>。</li>
-<li>每頁筆數（Number of hits per page）設為 <strong>1000</strong>。</li>
-<li>把上方複製的查詢式貼到查詢框，按 <strong>開始查詢</strong>。每按一次算一次，每天最多 100 次。</li>
-<li>在結果頁右上的「選擇動作…」選單選 <strong>${a.act}</strong>，按 <strong>執行！</strong>。${kind === 'breakdown' ? '頻率分析頁會列出整筆結果（查詢詞＋後面的詞）的各種組合與次數。' : kind === 'colloc' ? '依畫面設定觀察範圍、統計公式與最低頻率。' : ''}</li>
-<li>${kind === 'lines' ? '依畫面選擇下載格式，存成文字檔。' : `在${a.act.replace('…', '')}頁找到下載功能（名稱以畫面為準），存成文字檔。`}請保留檔案開頭的「傳回 N 筆」，不要刪改內容。</li>
-${kind === 'colloc' && back ? '<li>要做 DDL 學習單時，在同一個結果頁的「選擇動作…」再選 <strong>下載…</strong>，存一份例句檔，之後放進學習單的「放入例句檔」。</li>' : ''}<li>${back ? '回到本頁，依序放入下載檔。' : '這類查詢不必把檔案放回本頁，在 COCT 頁面直接看結果即可；下載檔留作紀錄。'}</li>
+<ol class="steps">
+<li><b>登入，選 Standard query</b><div class="mock"><span class="tab on">Standard query</span><span class="tab">其他查詢</span></div><small>帳號密碼由您自己輸入，本頁不代為輸入。</small></li>
+<li><b>查詢模式改成 CQP syntax</b><div class="mock"><span class="opt off">Simple query</span><span class="opt on">CQP syntax ✓</span></div><small>預設常是 Simple query，一定要改。出現「Syntax error … your simple query」就是這一步沒改。</small></li>
+<li><b>選語料庫、每頁 1000 筆，貼上查詢式</b><div class="mock"><span class="opt on">書面語2026</span><span class="opt">口語2026</span><span class="box">[word="…"]</span><span class="btn">開始查詢</span></div><small>每按一次「開始查詢」算一次，每天最多 100 次。</small></li>
+<li><b>右上「選擇動作…」選 ${a.act.replace('…', '')}，按「執行！」</b><div class="mock menu">${['新查詢', '篩選…', '頻率分析', '分布', '搭配詞…', '下載…'].map((x) => `<span class="${x === a.act ? 'on' : ''}">${x}</span>`).join('')}<span class="btn">執行！</span></div><small>${kind === 'breakdown' ? '會列出「查詢詞＋後面的詞」各種組合的次數。' : kind === 'colloc' ? '設定框的觀察範圍先選 4，進到結果頁再改成左 3、右 3；兩個「至少」都設 5，統計方法維持預設。' : '會下載一句一句的例句。'}</small></li>
+<li><b>下載，存成文字檔</b><div class="mock"><span class="file">📄 ${a.file}.txt</span></div><small>${kind === 'lines' ? '依畫面選下載格式。' : `在${a.act.replace('…', '')}頁找下載功能（名稱以畫面為準）。`}保留檔案開頭的「傳回 N 筆」，不要刪改。</small></li>
+${kind === 'colloc' && back ? '<li><b>要做學習單：再存一份例句檔</b><div class="mock menu"><span>搭配詞…</span><span class="on">下載…</span><span class="btn">執行！</span></div><small>回到同一個查詢結果頁，選「下載…」存例句檔，放進下面的「做 DDL 學習單用的例句檔」。</small></li>' : ''}<li><b>${back ? '回到本頁，放入下載檔' : '在 COCT 頁面直接看結果'}</b><div class="mock"><span class="file">${back ? '⬇ 放回本頁' : '👀 看次數與句子'}</span></div><small>${back ? '每個詞的檔案放進對應的格子，網頁會自動檢查放對沒有。' : '這類查詢不必把檔案放回本頁；下載檔留作紀錄。'}</small></li>
 </ol>
 <p class="mute">按鈕位置或名稱若與上述不同，請回報，不要自行嘗試其他方法。遇到驗證碼、登入畫面或阻擋時，立即停止並回報，不要繞過。含語料的檔案不要放到公開處。</p></section>`; };
 function confirm() {
@@ -305,12 +302,20 @@ function draw() {
   if (D.mode === 'single') return drawSingle();
   if (D.mode === 'frame') return drawFrame();
   const [a, b] = D.words; P = Obs.analyse(D, opt());
+  seedDemo();
   FACES.forEach((f) => { $(f).hidden = f !== face; $('f-' + f).setAttribute('aria-pressed', f === face); }); TABS.forEach((t) => { $(t).hidden = t !== tab; $('t-' + t).setAttribute('aria-pressed', t === tab); });
   $('xl1').textContent = `「${a}」的例句檔`; $('xl2').textContent = `「${b}」的例句檔`;
   result(); $('ttl').innerHTML = `語料中有 ${P.length} 個值得觀察的 <span class="wa">${E(a)}</span>／<span class="wb">${E(b)}</span> 現象`; count();
   if (face === 'ddl' && tab === 'teacher') $('tl').innerHTML = P.length ? P.map(tCard).join('') : '<p class="band empty">這組結果沒有足夠明顯的差異。可以換一個語料庫，或換一組詞。</p>';
-  if (face === 'ddl' && tab === 'student') { const d = sheet(), k = key(); if (d.items.length) mountSheet($('student'), d, { get: () => S.ans[k], set: (v) => { S.ans[k] = v; save(); } }); else { $('student').onclick = (e) => { if (e.target.dataset.go) { tab = 'teacher'; draw(); } }; $('student').innerHTML = '<div class="band empty"><p>還沒有可以使用的內容。教師核對並採用後，學習單才會出現在這裡。</p><p style="margin-top:16px"><button class="go" data-go="1">前往教師核對</button></p></div>'; } }
+  if (face === 'ddl' && tab === 'student') { const d = sheet(), k = key(); if (d.items.length) mountSheet($('student'), d, { get: () => S.ans[k], set: (v) => { S.ans[k] = v; save(); } }); else { $('student').onclick = (e) => { if (e.target.dataset.go) { tab = 'teacher'; draw(); } }; $('student').innerHTML = '<div class="band empty"><p>還沒有可以使用的內容。教師核對並採用後，學習單才會出現在這裡。' + (rev()._seeded ? '示範時，請到「教師核對」在提問旁按「採用」，再回來看學生畫面。' : '') + '</p><p style="margin-top:16px"><button class="go" data-go="1">前往教師核對</button></p></div>'; } }
   if (tab === 'record') $('rec').textContent = fullRecord(); $('cr').textContent = Obs.credit(D); $('cr').parentNode.hidden = face === 'ddl' && tab === 'student';
+}
+/* 示範資料（高興／快樂）預先放入自編例句，讓沒有 COCT 下載檔的人也能看到完整學習單；每組詞只放一次，教師刪改後不再覆蓋 */
+function seedDemo() {
+  const L = (globalThis.DEMO_LINES || {})[D.words.join('/')]; if (!L || D.corpora[0].id === 'user') return;
+  const R = rev(); if (R._seeded) return;
+  P.forEach((p) => { if (L[p.id]) { const r = entry(p); if (!r.lines) r.lines = L[p.id].join('\n'); } });
+  R._seeded = true;
 }
 const go = (f) => { face = f; draw(); scrollTo(0, 0); if (f === 'ddl' && D.words && D.words.length === 2 && CONC.k === D.words.join('/') && CONC.done !== CONC.k && (CONC.c[0] || CONC.c[1])) pickExamples(true); };
 $('qs').onclick = (e) => { const b = e.target.closest('[data-q]'); if (b) copy(b, b.dataset.q); };
@@ -400,10 +405,22 @@ if (C && C.use) {
   C.use('downloads').then((d) => { if (d) { cap.save = (filename, data) => d.save({ filename, data }); count(); } }).catch(() => {});
 } else {
   /* GitHub Pages 版：登入後經本站後台（ai-sample）請 OpenAI 寫歸納與提問 */
-  cap.ai = 'AI'; cap.sample = async (prompt) => { const sb = cloud(); if (!sb) throw new Error('請先登入'); const { data, error } = await sb.functions.invoke('ai-sample', { body: { prompt } }); if (error || !data || typeof data.text !== 'string') throw new Error((data && data.error) || 'AI 暫時無法回應'); return data; };
+  cap.ai = 'AI'; cap.sample = async (prompt) => { const sb = cloud(); if (!sb) throw new Error('這項 AI 功能要登入後才能使用，請按頁面上方或頁尾的「登入」'); const { data, error } = await sb.functions.invoke('ai-sample', { body: { prompt } }); if (error || !data || typeof data.text !== 'string') throw new Error((data && data.error) || 'AI 暫時無法回應'); return data; };
   $('aic').hidden = false; $('aic').textContent = '請 AI 依語料設計提問'; if (ready && D.words && D.words.length === 2) draw();
   if (window.SpeechRecognition || window.webkitSpeechRecognition) voice(null);
   cap.save = async (n, t) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t], { type: 'text/html' })); a.download = n; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }; count();
 }
 if (window.SB_SESSION) pull();
+/* 未登入：顯示示範模式說明。claude.ai 版不需要登入，不顯示 */
+/* 訊息出現時，如果不在畫面內，捲過去並短暫標示，避免長頁面裡錯過 */
+['msg', 'err', 'plan', 'xst', 'dgs', 'aie', 'st1', 'st2', 'es1', 'es2'].forEach((id) => {
+  const el = $(id); if (!el || !window.MutationObserver) return;
+  new MutationObserver(() => {
+    if (!el.textContent.trim() || el.offsetParent === null) return;
+    const r = el.getBoundingClientRect(); if (r.top >= 0 && r.bottom <= innerHeight) return;
+    el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1500);
+  }).observe(el, { childList: true, characterData: true, subtree: true });
+});
+const guest = () => { if (window.claude || window.SB_SESSION) return; $('guest').hidden = false; };
+window.addEventListener('sb-guest', guest); if (window.SB_GUEST) guest();
 }
