@@ -672,7 +672,7 @@
   }
   function digestPrompt(d, ev) {
     return [`你是協助華語教師的語料分析助理。以下是「${d.words.join('」和「')}」的語料統計。請歸納兩個詞的用法差異，供教師核對。`, '',
-      '要求：', '1. 只能使用下面的證據，每一點都要寫出證據編號。不可加入證據中沒有的數字。', '2. 分開寫三件事：res 是語料結果，只說統計看到什麼；read 是可能的解釋，用「可能」；teach 是給教師的教學建議。', '3. 「較突出」「較常」不等於「只能」。不可說「沒有」或「不能用」。', '4. 數字是左右 3 詞內的共同出現次數，不等於兩個詞緊鄰。', '5. 可能只是斷詞、語料來源或固定說法造成的現象，寫在 limits。', '6. 不要編造語料例句；自己寫的例子標「（自編示例）」。', '7. 用臺灣繁體中文和簡單的句子，寫 3 到 5 點。', '',
+      '要求：', '1. 只能使用下面的證據，每一點都要在 ev 寫出證據編號陣列，例如 ["E1","E3"]。不可加入證據中沒有的數字。', '2. 分開寫三件事：res 是語料結果，只說統計看到什麼；read 是可能的解釋，用「可能」；teach 是給教師的教學建議。', '3. 「較突出」「較常」不等於「只能」。不可說「沒有」或「不能用」。', '4. 數字是左右 3 詞內的共同出現次數，不等於兩個詞緊鄰。', '5. 可能只是斷詞、語料來源或固定說法造成的現象，寫在 limits。', '6. 不要編造語料例句；自己寫的例子標「（自編示例）」。', '7. 用臺灣繁體中文和簡單的句子，寫 3 到 5 點。', '',
       '只回覆一個 JSON 物件，不要加其他文字：', '{"core":"一句話說明主要差異","points":[{"res":"","read":"","teach":"","ev":["E1"]}],"limits":[""]}', '',
       `總次數：${d.corpora.map((c) => `${c.name}「${d.words[0]}」${c.hits[0].toLocaleString()} 次，「${d.words[1]}」${c.hits[1].toLocaleString()} 次`).join('；')}`, ...ev.map((e) => `${e.id}：${e.text}`)].join('\n');
   }
@@ -684,11 +684,21 @@
     if (n.length) w.push(`證據中找不到數字 ${[...new Set(n)].join('、')}`); if (q.length) w.push(`證據中找不到「${[...new Set(q)].join('」「')}」`);
     if (/(沒有人|不能|不可以|只能|一定要|從來不)/.test(pt.res)) w.push('說法可能太絕對'); return w;
   }
+  /* AI 回覆的證據編號可能寫成 "E1"、"e1"、1、"E1、E3"、"E1：……"，或放在 evidence 欄位；一律整理成 E 編號 */
+  const evIds = (p) => {
+    const raw = p.ev ?? p.evidence ?? p.ids ?? [], out = [];
+    for (const x of Array.isArray(raw) ? raw : [raw]) {
+      if (typeof x === 'number' && Number.isInteger(x)) out.push('E' + x);
+      else if (typeof x === 'string') { const m = [...x.matchAll(/E\s*(\d+)/gi)]; if (m.length) m.forEach((k) => out.push('E' + k[1])); else if (/^\s*\d+\s*$/.test(x)) out.push('E' + x.trim()); }
+      else if (x && typeof x === 'object' && (x.id || x.ev)) out.push(...evIds({ ev: x.id || x.ev }));
+    }
+    return [...new Set(out)];
+  };
   function readDigest(text, d, ev) {
     const t = String(text), bad = new Error('讀不懂這段回覆。請確認貼上的是完整的 JSON 物件。'); let a;
     try { a = JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1)); } catch { throw bad; }
     const s = (x, n = 300) => (typeof x === 'string' ? x.trim().slice(0, n) : ''), by = new Map(ev.map((e) => [e.id, e]));
-    const points = (Array.isArray(a && a.points) ? a.points : []).slice(0, 8).map((p) => p && ({ res: s(p.res), read: s(p.read), teach: s(p.teach), ev: [...new Set(Array.isArray(p.ev) ? p.ev : [])].map((i) => by.get(i)).filter(Boolean) })).filter((p) => p && p.res && p.ev.length);
+    const points = (Array.isArray(a && a.points) ? a.points : []).slice(0, 8).map((p) => p && ({ res: s(p.res), read: s(p.read), teach: s(p.teach), ev: evIds(p).map((i) => by.get(i)).filter(Boolean) })).filter((p) => p && p.res && p.ev.length);
     if (!points.length) throw new Error('回覆中沒有附上語料證據的歸納，所以沒有放入。請再試一次。');
     return { core: s(a.core), points, limits: (Array.isArray(a.limits) ? a.limits : []).map((x) => s(x)).filter(Boolean).slice(0, 6) };
   }

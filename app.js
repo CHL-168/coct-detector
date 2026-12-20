@@ -71,7 +71,7 @@ function result() {
   $('res').innerHTML = `<h3>查詢結果</h3>${sm.map((c) => `<p class="hit"><b>${E(c.name)}</b>${[0, 1].map((i) => `<span class="w${'ab'[i]}">${E(D.words[i])} <span class="n">${n0(c.hits[i])}</span> 次${c.pm ? ` <small>每 100 萬詞 ${c.pm[i].toFixed(1)} 次</small>` : ''}</span>`).join('')}</p>${((v) => { const m = Math.max(...v) || 1; return `<div class="hb" aria-hidden="true">${[0, 1].map((i) => `<div class="br ${'ab'[i]}"><i style="width:${Math.max(1, 100 * v[i] / m)}%"></i><span></span></div>`).join('')}</div>`; })(c.pm || c.hits)}`).join('')}
   <div class="two" style="margin-top:22px">${col(0)}${col(1)}</div>${o.both.length ? `<p><span class="mute">兩個詞都常見：</span>${o.both.map(E).join('、')}</p>` : ''}<p class="mute">系統依統計整理，是相對常見的程度，不表示另一個詞不能這樣用。</p>
   ${FD ? `<details class="how" style="margin-top:18px"><summary>後面緊接的詞（頻率分析檔）</summary>${frameHTML(FD, '詞')}</details>` : ''}
-  ${digestHTML()}<button id="mk" class="go" style="font-size:19px;padding:10px 24px">把結果做成 DDL 學習單</button>
+  ${digestHTML()}<button id="mk" class="go" style="font-size:19px;padding:10px 24px">把結果做成 DDL 學習</button>
   <details style="margin-top:18px"><summary>看附近最常見的詞和次數</summary><p class="mute">左右 3 詞內的共同出現次數，已略去「我、這、了」等功能詞。</p>${sm.map((c) => `<div class="sum"><h4>${E(c.name)}</h4><div class="two" style="margin:0">${[0, 1].map((i) => `<div><b class="w${'ab'[i]}">${E(D.words[i])}</b><p style="font-size:16px">${c.top[i].map(([w, k]) => `${E(w)} <small>${n0(k)}</small>`).join('　')}</p></div>`).join('')}</div></div>`).join('')}</details>`;
 }
 /* 重新歸納時，保留教師已採用的點 */
@@ -84,6 +84,7 @@ $('res').onclick = async (e) => {
   if (b.id === 'mk') return go('ddl');
   if (b.id === 'dgp') copy(b, Obs.digestPrompt(D, EV)); if (b.id === 'dgc') copy(b, Obs.digestText(D, digest()));
   if (b.id === 'dgg') { try { putDigest($('dgr').value, '其他 AI 歸納'); } catch (x) { $('dgs').textContent = x.message; } }
+  if (b.id === 'dga' && !EV.length) { $('dgs').textContent = '這組統計沒有找到明顯的差異，沒有可以讓 AI 引用的證據，所以不做歸納。可以換一組詞，或加放口語檔再試。'; return; }
   if (b.id === 'dga') { const k = key() + stamp(); b.disabled = true; $('dgs').textContent = `${AIN()} 正在歸納這組統計……`; let m = ''; try { const r = await cap.sample(Obs.digestPrompt(D, EV)); if (k !== key() + stamp()) m = '您已換了一組詞，這次的歸納沒有放入。'; else if (r.truncated) m = '回覆太長，沒有完整收到。請再試一次。'; else putDigest(r.text, `${AIN()} 歸納`); } catch (x) { m = x && x.code === 'not_granted' ? '沒有取得同意。可以改用其他 AI。' : x && x.code ? '目前無法歸納，請稍後再試，或改用其他 AI。' : x.message; } if ($('dga')) $('dga').disabled = false; if (m && $('dgs')) $('dgs').textContent = m; }
 };
 /* 一個詞：單一詞模式（只看搭配詞）；兩個詞：近義比較。第二格只在比較時顯示 */
@@ -103,16 +104,16 @@ const needFrom = (txt, out) => OUT[out] || (/例句|句子/.test(txt) ? 'lines' 
 const coctGuide = (kind, back) => { const a = ACTS[kind], all = back && kind !== 'lines', frame = kind === 'breakdown';
   const M = (on) => `<div class="mock menu">${['新查詢', '篩選…', '頻率分析', '分布', '搭配詞…', '下載…'].map((x) => `<span class="${x === on ? 'on' : ''}">${x}</span>`).join('')}<span class="btn">執行！</span></div>`;
   const steps = all ? [
-    `<li><b>「選擇動作…」選 頻率分析，按「執行！」，下載</b>${M('頻率分析')}<div class="mock"><span class="file">📄 ${FILE.breakdown}</span></div><small>${frame ? '會列出「查詢詞＋後面的詞」各種組合的次數。' : '分析位置選查詢詞後面第 1 個詞（+1），名稱以畫面為準。'}${frame ? '' : '網頁會列出後面緊接的詞。'}</small></li>`,
-    `<li><b>回查詢結果頁，選 搭配詞…，下載</b>${M('搭配詞…')}<div class="mock"><span class="file">📄 ${FILE.colloc}</span></div><small>設定框的觀察範圍先選 4，進到結果頁再改成左 3、右 3；兩個「至少」都設 5，統計方法維持預設。${frame ? '這種查法以頻率分析為主，搭配詞檔可不下載。' : ''}</small></li>`,
-    `<li><b>回查詢結果頁，最後才篩選、下載例句</b><div class="mock menu"><span class="on">① 篩選…</span><span>隨機・1000 筆 →「篩選此查詢」</span><span class="on">② 下載…</span><span class="btn">執行！</span></div><div class="mock"><span class="file">📄 ${FILE.lines}</span></div><small>選「篩選…」按「執行！」，篩選方式選「隨機」、1000 筆，按「篩選此查詢」；再選「下載…」按「執行！」。<strong>篩選一定放最後</strong>：篩選後再做頻率分析或搭配詞，只會算這 1000 筆。${frame ? '這種查法不做學習單，例句檔可不下載。' : ''}</small></li>`,
-    `<li><b>${'每個詞各做一次；口語可選'}</b><div class="mock"><span class="opt on">書面語2026</span><span class="opt">口語2026（選用）</span></div><small>兩個詞各用自己的查詢式做一次第 2～5 步。想比較寫和說的差異，再到口語語料庫用同樣的查詢式各做一次；只有書面語也能分析。</small></li>`,
+    frame ? `<li><b>「選擇動作…」選 頻率分析，按「執行！」，下載</b>${M('頻率分析')}<div class="mock"><span class="file">📄 ${FILE.breakdown}</span></div><small>會列出「查詢詞＋後面的名詞」各種組合的次數。</small></li>`
+      : `<li><b>「選擇動作…」選 搭配詞…，按「執行！」，下載</b>${M('搭配詞…')}<div class="mock"><span class="file">📄 ${FILE.colloc}</span></div><small>設定框的觀察範圍先選 4，進到結果頁再改成左 3、右 3；兩個「至少」都設 5，統計方法維持預設。</small></li>`,
+    `<li><b>回查詢結果頁，最後才篩選、下載例句</b><div class="mock menu"><span class="on">① 篩選…</span><span>隨機・1000 筆 →「篩選此查詢」</span><span class="on">② 下載…</span><span class="btn">執行！</span></div><div class="mock"><span class="file">📄 ${FILE.lines}</span></div><small>選「篩選…」按「執行！」，篩選方式選「隨機」、1000 筆，按「篩選此查詢」；再選「下載…」按「執行！」。<strong>篩選一定放最後</strong>：篩選後再做${frame ? '頻率分析' : '搭配詞'}，只會算這 1000 筆。</small></li>`,
+    `<li><b>每個詞各做一次；口語可選</b><div class="mock"><span class="opt on">書面語2026</span><span class="opt">口語2026（選用）</span></div><small>兩個詞各用自己的查詢式做一次第 2～4 步。${frame ? '' : '想比較寫和說的差異，再到口語語料庫用同樣的查詢式各做一次；只有書面語也能分析。'}</small></li>`,
   ] : [
     `<li><b>右上「選擇動作…」選 ${a.act.replace('…', '')}，按「執行！」</b>${M(a.act)}<small>${kind === 'lines' ? '常用詞的例句很多，檔案會很大。建議先選「篩選…」按「執行！」，篩選方式選「隨機」、1000 筆，按「篩選此查詢」；再選「下載…」按「執行！」。' : frame ? '會列出「查詢詞＋後面的詞」各種組合的次數。' : '設定框的觀察範圍先選 4，進到結果頁再改成左 3、右 3；兩個「至少」都設 5，統計方法維持預設。'}</small></li>`,
     `<li><b>下載，存成文字檔</b><div class="mock"><span class="file">📄 ${FILE[kind]}</span></div><small>保留檔案開頭的「傳回 N 筆」，不要刪改。</small></li>`,
   ];
   return `<section class="card coct-guide"><h3>到 COCT 查詢與下載</h3>
-<p class="need"><strong>${all ? `每個詞下載 3 個檔：${FILE.breakdown}、${FILE.colloc}、${FILE.lines}` : `這次要下載：${a.file}`}</strong>${all ? '。都從同一次查詢的結果頁下載，檔名不必改。' : `（${a.what}）。在 COCT 結果頁右上的「選擇動作…」選單選 <strong>${a.act.replace('…', '')}</strong>。`}</p>
+<p class="need"><strong>${all ? `這次每個詞下載 2 個檔：${frame ? FILE.breakdown : FILE.colloc}、${FILE.lines}` : `這次要下載：${a.file}`}</strong>${all ? `（${frame ? '頻率分析：後面接了哪些名詞、各幾次' : '搭配詞：前後常出現的詞與搭配強度'}；例句：一句一句的句子）。都從同一次查詢的結果頁下載，檔名不必改。` : `（${a.what}）。在 COCT 結果頁右上的「選擇動作…」選單選 <strong>${a.act.replace('…', '')}</strong>。`}</p>
 <p><a class="go" href="${COCT_URL}" target="_blank" rel="noopener">前往 COCT（新分頁開啟）</a></p>
 <ol class="steps">
 <li><b>登入，選 Standard query</b><div class="mock"><span class="tab on">Standard query</span><span class="tab">其他查詢</span></div><small>帳號密碼由您自己輸入，本頁不代為輸入。</small></li>
@@ -121,7 +122,7 @@ ${steps.join('\n')}
 <li><b>${back ? '回到本頁，把檔案全部拖進大格子' : '在 COCT 頁面直接看結果'}</b><div class="mock"><span class="file">${back ? '⬇ 全部拖進來' : '👀 看次數與句子'}</span></div><small>${back ? '可以一次選多個檔案。網頁看內容自動分類，認出是哪個詞、哪一種檔、書面語還是口語，並列出檢查表。' : '這類查詢不必把檔案放回本頁；下載檔留作紀錄。'}</small></li>
 </ol></section>`; };
 function confirm() {
-  FD = null;
+  FD = null; FX = null;
   if (MODE === 'formula' && FORM) {
     WORDS = []; ready = false; $('s2').hidden = false; $('s3').hidden = true;
     $('msg').textContent = `已產生查詢式（公式 ${FORM.formula}），請複製到 COCT 查詢。這類查詢在 COCT 的結果頁直接看次數和句子，不需要把檔案放回來。`;
@@ -206,7 +207,7 @@ async function askAI(txt) {
 }
 $('say').onsubmit = (e) => { e.preventDefault(); parse(); }; $('ok').onclick = confirm;
 $('redo').onclick = () => { $('req').value = ''; FRAME = null; MODE = null; FORM = null; setOk(false); $('plan').textContent = INTRO; $('msg').textContent = ''; $('req').focus(); };
-$('run').onclick = () => { if (BULK.length) return runBulk(); if (!autoCorpus()) return; try { FD = null; const single = !$('w2').value.trim(); D = FRAME ? Obs.fromBreakdown(single ? [$('w1').value.trim()] : [$('w1').value.trim(), $('w2').value.trim()], $('cn').value, [src(1), src(2)]) : single ? Obs.fromPastedSingle($('w1').value.trim(), $('cn').value, src(1)) : Obs.fromPasted([$('w1').value.trim(), $('w2').value.trim()], $('cn').value, src(1), src(2)); ready = true; $('err').textContent = ''; $('msg').textContent = '已讀取結果。'; draw(); $('res').scrollIntoView(); } catch (e) { $('err').textContent = e.message; } };
+$('run').onclick = () => { if (BULK.length) return runBulk(); if (!autoCorpus()) return; try { FD = null; FX = null; const single = !$('w2').value.trim(); D = FRAME ? Obs.fromBreakdown(single ? [$('w1').value.trim()] : [$('w1').value.trim(), $('w2').value.trim()], $('cn').value, [src(1), src(2)]) : single ? Obs.fromPastedSingle($('w1').value.trim(), $('cn').value, src(1)) : Obs.fromPasted([$('w1').value.trim(), $('w2').value.trim()], $('cn').value, src(1), src(2)); ready = true; $('err').textContent = ''; $('msg').textContent = '已讀取結果。'; draw(); $('res').scrollIntoView(); } catch (e) { $('err').textContent = e.message; } };
 /* 大檔處理：下載檔超過 20 萬字時不放進文字框（文字框放不下、會卡住），只存在記憶體裡。
    例句檔（concordance）逐段讀、隨機留 1000 句，幾百 MB 也不會卡住；放錯到這一格時，自動改放到「例句檔」。 */
 const BIG = [null, null, null], src = (i) => (BIG[i] != null ? BIG[i] : $('t' + i).value);
@@ -225,7 +226,7 @@ async function readConcFile(f, prog) {
 }
 /* 一個大格子：使用者把這次下載的檔案全部拖進來，網頁看內容分類（哪一種檔、哪個詞、書面語或口語），列出檢查表。
    頻率分析與搭配詞檔存全文；例句檔逐段讀、隨機留 1000 句。書面語必有一列；放了口語檔才多一列口語，兩個語料庫都齊才做語體比較。 */
-let BULK = [], FD = null;
+let BULK = [], FD = null, FX = null; /* FX：頻率分析查法時，各詞的例句（放在名詞底下） */
 const KINDS = [['breakdown', '頻率分析'], ['colloc', '搭配詞'], ['lines', '例句']], CORP = ['書面語2026', '口語2026'];
 const resetBulk = () => { BULK = []; FD = null; $('bf').value = ''; checklist(); };
 async function ingest(f, prog) {
@@ -253,14 +254,15 @@ const getF = (k, w, c) => BULK.find((e) => !e.err && e.kind === k && e.word === 
 const needKind = () => (FRAME ? 'breakdown' : 'colloc');
 function checklist() {
   const el = $('chk'); if (!BULK.length) { el.innerHTML = ''; return; }
-  const need = needKind(), cs = corpora(), ok = cs.filter((c) => WORDS.every((w) => getF(need, w, c)));
+  const need = needKind(), cs = corpora(), ok = cs.filter((c) => WORDS.every((w) => getF(need, w, c))), KS = KINDS.filter(([k]) => k === need || k === 'lines');
   const cell = (k, w, c) => { const e = getF(k, w, c); if (e) return `<td class="yes">✓ ${k === 'lines' ? `${n0(e.n)} 句${e.total > e.kept ? `<small>（共 ${n0(e.total)}，隨機取 ${n0(e.kept)}）</small>` : ''}` : `${e.hits ? n0(e.hits) + ' 筆' : ''}`}</td>`;
-    return k === need ? '<td class="no">✗ 缺少</td>' : `<td class="opt">未放（${k === 'lines' && !FRAME ? '做學習單要用' : '選用'}）</td>`; };
-  const rows = WORDS.flatMap((w, i) => cs.map((c) => `<tr><th class="w${'ab'[i]}">${E(w)}</th><td>${c.replace('2026', '')}</td>${KINDS.map(([k]) => cell(k, w, c)).join('')}</tr>`)).join('');
+    return k === need ? '<td class="no">✗ 缺少</td>' : `<td class="opt">未放（${FRAME ? '看例句要用' : '做學習單要用'}）</td>`; };
+  const rows = WORDS.flatMap((w, i) => cs.map((c) => `<tr><th class="w${'ab'[i]}">${E(w)}</th><td>${c.replace('2026', '')}</td>${KS.map(([k]) => cell(k, w, c)).join('')}</tr>`)).join('');
+  const extra = BULK.filter((e) => !e.err && !KS.some(([k]) => k === e.kind));
   const bad = BULK.filter((e) => e.err), dup = BULK.length - bad.length - new Set(BULK.filter((e) => !e.err).map((e) => [e.kind, e.word, corpusOfEntry(e)].join())).size;
   const st = ok.length ? `可以分析：${ok.map((c) => c.replace('2026', '')).join('和')}${ok.length === 2 ? '（會加做語體比較）' : ''}。${cs.length > ok.length ? `${cs.filter((c) => !ok.includes(c)).map((c) => c.replace('2026', '')).join('、')}的檔案還不齊，這次先不用。` : ''}` : `還缺${need === 'breakdown' ? '頻率分析' : '搭配詞'}檔，請看表中的 ✗。`;
-  el.innerHTML = `<table class="ck"><thead><tr><th>詞</th><th>語料庫</th>${KINDS.map(([, n]) => `<th>${n}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>
-<p class="chk ${ok.length ? 'ok' : 'err'}">${st}</p>${bad.length ? `<p class="chk err">${bad.map((e) => `${E(e.name)}：${E(e.err)}`).join('<br>')}</p>` : ''}${dup > 0 ? '<p class="mute">同一個詞、同一種檔放了不只一次，用最後放的那份。</p>' : ''}`;
+  el.innerHTML = `<table class="ck"><thead><tr><th>詞</th><th>語料庫</th>${KS.map(([, n]) => `<th>${n}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>
+<p class="chk ${ok.length ? 'ok' : 'err'}">${st}</p>${bad.length ? `<p class="chk err">${bad.map((e) => `${E(e.name)}：${E(e.err)}`).join('<br>')}</p>` : ''}${extra.length ? `<p class="mute">這次不需要${extra.map((e) => E(e.name)).join('、')}（${KINDS.find(([k]) => k === extra[0].kind)[1]}檔），不影響分析。</p>` : ''}${dup > 0 ? '<p class="mute">同一個詞、同一種檔放了不只一次，用最後放的那份。</p>' : ''}`;
 }
 async function addFiles(fs) {
   const el = $('chk');
@@ -280,8 +282,8 @@ function runBulk() {
   try {
     const need = needKind(), ok = corpora().filter((c) => WORDS.every((w) => getF(need, w, c)));
     if (!ok.length) throw new Error(`還缺${need === 'breakdown' ? '頻率分析' : '搭配詞'}檔，請看檢查表。`);
-    const T = (k, c) => WORDS.map((w) => getF(k, w, c).text); FD = null;
-    if (FRAME) D = Obs.fromBreakdown(WORDS, ok[0], T('breakdown', ok[0]));
+    const T = (k, c) => WORDS.map((w) => getF(k, w, c).text); FD = null; FX = null;
+    if (FRAME) { D = Obs.fromBreakdown(WORDS, ok[0], T('breakdown', ok[0])); FX = WORDS.map((w) => BULK.filter((e) => !e.err && e.kind === 'lines' && e.word === w).flatMap((e) => e.conc.rows)); }
     else if (WORDS.length === 1) D = Obs.fromPastedSingle(WORDS[0], ok[0], T('colloc', ok[0])[0]);
     else {
       D = Obs.fromCollocSets(WORDS, ok.map((c) => ({ code: c, a: T('colloc', c)[0], b: T('colloc', c)[1] })));
@@ -335,7 +337,7 @@ function voice(d) {
   b.onclick = () => { if (on) r.stop(); else { base = ''; try { r.start(); set(true); } catch { set(false, '請直接輸入。'); } } };
 }
 
-/* ── 介面二：DDL 學習單 ── */
+/* ── 介面二：DDL 學習 ── */
 const bars = (p) => { const m = Math.max(...p.bars.flatMap((b) => b.v)); return `<p class="mute" style="margin-bottom:10px">${E(p.unit)}</p>` + p.bars.map((b) => `<div class="row"><div class="t">${E(b.label)}${b.tag ? ` <small>${E(b.tag)}</small>` : ''}</div>${[0, 1].map((i) => `<div class="br ${'ab'[i]}"><i style="width:${Math.max(.4, 100 * b.v[i] / m)}%"></i><span>${b.less[i] ? '不到 ' : ''}${b.pct ? b.v[i].toFixed(1) + '%' : Obs.r1(b.v[i])}</span></div>`).join('')}</div>`).join(''); };
 const groups = (p) => p.groups.map((g, i) => `<div class="grp w${'ab'[i]}"><b>${E(g.word)}</b><ul>${g.items.map((x) => `<li>${E(x.w)}</li>`).join('')}</ul></div>`).join('');
 const TIER = { known: '學生已學過', target: '這次要學', hard: '太難，只附解釋', drop: '不放', ask: '詞表沒有，請選擇' };
@@ -384,7 +386,9 @@ function drawSingle() {
 /* 「某詞＋名詞」結果：每個詞列出後面接的名詞與次數；兩個詞時另列共同與各自獨有的名詞 */
 function frameHTML(d, lab = '名詞') {
   const tb = (l) => `<table class="sg"><thead><tr><th>後面的${lab}</th><th>次數</th><th>占比</th></tr></thead><tbody>${l.rows.slice(0, 50).map((x) => `<tr><td>${E(x.w)}</td><td>${n0(x.freq)}</td><td>${x.pct.toFixed(1)}%</td></tr>`).join('')}</tbody></table>${l.rows.length > 50 ? `<p class="mute">只列前 50 種，共 ${l.rows.length} 種。</p>` : ''}`;
-  const L = d.lists, col = (l, i) => `<div class="w${'ab'[i]}"><h4>「${E(l.word)}」＋${lab} <small>共 ${n0(l.hits)} 筆</small></h4>${tb(l)}</div>`;
+  const ex = (l, i) => { const rs = d === D && FX && FX[i]; if (!rs || !rs.length) return ''; const top = l.rows.slice(0, 5).map((x) => [x.w, rs.filter((r) => r.item.replace(/\s+/g, '') === l.word + x.w).slice(0, 2)]).filter((x) => x[1].length);
+    return top.length ? `<details class="how"><summary>例句（前 5 個${lab}，各 2 句）</summary><dl>${top.map(([w, s]) => `<dt>${E(l.word + w)}</dt>${s.map((r) => `<dd>${E(r.t)}</dd>`).join('')}`).join('')}</dl></details>` : ''; };
+  const L = d.lists, col = (l, i) => `<div class="w${'ab'[i]}"><h4>「${E(l.word)}」＋${lab} <small>共 ${n0(l.hits)} 筆</small></h4>${tb(l)}${ex(l, i)}</div>`;
   let cmp = '';
   if (L.length === 2) {
     const A = new Set(L[0].rows.map((x) => x.w)), B = new Set(L[1].rows.map((x) => x.w)), top = (l, f) => l.rows.filter((x) => f(x.w)).slice(0, 15).map((x) => E(x.w)).join('、') || '（無）';
@@ -496,7 +500,7 @@ async function build() {
   const d = sheet(), K = 'ddl-' + D.words.join('-') + '-' + Date.now(), t = `${D.words.join('和')}有什麼不同`;
   return `<!DOCTYPE html>\n<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${E(t)}</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap"><style>${c.replace(/<\//g, '<\\/')}</style></head><body><main id="app"></main><script>const DATA=${JSON.stringify(d).replace(/</g, '\\u003c')};\n${mountSheet.toString().replace(/<\/script/gi, '<\\/script')}\nconst K=${JSON.stringify(K)};mountSheet(document.getElementById('app'),DATA,{get(){try{return JSON.parse(localStorage.getItem(K))}catch{return null}},set(v){try{localStorage.setItem(K,JSON.stringify(v))}catch{}}});<\/script></body></html>`;
 }
-$('exp').onclick = async () => { $('exs').textContent = ''; try { await cap.save(`DDL學習單_${D.words.join('_')}.html`, await build()); $('exs').textContent = '已產生檔案。'; } catch { $('exs').textContent = '這次沒有存檔，可以再按一次。'; } };
+$('exp').onclick = async () => { $('exs').textContent = ''; try { await cap.save(`DDL學習_${D.words.join('_')}.html`, await build()); $('exs').textContent = '已產生檔案。'; } catch { $('exs').textContent = '這次沒有存檔，可以再按一次。'; } };
 const chk = () => { const r = Obs.checkQuery($('cq').value); $('cqr').textContent = r.ok ? '可以使用。' : [...r.errors, ...r.load].join('；'); $('cqr').className = r.ok ? '' : 'wa'; }; $('cq').oninput = chk; chk();
 
 /* 啟動 */

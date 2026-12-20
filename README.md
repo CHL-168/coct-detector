@@ -3,7 +3,7 @@
 給華語教師與學習者的語料觀察工具，搭配 COCT（國教院華語文語料庫）使用。
 
 - **動口查 COCT**：用一句話描述想觀察的用法，系統依查詢公式（F1–F13，F9 未開放）組出查詢式，使用者自行到 COCT 查詢。
-- **DDL 學習單**：把查詢結果整理成學生可一步一步觀察、推論的互動學習單，教師核對後才給學生。
+- **DDL 學習**：把查詢結果整理成學生可一步一步觀察、推論的互動學習單，教師核對後才給學生。
 
 ## 使用方式
 
@@ -18,7 +18,7 @@
 - 前台只放 Supabase publishable key，不放 service_role key 或其他 API key。
 - 頁面是否需登入由 `<script src="auth.js" data-auth="optional|required">` 明確設定；資料真正的保護在資料庫 RLS 與後台函式的登入驗證。
 - supabase-js 固定版本放在 `vendor/`，不經外部 CDN。
-- 送給 AI 的資料：需求文字（parse-request）；DDL 學習單的候選例句（select-examples，本機先篩，最多 120 句，AI 只回傳句子編號，句子不改寫）；AI 歸納與設計提問的統計與例句片段（ai-sample）。整份下載檔不外送。
+- 送給 AI 的資料：需求文字（parse-request）；DDL 學習的候選例句（select-examples，本機先篩，最多 120 句，AI 只回傳句子編號，句子不改寫）；AI 歸納與設計提問的統計與例句片段（ai-sample）。整份下載檔不外送。
 
 ## 測試
 
