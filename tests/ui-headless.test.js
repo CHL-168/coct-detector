@@ -2,6 +2,7 @@
 const { spawn, execSync } = require('child_process');
 const http = require('http');
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const A = require('assert');
 
@@ -64,15 +65,29 @@ async function visit(dbgPort, width, height, url) {
   return { ...ev.result.value, consoles: page.consoles, failed: page.failed };
 }
 
+function freePort() {
+  return new Promise((resolve, reject) => {
+    const s = http.createServer();
+    s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close((e) => e ? reject(e) : resolve(p)); });
+    s.on('error', reject);
+  });
+}
+
 (async () => {
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const httpPort = server.address().port;
-  const dbg = 9333;
-  const proc = spawn(chrome, ['--headless=new', '--disable-gpu', '--no-sandbox', '--disable-dev-shm-usage', `--remote-debugging-port=${dbg}`, '--user-data-dir=/tmp/coct-chrome-ui', 'about:blank'], { stdio: 'ignore' });
+  const dbg = await freePort();
+  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'coct-chrome-ui-'));
+  let chromeErr = '';
+  const proc = spawn(chrome, ['--headless=new', '--disable-gpu', '--no-sandbox', '--disable-dev-shm-usage', '--remote-debugging-address=127.0.0.1', `--remote-debugging-port=${dbg}`, `--user-data-dir=${profile}`, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+  proc.stderr.on('data', (d) => { chromeErr += d.toString(); });
   try {
     let ready = false;
-    for (let i = 0; i < 40; i++) { try { await getJSON(`http://127.0.0.1:${dbg}/json/version`); ready = true; break; } catch { await new Promise((r) => setTimeout(r, 200)); } }
-    A(ready, 'Chrome remote debugging 未就緒');
+    for (let i = 0; i < 80; i++) {
+      if (proc.exitCode != null) break;
+      try { await getJSON(`http://127.0.0.1:${dbg}/json/version`); ready = true; break; } catch { await new Promise((r) => setTimeout(r, 250)); }
+    }
+    A(ready, 'Chrome remote debugging 未就緒' + (chromeErr ? '：' + chromeErr.slice(-400) : '') + (proc.exitCode != null ? `（結束碼 ${proc.exitCode}）` : ''));
     for (const [w, h, name] of [[1280, 800, 'desktop'], [390, 844, 'mobile']]) {
       const info = await visit(dbg, w, h, `http://127.0.0.1:${httpPort}/index.html`);
       A(!/login\.html/.test(info.href), name + ' 不應跳轉登入頁');
@@ -112,5 +127,6 @@ async function visit(dbgPort, width, height, url) {
   } finally {
     proc.kill('SIGKILL');
     server.close();
+    try { fs.rmSync(profile, { recursive: true, force: true }); } catch {}
   }
 })().catch((e) => { console.error(e); process.exit(1); });
