@@ -10,22 +10,38 @@ const cors = (origin: string | null) => ({
 const reply = (body: unknown, status: number, origin: string | null) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors(origin), 'Content-Type': 'application/json' } });
 
+// 用量上限：每個帳號每分鐘、每天的呼叫次數（資料表 ai_usage、函式 use_quota，受 RLS 保護）。查不到額度時一律拒絕
+async function quota(req: Request, fn: string, perMin: number, perDay: number): Promise<boolean | null> {
+  try {
+    const r = await fetch(`${Deno.env.get('SUPABASE_URL')}/rest/v1/rpc/use_quota`, {
+      method: 'POST',
+      headers: { apikey: req.headers.get('apikey') || Deno.env.get('SUPABASE_ANON_KEY') || '', Authorization: req.headers.get('Authorization') || '', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_fn: fn, p_per_min: perMin, p_per_day: perDay }),
+    });
+    if (!r.ok) return null;
+    return (await r.json()) === true;
+  } catch { return null; }
+}
+
 Deno.serve(async (req) => {
   const origin = req.headers.get('Origin');
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors(origin) });
   if (req.method !== 'POST') return reply({ error: '只接受 POST' }, 405, origin);
   const key = Deno.env.get('OPENAI_API_KEY');
   if (!key) return reply({ error: '尚未設定 OpenAI 金鑰' }, 503, origin);
+  const ok = await quota(req, 'ai-sample', 6, 60);
+  if (ok === null) return reply({ error: '暫時無法確認用量，請稍後再試' }, 503, origin);
+  if (!ok) return reply({ error: '使用次數已達上限（每分鐘 6 次、每天 60 次），請稍後再試' }, 429, origin);
   let prompt = '';
   try { prompt = String((await req.json()).prompt || ''); } catch { return reply({ error: '格式不對' }, 400, origin); }
-  if (!prompt.trim() || prompt.length > 60000) return reply({ error: '提示詞要在 1 到 60000 字之間' }, 400, origin);
+  if (!prompt.trim() || prompt.length > 20000) return reply({ error: '提示詞要在 1 到 20000 字之間' }, 400, origin);
   const r = await fetch('https://api.openai.com/v1/chat/completions', {
     method: 'POST',
     headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({
       model: Deno.env.get('OPENAI_MODEL') || 'gpt-4.1-mini',
       temperature: 0.3,
-      max_tokens: 6000,
+      max_tokens: 3000,
       messages: [
         { role: 'system', content: '你協助台灣的華語教師分析語料與設計教材。一律用繁體中文回答，並嚴格依照使用者指定的輸出格式。' },
         { role: 'user', content: prompt },
