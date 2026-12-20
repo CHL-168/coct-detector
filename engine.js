@@ -224,6 +224,39 @@
     const ql = (head.match(/查詢[^\n]*/) || [''])[0], qm = ql.match(/word\s*=\s*"([\u3400-\u9fff]+)"/) || ql.match(/[“"「]([\u3400-\u9fff]+)[”"」]/), q = qm, total = new Map(rows.slice(0, 400).map((r) => [r[0], r[2]]));
     return { hits: h ? n(h[1]) : null, rows, word: q ? q[1].trim() : null, total };
   }
+  /* 從下載檔判斷語料庫，使用者不必自己選：
+     例句檔看網址裡的語料庫代號；頻率分析檔看開頭的「搜尋範圍共 N 詞次」；
+     搭配詞檔用「全語料次數 × 傳回筆數 ÷ 期望次數」＝ 總詞數 ÷ 觀察範圍，觀察範圍應是 1 到 12 的整數。判斷不出就回傳 null */
+  function corpusOf(text) {
+    const s = String(text), head = s.slice(0, 6000), ids = Object.keys(CORPORA);
+    const u = head.match(/cqpweb\/([a-z0-9_]+)\//); if (u) { const id = ids.find((k) => CORPORA[k].slug === u[1]); if (id) return id; }
+    const r = head.match(/搜尋範圍共\s*([\d,]+)\s*詞次/) || head.match(/searched\s*([\d,]+)\s*words/i);
+    if (r) { const n = +r[1].replace(/,/g, ''); const id = ids.find((k) => CORPORA[k].size === n); if (id) return id; }
+    const h = head.match(/傳回\s*([\d,]+)\s*筆/) || head.match(/returned\s*([\d,]+)\s*matches/i); if (!h) return null;
+    const hits = +h[1].replace(/,/g, '');
+    for (const ln of s.split(/\r?\n/, 80)) {
+      const p = ln.split('\t'); if (p.length < 7 || !/^\d+$/.test(p[0].trim())) continue;
+      const tot = +String(p[2]).replace(/,/g, ''), ex = +String(p[3]).replace(/,/g, ''); if (!(tot > 0 && ex > 0)) continue;
+      const per = tot * hits / ex; let best = null, gap = 0.08;
+      for (const k of ids) { const w = CORPORA[k].size / per, d = Math.abs(w - Math.round(w)); if (w >= 0.9 && w <= 12.5 && d < gap) { best = k; gap = d; } }
+      return best;
+    }
+    return null;
+  }
+  /* 例句檔（concordance）可能有幾十萬句、幾百 MB。逐行讀，隨機（固定種子，可重現）保留最多 cap 句，維持原來順序；
+     total 是檔案裡的總句數。每詞最多 1000 句是本專案的規則 */
+  function concSampler(cap = 1000, seed = 20261220) {
+    let head = null, n = 0, s = seed >>> 0, slug = null; const keep = [];
+    const rnd = () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; };
+    return {
+      add(ln) {
+        if (!ln || !ln.trim()) return; if (head === null) { head = ln; return; }
+        n++; if (!slug) { const m = ln.match(/cqpweb\/([a-z0-9_]+)\//); if (m) slug = m[1]; }
+        if (keep.length < cap) keep.push([n, ln]); else { const j = Math.floor(rnd() * n); if (j < cap) keep[j] = [n, ln]; }
+      },
+      done() { keep.sort((a, b) => a[0] - b[0]); return { text: [head || '', ...keep.map((x) => x[1])].join('\n'), total: n, kept: keep.length, slug }; },
+    };
+  }
   /* COCT Frequency breakdown 下載檔：每列是一種「查詢詞＋名詞」組合與次數。欄位寫法依 CQPweb 常見格式，容許有無詞類標記、有無空格 */
   function parseBreakdown(text, target) {
     const s = String(text), head = s.slice(0, 4000), h = head.match(/傳回\s*([\d,]+)\s*筆/) || head.match(/returned\s*([\d,]+)\s*match/i);
@@ -684,6 +717,6 @@
     const c = d.corpus;
     return c ? `語料來源：國家教育研究院「臺灣華語文語料庫」，${c.name}（網址代號 ${c.slug}，總詞數 ${c.size.toLocaleString('en-US')}）${d.queried ? `，查詢日期 ${d.queried}` : ''}。` : '';
   }
-  const api = { FORMULA_OPEN, formulaQuery, tidySlots, reviseSpec, parseFormula, lineIssues, snippet, validateSpec, parseFrame, frameQuery, frameText, parseRequest, queries, slotQuery, checkQuery, parseColloc, parseBreakdown, parseConcordance, sentenceOf, exampleCandidates, fromBreakdown, fromPasted, fromPastedSingle, singleReport, corpusCredit, CORPORA, measure, analyse, worksheet, scaffold, sign, status, merged, adopted, record, aiPrompt, readAI, loadAdvice, quiz, feedback, sheetData, over, summary, evidence, outline, digestPrompt, readDigest, verify, fromAdvice, digestText, digestRecord, STEPS, credit, r1 };
+  const api = { FORMULA_OPEN, formulaQuery, tidySlots, reviseSpec, parseFormula, lineIssues, snippet, validateSpec, parseFrame, frameQuery, frameText, parseRequest, queries, slotQuery, checkQuery, parseColloc, parseBreakdown, parseConcordance, corpusOf, concSampler, sentenceOf, exampleCandidates, fromBreakdown, fromPasted, fromPastedSingle, singleReport, corpusCredit, CORPORA, measure, analyse, worksheet, scaffold, sign, status, merged, adopted, record, aiPrompt, readAI, loadAdvice, quiz, feedback, sheetData, over, summary, evidence, outline, digestPrompt, readDigest, verify, fromAdvice, digestText, digestRecord, STEPS, credit, r1 };
   g.Obs = api; if (typeof module !== 'undefined') module.exports = api;
 })(globalThis);

@@ -94,6 +94,7 @@ const ACTS = {
   colloc: { act: '搭配詞…', file: '搭配詞檔', what: '常一起出現的詞與搭配強度' },
   lines: { act: '下載…', file: '例句檔', what: '一句一句的例句' },
 };
+const FILE = { breakdown: 'query-freq-breakdown.txt', colloc: 'collocations.txt', lines: 'concordance.txt' };
 const OUT = { frequency_breakdown: 'breakdown', collocation: 'colloc', sentences: 'lines' };
 let NEED = null; /* 這次要下載的檔：breakdown／colloc／lines */
 const needFrom = (txt, out) => OUT[out] || (/例句|句子/.test(txt) ? 'lines' : /搭配/.test(txt) ? 'colloc' : null);
@@ -101,16 +102,14 @@ const coctGuide = (kind, back) => { const a = ACTS[kind];
   return `<section class="card coct-guide"><h3>到 COCT 查詢與下載</h3>
 <p class="need"><strong>這次要下載：${a.file}</strong>（${a.what}）。在 COCT 結果頁右上的「選擇動作…」選單選 <strong>${a.act.replace('…', '')}</strong>。${kind === 'breakdown' && back ? '不是「搭配詞」。' : ''}</p>
 <p class="mute">選單裡其他常用項目：頻率分析＝組合次數；搭配詞＝搭配強度；下載＝例句；分布＝在各類文本中的分布。</p>
-<p><a class="go" href="${COCT_URL}" target="_blank" rel="noopener">開啟 COCT（新分頁）</a></p>
+<p><a class="go" href="${COCT_URL}" target="_blank" rel="noopener">前往 COCT（新分頁開啟）</a></p>
 <ol class="steps">
 <li><b>登入，選 Standard query</b><div class="mock"><span class="tab on">Standard query</span><span class="tab">其他查詢</span></div><small>帳號密碼由您自己輸入，本頁不代為輸入。</small></li>
-<li><b>查詢模式改成 CQP syntax</b><div class="mock"><span class="opt off">Simple query</span><span class="opt on">CQP syntax ✓</span></div><small>預設常是 Simple query，一定要改。出現「Syntax error … your simple query」就是這一步沒改。</small></li>
-<li><b>選語料庫、每頁 1000 筆，貼上查詢式</b><div class="mock"><span class="opt on">書面語2026</span><span class="opt">口語2026</span><span class="box">[word="…"]</span><span class="btn">開始查詢</span></div><small>每按一次「開始查詢」算一次，每天最多 100 次。</small></li>
-<li><b>右上「選擇動作…」選 ${a.act.replace('…', '')}，按「執行！」</b><div class="mock menu">${['新查詢', '篩選…', '頻率分析', '分布', '搭配詞…', '下載…'].map((x) => `<span class="${x === a.act ? 'on' : ''}">${x}</span>`).join('')}<span class="btn">執行！</span></div><small>${kind === 'breakdown' ? '會列出「查詢詞＋後面的詞」各種組合的次數。' : kind === 'colloc' ? '設定框的觀察範圍先選 4，進到結果頁再改成左 3、右 3；兩個「至少」都設 5，統計方法維持預設。' : '會下載一句一句的例句。'}</small></li>
-<li><b>下載，存成文字檔</b><div class="mock"><span class="file">📄 ${a.file}.txt</span></div><small>${kind === 'lines' ? '依畫面選下載格式。' : `在${a.act.replace('…', '')}頁找下載功能（名稱以畫面為準）。`}保留檔案開頭的「傳回 N 筆」，不要刪改。</small></li>
-${kind === 'colloc' && back ? '<li><b>要做學習單：再存一份例句檔</b><div class="mock menu"><span>搭配詞…</span><span class="on">下載…</span><span class="btn">執行！</span></div><small>回到同一個查詢結果頁，選「下載…」存例句檔，放進下面的「做 DDL 學習單用的例句檔」。</small></li>' : ''}<li><b>${back ? '回到本頁，放入下載檔' : '在 COCT 頁面直接看結果'}</b><div class="mock"><span class="file">${back ? '⬇ 放回本頁' : '👀 看次數與句子'}</span></div><small>${back ? '每個詞的檔案放進對應的格子，網頁會自動檢查放對沒有。' : '這類查詢不必把檔案放回本頁；下載檔留作紀錄。'}</small></li>
-</ol>
-<p class="mute">按鈕位置或名稱若與上述不同，請回報，不要自行嘗試其他方法。遇到驗證碼、登入畫面或阻擋時，立即停止並回報，不要繞過。含語料的檔案不要放到公開處。</p></section>`; };
+<li><b>改成 CQP syntax，貼上查詢式，按「開始查詢」</b><div class="mock"><span class="opt off">Simple query</span><span class="opt on">CQP syntax ✓</span><span class="box">[word="…"]</span><span class="btn">開始查詢</span></div><small>預設常是 Simple query，一定要改。出現「Syntax error … your simple query」就是沒改。每按一次「開始查詢」算一次，每天最多 100 次。</small></li>
+<li><b>右上「選擇動作…」選 ${a.act.replace('…', '')}，按「執行！」</b><div class="mock menu">${['新查詢', '篩選…', '頻率分析', '分布', '搭配詞…', '下載…'].map((x) => `<span class="${x === a.act ? 'on' : ''}">${x}</span>`).join('')}<span class="btn">執行！</span></div><small>${kind === 'breakdown' ? '會列出「查詢詞＋後面的詞」各種組合的次數。' : kind === 'colloc' ? '設定框的觀察範圍先選 4，進到結果頁再改成左 3、右 3；兩個「至少」都設 5，統計方法維持預設。' : '常用詞的例句很多，檔案會很大。建議先選「篩選…」隨機留 1000 筆，再選「下載…」。'}</small></li>
+<li><b>下載，存成文字檔</b><div class="mock"><span class="file">📄 ${FILE[kind]}</span></div><small>${kind === 'lines' ? '依畫面選下載格式。' : `在${a.act.replace('…', '')}頁找下載功能（名稱以畫面為準）。`}保留檔案開頭的「傳回 N 筆」，不要刪改。</small></li>
+${kind !== 'lines' && back ? '<li><b>要做學習單：回查詢結果頁下載例句檔</b><div class="mock menu"><span>篩選…</span><span class="on">下載…</span><span class="btn">執行！</span></div><small>回到「開始查詢」後的查詢結果頁（不是' + a.act.replace('…', '') + '頁），「選擇動作…」選「下載…」，存成 <strong>concordance.txt</strong>，放進下面的「例句檔」格子。常用詞例句很多，可先選「篩選…」隨機留 1000 筆再下載；檔案再大，本頁也只隨機讀 1000 句。</small></li>' : ''}<li><b>${back ? '回到本頁，放入下載檔' : '在 COCT 頁面直接看結果'}</b><div class="mock"><span class="file">${back ? '⬇ 放回本頁' : '👀 看次數與句子'}</span></div><small>${back ? '每個詞的檔案放進對應的格子，網頁會自動檢查放對沒有，也會自動認出是書面語還是口語。' : '這類查詢不必把檔案放回本頁；下載檔留作紀錄。'}</small></li>
+</ol></section>`; };
 function confirm() {
   if (MODE === 'formula' && FORM) {
     WORDS = []; ready = false; $('s2').hidden = false; $('s3').hidden = true;
@@ -127,7 +126,7 @@ function confirm() {
     $('msg').textContent = FRAME ? '已產生查詢式，請複製到 COCT 查詢。' : `單一詞模式：查「${w[0]}」的搭配詞。`;
     const qq = FRAME ? [{ simple: Obs.frameQuery(FRAME) }] : Obs.queries(w), hd = FRAME ? `「${E(w[0])}」＋名詞` : `「${E(w[0])}」`;
     $('qs').innerHTML = qq.map((q) => `<div class="card wa"><h3>${hd}</h3><code>${E(q.cqp || q.simple)}</code><button data-q="${E(q.cqp || q.simple)}">複製查詢式</button></div>`).join('') + coctGuide(FRAME ? 'breakdown' : 'colloc', true);
-    $('hot').textContent = Obs.loadAdvice(w); $('hot').hidden = !$('hot').textContent; $('l1').textContent = `「${w[0]}」的下載檔`; $('el1').textContent = `「${w[0]}」的例句檔`; $('el2').textContent = `「${w[1] || ''}」的例句檔`; $('exd').hidden = w.length < 2; $('t1').value = ''; $('f1').value = ''; fileStatus(1);
+    $('hot').textContent = Obs.loadAdvice(w); $('hot').hidden = !$('hot').textContent; $('l1').textContent = `「${w[0]}」的下載檔`; $('el1').textContent = `「${w[0]}」的例句檔`; $('el2').textContent = `「${w[1] || ''}」的例句檔`; $('exd').hidden = w.length < 2; $('t1').value = ''; $('f1').value = ''; BIG[1] = BIG[2] = null; fileStatus(1);
     go('query'); return;
   }
   const d = FRAME ? null : SETS.find((x) => [...x.words].sort().join() === [...w].sort().join()); WORDS = w; ready = !!d; $('s2').hidden = $('s3').hidden = !!d;
@@ -196,10 +195,47 @@ async function askAI(txt) {
 }
 $('say').onsubmit = (e) => { e.preventDefault(); parse(); }; $('ok').onclick = confirm;
 $('redo').onclick = () => { $('req').value = ''; FRAME = null; MODE = null; FORM = null; setOk(false); $('plan').textContent = INTRO; $('msg').textContent = ''; $('req').focus(); };
-$('run').onclick = () => { try { const single = !$('w2').value.trim(); D = FRAME ? Obs.fromBreakdown(single ? [$('w1').value.trim()] : [$('w1').value.trim(), $('w2').value.trim()], $('cn').value, [$('t1').value, $('t2').value]) : single ? Obs.fromPastedSingle($('w1').value.trim(), $('cn').value, $('t1').value) : Obs.fromPasted([$('w1').value.trim(), $('w2').value.trim()], $('cn').value, $('t1').value, $('t2').value); ready = true; $('err').textContent = ''; $('msg').textContent = '已讀取結果。'; draw(); $('res').scrollIntoView(); } catch (e) { $('err').textContent = e.message; } };
+$('run').onclick = () => { if (!autoCorpus()) return; try { const single = !$('w2').value.trim(); D = FRAME ? Obs.fromBreakdown(single ? [$('w1').value.trim()] : [$('w1').value.trim(), $('w2').value.trim()], $('cn').value, [src(1), src(2)]) : single ? Obs.fromPastedSingle($('w1').value.trim(), $('cn').value, src(1)) : Obs.fromPasted([$('w1').value.trim(), $('w2').value.trim()], $('cn').value, src(1), src(2)); ready = true; $('err').textContent = ''; $('msg').textContent = '已讀取結果。'; draw(); $('res').scrollIntoView(); } catch (e) { $('err').textContent = e.message; } };
+/* 大檔處理：下載檔超過 20 萬字時不放進文字框（文字框放不下、會卡住），只存在記憶體裡。
+   例句檔（concordance）逐段讀、隨機留 1000 句，幾百 MB 也不會卡住；放錯到這一格時，自動改放到「例句檔」。 */
+const BIG = [null, null, null], src = (i) => (BIG[i] != null ? BIG[i] : $('t' + i).value);
+const isConc = (t) => /Context before|Query item|Tagged query item/.test(t);
+async function readConcFile(f, prog) {
+  const sm = Obs.concSampler(1000), rd = f.stream().getReader(), dec = new TextDecoder('utf-8');
+  let rest = '', got = 0, last = 0;
+  for (;;) {
+    const { value, done } = await rd.read(); if (done) break;
+    got += value.byteLength; const parts = (rest + dec.decode(value, { stream: true })).split(/\r?\n/); rest = parts.pop();
+    for (const l of parts) sm.add(l);
+    if (prog && f.size > 5e6 && Date.now() - last > 300) { last = Date.now(); prog(Math.min(99, Math.round((got / f.size) * 100))); }
+  }
+  rest += dec.decode(); if (rest) sm.add(rest);
+  return sm.done();
+}
+async function dropFile(i, f) {
+  const el = $('st' + i), head = await f.slice(0, 8192).text();
+  if (isConc(head)) {
+    BIG[i] = null; $('t' + i).value = ''; $('f' + i).value = '';
+    const need = FRAME ? '頻率分析檔（query-freq-breakdown.txt）' : '搭配詞檔（collocations.txt）';
+    if (WORDS.length === 2) { $('exd').hidden = false; $('exd').open = true; await loadConc(i, f, WORDS, $('es' + i)); }
+    el.textContent = `這是例句檔（concordance.txt）${WORDS.length === 2 ? '，已改放到下方「例句檔」' : ''}。這一格要放${need}。`; el.className = 'chk err'; return;
+  }
+  const t = await f.text();
+  if (t.length > 200000) { BIG[i] = t; $('t' + i).value = ''; $('t' + i).placeholder = `已讀入 ${f.name}（${(f.size / 1048576).toFixed(1)} MB），內容太長不顯示。`; }
+  else { BIG[i] = null; $('t' + i).value = t; }
+  fileStatus(i); autoCorpus();
+}
+/* 語料庫由檔案自動判斷（例句檔看網址、頻率分析檔看搜尋範圍、搭配詞檔看期望次數），使用者不必選 */
+function autoCorpus() {
+  const k = [1, 2].map((i) => { const t = src(i); return t && t.trim() ? Obs.corpusOf(t) : null; }).filter(Boolean);
+  if (k.length === 2 && k[0] !== k[1]) { $('err').textContent = '兩個檔案來自不同語料庫（一個書面語、一個口語）。請兩個詞都在同一個語料庫查。'; return false; }
+  if (k[0]) $('cn').value = k[0];
+  $('cnl').textContent = k[0] ? `語料庫：${Obs.CORPORA[k[0]].name}（由檔案自動判斷）` : '放入檔案後，網頁會自動認出是書面語還是口語。';
+  return true;
+}
 /* 每個下載檔放入後立即檢查：是不是 COCT 的檔案、是不是這個詞、同一個語料庫 */
 function fileStatus(i) {
-  const txt = $('t' + i).value.trim(), el = $('st' + i), w = WORDS[i - 1], other = WORDS[2 - i];
+  const txt = src(i).trim(), el = $('st' + i), w = WORDS[i - 1], other = WORDS[2 - i];
   const say = (m, ok) => { el.textContent = m; el.className = 'chk ' + (ok === undefined ? '' : ok ? 'ok' : 'err'); };
   if (!txt) return say(`還沒有放入「${w}」的檔案。`);
   try {
@@ -220,8 +256,8 @@ function fileStatus(i) {
   } catch (x) { say(x.message, false); }
 }
 [1, 2].forEach((i) => {
-  $('f' + i).onchange = async (e) => { const f = e.target.files[0]; if (f) { $('t' + i).value = await f.text(); fileStatus(i); } };
-  $('t' + i).oninput = () => fileStatus(i);
+  $('f' + i).onchange = async (e) => { const f = e.target.files[0]; if (f) await dropFile(i, f); };
+  $('t' + i).oninput = () => { BIG[i] = null; $('t' + i).placeholder = '或貼上下載檔全文'; fileStatus(i); autoCorpus(); };
 });
 
 /* 語音：平台內用 dictation，其他網站用瀏覽器語音辨識；都沒有就不顯示 */
@@ -325,10 +361,14 @@ let CONC = { k: '', c: [null, null], done: '' };
 const concs = (w) => { const k = w.join('/'); if (CONC.k !== k) CONC = { k, c: [null, null], done: '' }; return CONC.c; };
 async function loadConc(i, f, w, el) {
   const say = (m, ok) => { el.textContent = m; el.className = 'chk ' + (ok ? 'ok' : 'err'); };
-  const c = Obs.parseConcordance(await f.text()), cs = concs(w), me = w[i - 1], other = w[2 - i];
-  if (!c.rows.length) { cs[i - 1] = null; return say(Obs.parseColloc(await f.text()).rows.length ? '這是搭配詞檔。例句檔要在 COCT「選擇動作…」選「下載…」存。' : '讀不到例句。請放 COCT「下載…」存的例句檔。', false); }
+  const cs = concs(w), me = w[i - 1], other = w[2 - i], head = await f.slice(0, 8192).text();
+  if (!isConc(head)) { cs[i - 1] = null; return say(Obs.parseColloc(head).rows.length ? '這是搭配詞檔。例句檔要回到查詢結果頁，在「選擇動作…」選「下載…」存 concordance.txt。' : Obs.parseBreakdown(head).rows.length ? '這是頻率分析檔。例句檔要回到查詢結果頁，在「選擇動作…」選「下載…」存 concordance.txt。' : '讀不到例句。請放 COCT「下載…」存的 concordance.txt。', false); }
+  say('讀取中…', true);
+  const r = await readConcFile(f, (p) => say(`讀取中… ${p}%（檔案 ${(f.size / 1048576).toFixed(0)} MB）`, true)), c = Obs.parseConcordance(r.text), corp = Obs.corpusOf(r.text);
+  if (!c.rows.length) { cs[i - 1] = null; return say('讀不到例句。請放 COCT「下載…」存的 concordance.txt。', false); }
   if (c.word && c.word !== me) { cs[i - 1] = null; return say(c.word === other ? `這是「${c.word}」的例句檔，請放到另一格。` : `這個檔案查的是「${c.word}」，不是「${me}」。`, false); }
-  cs[i - 1] = c; CONC.done = ''; say(`已讀入「${me}」的例句 ${c.rows.length.toLocaleString()} 句。`, true);
+  cs[i - 1] = c; CONC.done = '';
+  say(`已讀入「${me}」的例句${corp ? `（${corp.replace('2026', '')}）` : ''}：${r.total > r.kept ? `檔案共 ${r.total.toLocaleString()} 句，隨機取 ${r.kept.toLocaleString()} 句，` : ''}可用 ${c.rows.length.toLocaleString()} 句。`, true);
 }
 [1, 2].forEach((i) => {
   $('xf' + i).onchange = (e) => { const f = e.target.files[0]; if (f) loadConc(i, f, D.words, $('xs' + i)); };

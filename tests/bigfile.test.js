@@ -1,0 +1,20 @@
+/* 大例句檔抽樣與語料庫自動判斷：用自編資料測試（不含 COCT 語料） */
+const path = require('path'), dir = path.resolve(process.argv[2] || '.');
+const O = require(path.join(dir, 'engine.js')); let bad = 0;
+const ok = (c, m) => { if (!c) { bad++; console.log('失敗：' + m); } else console.log('通過：' + m); };
+const H = 'Number of hit\tText ID\tContext before\tQuery item\tContext after\tTagged context before\tTagged query item\tTagged context after\tURL\tMatch-begin corpus position\tMatch-end corpus position';
+const row = (n, slug) => `${n}\tT${n}\t我 第 ${n} 次 很\t高興\t。\tx\tx\tx\thttps://bcoct.naer.edu.tw/cqpweb/${slug}/context.php?qid=a&batch=${n}\t1\t2`;
+const run = (n, slug) => { const s = O.concSampler(1000); s.add(H); for (let i = 1; i <= n; i++) s.add(row(i, slug)); return s.done(); };
+const a = run(50000, 'da_spoken'), b = run(50000, 'da_spoken');
+ok(a.total === 50000 && a.kept === 1000, '五萬句只留 1000 句，記下總句數');
+ok(a.text === b.text, '同一個檔案每次抽到同樣的句子（可重現）');
+const ns = a.text.split('\n').slice(1).map((l) => +l.split('\t')[0]);
+ok(ns.every((x, i) => !i || x > ns[i - 1]) && ns[ns.length - 1] > 40000, '抽樣保留原順序，且抽到檔案後段');
+ok(O.parseConcordance(a.text).rows.length === 1000, '抽樣後的文字仍可解析');
+ok(run(30, 'yl_2014_2024').kept === 30, '少於 1000 句時全部保留');
+ok(O.corpusOf(a.text) === '口語2026', '例句檔由網址判斷語料庫');
+ok(O.corpusOf('查詢“[word="甲"]"傳回 9 筆結果，分布於 9 篇文本（搜尋範圍共 365,888,129 詞次［4,939 篇文本］）\n') === '書面語2026', '頻率分析檔由搜尋範圍判斷語料庫');
+const col = (N, W) => { const hits = 2000, tot = 1000000, ex = tot * hits * W / N; return `There are 9 different word types (查詢“[word="甲"]"傳回 ${hits.toLocaleString('en-US')} 筆結果)\n__\n\nNo.\tWord\tTotal\tExpected\tObserved\tTexts\tLL\n\n1\t的\t${tot}\t${ex.toFixed(3)}\t50\t40\t9.1\n`; };
+ok(O.corpusOf(col(365888129, 6)) === '書面語2026' && O.corpusOf(col(44125306, 6)) === '口語2026' && O.corpusOf(col(44125306, 2)) === '口語2026', '搭配詞檔由期望次數推算語料庫');
+ok(O.corpusOf('隨便的文字') === null, '判斷不出就不猜');
+if (bad) { console.log(bad + ' 項失敗'); process.exit(1); } console.log('全部通過');
