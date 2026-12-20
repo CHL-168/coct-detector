@@ -1,5 +1,5 @@
 # Supabase 免費方案連續 7 天沒有活動會暫停專案。每 3 天讀一次資料庫保持活動。
-# 只用前台公開的 publishable key；未登入讀不到任何資料（RLS），只回傳空陣列。
+# 只用前台公開的 publishable key，呼叫不讀資料的 keepalive()（見 supabase/migrations）。
 name: keepalive
 on:
   schedule:
@@ -12,5 +12,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          curl -fsS "https://fdlmkflolqfijbarxrgt.supabase.co/rest/v1/analyses?select=key&limit=1" \
+          curl -fsS -X POST "https://fdlmkflolqfijbarxrgt.supabase.co/rest/v1/rpc/keepalive" \
+            -H "Content-Type: application/json" -d "{}" \
             -H "apikey: sb_publishable_vPf4iklK1pg97HEizKo4QA_FlJHGhLP"
