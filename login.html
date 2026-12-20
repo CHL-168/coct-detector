@@ -5,22 +5,28 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>登入 · 華語 COCT 偵探社</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon.ico" sizes="any">
 <link rel="stylesheet" href="style.css">
-<style>.logo{width:64px;height:64px;border-radius:12px;object-fit:cover}.why{max-width:720px;margin:20px auto 0;padding:0 20px}.why ul{padding-left:1.3em}.why li{margin:6px 0}</style>
+<style>.logo{width:64px;height:64px;border-radius:12px;object-fit:cover}.why{max-width:720px;margin:20px auto 0;padding:0 20px}.why ul{padding-left:1.3em}.why li{margin:6px 0}.login-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}</style>
 <script src="vendor/supabase-js-2.120.1.js"></script>
 </head>
 <body>
 <header id="top" class="band">
-  <div class="brand"><img src="logo.jpg" alt="華語 COCT 偵探社標誌" class="brand-logo"><h1>華語 COCT 偵探社</h1></div>
+  <div class="brand"><img src="logo.jpg" alt="華語 COCT 偵探社標誌" class="brand-logo"><div><h1>華語 COCT 偵探社</h1><p>先做語料統計與 AI 分析，再依結果設計 DDL 學習。</p></div></div>
 </header>
 <section class="why">
-  <p><strong>給華語教師的語料觀察工具。</strong>用一句話說出想觀察的用法，偵探社幫您組出 COCT（臺灣華語文語料庫）的查詢式；把下載檔放回來，就能看到兩個近義詞的差異，並做成學生一步一步觀察、推論的 DDL 學習。</p>
-  <ul><li>對應 TBCL 詞表與語法點分級，學習單用詞不超過學生級別。</li><li>語料檔只在您的瀏覽器裡讀取，網站不保存語料原文。</li><li>每一組提問都要教師按「採用」，才會出現在學生學習單。</li></ul>
-  <p><a class="go" href="index.html">先試用示範（不用登入）</a></p>
+  <p><strong>給華語教師的語料觀察工具。</strong>用一句話說出想觀察的用法，偵探社幫您組出 COCT（臺灣華語文語料庫）的查詢式；把下載檔放回來，就能看到兩個近義詞的差異，完成分析後，再做成學生一步一步觀察、推論的 DDL 學習。</p>
+  <ul>
+    <li>流程是：語料統計 → AI 分析 → 依結果設計 DDL 學習 → 教師核對後匯出學習單。</li>
+    <li>對應 TBCL 詞表與語法點分級，學習單用詞不超過學生級別。</li>
+    <li>語料檔只在您的瀏覽器裡讀取，網站不保存語料原文。</li>
+    <li>每一組提問都要教師按「採用」，才會出現在學生學習單。</li>
+  </ul>
+  <p class="login-actions"><a class="go" href="index.html">先免登入體驗 Demo</a></p>
 </section>
 <main class="card" style="max-width:420px;margin:24px auto;padding:20px">
   <h2>登入</h2>
-  <p class="mute">登入後可使用 AI 判斷需求、AI 歸納與 AI 挑例句，核對紀錄也會存到雲端。目前只開放管理者邀請的帳號，沒有帳號請向管理者索取。</p>
+  <p class="mute">登入後可使用 AI 判斷需求、AI 分析與 AI 挑例句，核對紀錄也會存到雲端。目前只開放管理者邀請的帳號，沒有帳號請向管理者索取。還沒登入也可以先回首頁體驗示範。</p>
 
   <form id="loginForm" novalidate>
     <p><label for="email">電子郵件</label><br>
@@ -36,6 +42,7 @@
     <p>已登入：<strong id="who"></strong></p>
     <p class="pair"><a href="index.html">回到首頁</a> <button id="signout" type="button">登出</button></p>
   </section>
+  <p class="mute" style="margin-top:16px"><a href="index.html">先免登入體驗 Demo</a></p>
 </main>
 <script src="login.js"></script>
 </body>
