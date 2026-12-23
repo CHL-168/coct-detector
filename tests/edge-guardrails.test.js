@@ -16,21 +16,23 @@ t('三支 Edge Function 都做每人次數上限', () => {
 t('ai-sample 收緊提示詞長度與輸出 tokens', () => {
   const src = read('supabase/functions/ai-sample/index.ts');
   A(src.includes('PROMPT_MAX = 12000'));
-  A(src.includes('TOKEN_MAX = 2000'));
+  A(src.includes('TOKEN_MAX = 3000'));
   A(src.includes('max_tokens: TOKEN_MAX'));
   A(!src.includes('max_tokens: 6000'));
   A(!src.includes('prompt.length > 60000'));
   A(!src.includes('prompt.length > 20000'));
 });
 
-t('usage_limits 遷移可重複執行，且撤銷 anon 權限', () => {
+t('usage_limits 遷移可重複執行，撤銷 anon 權限，使用者不能自己改計數', () => {
   const sql = read('supabase/migrations/20261220_usage_limits.sql');
   A(sql.includes('create table if not exists public.usage_limits'));
   A(sql.includes('create or replace function public.check_usage_limit'));
   A(sql.includes('enable row level security'));
   A(/revoke all on table public\.usage_limits from public, anon/.test(sql));
   A(/revoke all on function public\.check_usage_limit/.test(sql));
-  A(sql.includes('security invoker'));
+  A(sql.includes('security definer'));
+  A(/revoke all on table public\.usage_limits from public, anon, authenticated/.test(sql));
+  A(!/grant[^;]*(insert|update)[^;]*usage_limits/i.test(sql), '使用者不能自己改計數');
   A(sql.includes('for update'));
 });
 

@@ -66,7 +66,7 @@ function reportNow() { return Obs.analysisReport(D, opt(), digest()); }
 function analysisHTML() {
   const r = reportNow(), demo = guestDemo();
   const pos = r.collocations.pos.length ? `<table class="sg"><thead><tr><th>詞在句子裡的用法</th><th class="wa">${E(D.words[0])}</th><th class="wb">${E(D.words[1])}</th></tr></thead><tbody>${r.collocations.pos.map((x) => `<tr><td>${E(x.name)}<br><small>${E(x.plain)}</small></td><td>${x.pct[0]}%</td><td>${x.pct[1]}%</td></tr>`).join('')}</tbody></table>` : '<p class="mute">這組資料沒有詞類統計。</p>';
-  return `<section id="airep" aria-label="AI 語料分析結果"><h3>AI 語料分析結果</h3>
+  return `<section id="airep" aria-label="AI 語料分析結果"><h3>${r.source === 'statistics' ? '語料分析結果<small class="mute">（系統依統計整理，尚未使用 AI）</small>' : demo ? '語料分析結果<small class="mute">（示範：預先寫好的分析）</small>' : 'AI 語料分析結果'}</h3>
   <p class="mute">${demo ? '示範模式顯示的是依「高興／快樂」統計預先寫好的分析，不是即時呼叫 AI。' : `${E(r.source)}。`} ${E(r.note)} 登入後可請 AI 依這次統計重新分析。</p>
   <div class="rep">
     <article><h4>核心語義／語用差異</h4><p>${E(r.core.semantic)}</p><p>${E(r.core.pragmatic)}</p></article>

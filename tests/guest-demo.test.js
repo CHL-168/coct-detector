@@ -11,7 +11,8 @@ t('首頁不強制登入，並提供示範說明與登入入口', () => {
   A(html.includes('login.html?next=index.html'));
   A(html.includes('1. 語料統計') && html.includes('2. AI 分析') && html.includes('3. 依結果設計 DDL 學習') && html.includes('4. 核對與匯出學習單'));
   A(!/location\.replace\(['"]login/.test(html));
-  A(!html.includes('claude:search'));
+  A(html.includes('name="claude:search"'), 'claude.ai 版需要這個說明，GitHub Pages 不受影響');
+  A(/不必登入[^<]*瀏覽器/.test(html), '訪客說明要講清楚：上傳自己的檔不必登入');
 });
 
 t('登入頁提供先免登入體驗 Demo', () => {

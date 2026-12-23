@@ -33,7 +33,7 @@ async function quota(req: Request, fn: string, perMin: number, perDay: number): 
 }
 const envInt = (name: string, fallback: number) => { const n = Number(Deno.env.get(name)); return Number.isInteger(n) && n > 0 ? n : fallback; };
 const PROMPT_MAX = 12000;
-const TOKEN_MAX = 2000;
+const TOKEN_MAX = 3000; /* 歸納要回語義、語用、DDL 四階段等多個欄位，2000 會截斷 JSON */
 
 Deno.serve(async (req) => {
   const origin = req.headers.get('Origin');

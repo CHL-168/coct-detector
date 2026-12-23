@@ -1,5 +1,5 @@
 -- 每位使用者的 AI 用量上限（冪等，可重複執行）。
--- 本檔只放在 repo，不會自動套用到線上專案。套用前請由管理者在目標專案執行。
+-- 已於 2026-12-23 套用到線上專案；之後若要改，修改本檔並重新套用（可重複執行）。
 -- 與既有 ai_usage / use_quota 並存：新函式 check_usage_limit 以 usage_limits 做原子扣額。
 
 create table if not exists public.usage_limits (
@@ -13,34 +13,29 @@ create table if not exists public.usage_limits (
   primary key (owner, fn)
 );
 
-comment on table public.usage_limits is '每位登入使用者、每個後台函式的每分鐘與每日呼叫次數。只限本人讀寫。';
+comment on table public.usage_limits is '每位登入使用者、每個後台函式的每分鐘與每日呼叫次數。本人只能讀，計數只由 check_usage_limit 改動。';
 
 create index if not exists usage_limits_owner_fn on public.usage_limits (owner, fn);
 
 alter table public.usage_limits enable row level security;
 
-revoke all on table public.usage_limits from public, anon;
-grant select, insert, update on table public.usage_limits to authenticated;
+-- 使用者只能讀自己的計數，不能新增或修改（否則可以自己把次數歸零，繞過上限）。
+-- 計數只由下面的 check_usage_limit 改動；它以 security definer 執行，且只動 auth.uid() 本人那一列。
+revoke all on table public.usage_limits from public, anon, authenticated;
+grant select on table public.usage_limits to authenticated;
 
 drop policy if exists "本人可讀用量上限" on public.usage_limits;
 create policy "本人可讀用量上限" on public.usage_limits
   for select to authenticated using (owner = (select auth.uid()));
 
 drop policy if exists "本人可新增用量上限" on public.usage_limits;
-create policy "本人可新增用量上限" on public.usage_limits
-  for insert to authenticated with check (owner = (select auth.uid()));
-
 drop policy if exists "本人可更新用量上限" on public.usage_limits;
-create policy "本人可更新用量上限" on public.usage_limits
-  for update to authenticated
-  using (owner = (select auth.uid()))
-  with check (owner = (select auth.uid()));
 
 -- 原子檢查並扣一次額度；超過上限回傳 false。未登入一律 false。
 create or replace function public.check_usage_limit(p_fn text, p_per_min integer, p_per_day integer)
 returns boolean
 language plpgsql
-security invoker
+security definer
 set search_path = ''
 as $$
 declare
