@@ -92,9 +92,10 @@ function result() {
   EV = Obs.evidence(D, opt()); const o = Obs.outline(D, opt()), sm = Obs.summary(D), col = (i) => `<div class="ol w${'ab'[i]}"><h4>${E(D.words[i])}</h4><dl>${o.side[i].map((x) => `<dt>${x.t}</dt><dd>${x.ws.map(E).join('、')}</dd>`).join('') || '<dd>沒有明顯較突出的詞</dd>'}</dl></div>`;
   $('res').innerHTML = `<h3>查詢結果</h3>${sm.map((c) => `<p class="hit"><b>${E(c.name)}</b>${[0, 1].map((i) => `<span class="w${'ab'[i]}">${E(D.words[i])} <span class="n">${n0(c.hits[i])}</span> 次${c.pm ? ` <small>每 100 萬詞 ${c.pm[i].toFixed(1)} 次</small>` : ''}</span>`).join('')}</p>${((v) => { const m = Math.max(...v) || 1; return `<div class="hb" aria-hidden="true">${[0, 1].map((i) => `<div class="br ${'ab'[i]}"><i style="width:${Math.max(1, 100 * v[i] / m)}%"></i><span></span></div>`).join('')}</div>`; })(c.pm || c.hits)}`).join('')}
   <div class="two" style="margin-top:22px">${col(0)}${col(1)}</div>${o.both.length ? `<p><span class="mute">兩個詞都常見：</span>${o.both.map(E).join('、')}</p>` : ''}<p class="mute">系統依統計整理，是相對常見的程度，不表示另一個詞不能這樣用。</p>
+  ${ctxBox(D.words.map((w, i) => ({ word: w, rows: CONC.k === D.words.join('/') && CONC.c[i] ? CONC.c[i].rows : null, ws: [...new Set([...o.side[i].flatMap((x) => x.ws), ...o.both])].slice(0, 12) })))}
   ${FD ? `<details class="how" style="margin-top:18px"><summary>後面緊接的詞（頻率分析檔）</summary>${frameHTML(FD, '詞')}</details>` : ''}
   ${analysisHTML()}${digestHTML()}${ddlPlanHTML()}<p class="pair" style="margin-top:16px"><button id="mk" class="go" style="font-size:19px;padding:10px 24px">依分析結果設計 DDL 學習</button><button id="mkprev" type="button">預覽學生學習單</button></p>
-  <details style="margin-top:18px"><summary>看附近最常見的詞和次數</summary><p class="mute">左右 3 詞內的共同出現次數，已略去「我、這、了」等功能詞。</p>${sm.map((c) => `<div class="sum"><h4>${E(c.name)}</h4><div class="two" style="margin:0">${[0, 1].map((i) => `<div><b class="w${'ab'[i]}">${E(D.words[i])}</b><p style="font-size:16px">${c.top[i].map(([w, k]) => `${E(w)} <small>${n0(k)}</small>`).join('　')}</p></div>`).join('')}</div></div>`).join('')}</details>`;
+  <details style="margin-top:18px"><summary>看附近最常見的詞和次數</summary><p class="mute">左右 3 詞內的共同出現次數，已略去「我、這、了」等功能詞。</p>${sm.map((c) => `<div class="sum"><h4>${E(c.name)}</h4><div class="two" style="margin:0">${[0, 1].map((i) => `<div><b class="w${'ab'[i]}">${E(D.words[i])}</b><p style="font-size:16px">${c.top[i].map(([w, k]) => `${E(w)} <small>${n0(k)}</small>`).join('　')}</p></div>`).join('')}</div></div>`).join('')}</details>`; segAll();
 }
 /* 重新歸納時，保留教師已採用的點 */
 const putDigest = (t, by) => { const n = Obs.readDigest(t, D, EV), o = digest(), k = o ? o.points.filter((x) => x.st === 'ok') : []; keep({ core: o && o.ced ? o.core : n.core, ced: !!(o && o.ced), points: [...k, ...n.points], limits: n.limits, src: stamp(), by }); result(); $('dgs').textContent = `已歸納 ${n.points.length} 點${k.length ? `，並保留您採用的 ${k.length} 點` : ''}。請逐點核對。`; };
@@ -307,7 +308,7 @@ function runBulk() {
     if (!ok.length) throw new Error(`還缺${need === 'breakdown' ? '頻率分析' : '搭配詞'}檔，請看檢查表。`);
     const T = (k, c) => WORDS.map((w) => getF(k, w, c).text); FD = null; FX = null;
     if (FRAME) { D = Obs.fromBreakdown(WORDS, ok[0], T('breakdown', ok[0])); FX = WORDS.map((w) => BULK.filter((e) => !e.err && e.kind === 'lines' && e.word === w).flatMap((e) => e.conc.rows)); }
-    else if (WORDS.length === 1) D = Obs.fromPastedSingle(WORDS[0], ok[0], T('colloc', ok[0])[0]);
+    else if (WORDS.length === 1) { D = Obs.fromPastedSingle(WORDS[0], ok[0], T('colloc', ok[0])[0]); const ls = BULK.filter((e) => !e.err && e.kind === 'lines' && e.word === WORDS[0]); concs(WORDS)[0] = ls.length ? { word: WORDS[0], rows: ls.flatMap((e) => e.conc.rows) } : null; }
     else {
       D = Obs.fromCollocSets(WORDS, ok.map((c) => ({ code: c, a: T('colloc', c)[0], b: T('colloc', c)[1] })));
       if (WORDS.every((w) => getF('breakdown', w, ok[0]))) { try { FD = Obs.fromBreakdown(WORDS, ok[0], T('breakdown', ok[0])); } catch { FD = null; } }
@@ -398,19 +399,93 @@ function singleHTML(rep) {
   const rows = rep.rows.map((x) => `<tr><td>${E(x.w)}</td><td>${n0(x.freq)}</td><td>${x.per1000.toFixed(1)}</td></tr>`).join('');
   return `<h3>搭配詞統計：「${E(rep.word)}」</h3><p class="hit"><b>${E(rep.corpus)}</b><span class="wa">${E(rep.word)} <span class="n">${n0(rep.hits)}</span> 次 <small>每 100 萬詞 ${rep.perMillion.toFixed(1)} 次</small></span></p>
   ${rep.rows.length ? `<table class="sg"><thead><tr><th>搭配詞</th><th>共現次數</th><th>每千次</th></tr></thead><tbody>${rows}</tbody></table>` : '<p class="mute">沒有達到顯著門檻的搭配詞。</p>'}
+  ${rep.rows.length ? ctxBox([{ word: rep.word, rows: CONC.k === rep.word && CONC.c[0] ? CONC.c[0].rows : null, ws: rep.rows.slice(0, 12).map((x) => x.w) }]) : ''}
   <p class="mute">${E(rep.note)}</p><p class="mute">${E(rep.credit)}</p>`;
 }
 function drawSingle() {
   if (face === 'ddl') face = 'query';
   FACES.forEach((f) => { $(f).hidden = f !== face; $('f-' + f).setAttribute('aria-pressed', f === face); });
-  $('res').innerHTML = ready && D.result ? singleHTML(Obs.singleReport(D)) : '';
+  $('res').innerHTML = ready && D.result ? singleHTML(Obs.singleReport(D)) : ''; segAll();
   $('cr').textContent = D.result ? Obs.corpusCredit(D) : ''; $('cr').parentNode.hidden = !D.result;
 }
+/* 搭配詞的上下文：每個搭配詞列出例句檔中同時有目標詞與搭配詞的原句（不改字） */
+const GLOSS_TIP = '滑鼠停在詞上（手機點一下）可看拼音、TBCL 級別與英文簡譯。';
+const ctxLine = (t, a, b) => `<span class="ctx" data-k="${E(a)}|${E(b || '')}">${E(t).split(E(a)).map((p) => (b ? p.split(E(b)).join(`<span class="kc">${E(b)}</span>`) : p)).join(`<span class="kt">${E(a)}</span>`)}</span>`;
+function ctxBox(list) {
+  const col = (x, i) => { const it = Obs.collocContext(x.word, x.rows, x.ws);
+    return `<div class="w${'ab'[i]}"><h4>「${E(x.word)}」</h4>${it.length ? `<dl class="ctxl">${it.map((c) => `<dt>${E(c.w)} <small>例句檔中 ${n0(c.n)} 句</small></dt>${c.lines.map((l) => `<dd>${ctxLine(l, x.word, c.w)}</dd>`).join('')}`).join('')}</dl>`
+      : x.rows ? '<p class="mute">例句檔裡沒有找到這些搭配詞的句子。例句檔只隨機取 1,000 句，次數少的搭配詞可能剛好沒抽到。</p>'
+      : `<p class="mute">把「${E(x.word)}」的例句檔（concordance.txt）一起放進上面的大格子，這裡就會列出每個搭配詞的原句。</p>`}</div>`; };
+  return `<details class="how ctxbox" open style="margin-top:18px"><summary>搭配詞的上下文（COCT 原句）</summary><p class="mute">每個搭配詞列出最多 2 句同時有目標詞與搭配詞的原句，<span class="kt">目標詞</span>與<span class="kc">搭配詞</span>標色。${GLOSS_TIP}</p><div class="${list.length > 1 ? 'two' : ''}" style="margin:0">${list.map(col).join('')}</div><p class="mute">英文簡譯取自 CC-CEDICT（CC BY-SA 4.0），是詞的常見意思，不一定是這一句的意思。</p></details>`;
+}
+/* 英文簡譯：詞典第一次用到才載入（約 2 MB）；句子用詞典最長比對切詞，目標詞與搭配詞固定成一個詞 */
+const GL = { st: 0, cb: [] };
+function loadDict(cb) {
+  if (globalThis.CEDICT) return cb(); GL.cb.push(cb); if (GL.st) return; GL.st = 1;
+  const s = document.createElement('script'); s.src = 'vendor/cedict.js';
+  s.onload = () => GL.cb.splice(0).forEach((f) => f());
+  s.onerror = () => { GL.st = 0; GL.cb = []; s.remove(); popMsg('英文簡譯載入失敗，請稍後再試。'); };
+  document.head.appendChild(s);
+}
+const HAN = /^[\u3400-\u9fff\uf900-\ufaff]+$/;
+const isWord = (w) => !!((globalThis.CEDICT && w in globalThis.CEDICT) || (globalThis.TBCL && globalThis.TBCL.has(w)));
+function segment(t, keep) {
+  const out = []; let i = 0;
+  while (i < t.length) {
+    if (t.startsWith('〔…〕', i)) { out.push(['〔…〕', 0]); i += 3; continue; }
+    let k = keep.find((w) => t.startsWith(w, i));
+    if (!k) for (let n = 4; n >= 2; n--) { const w = t.slice(i, i + n); if (w.length === n && HAN.test(w) && isWord(w)) { k = w; break; } }
+    if (!k) k = t[i];
+    out.push([k, HAN.test(k) ? 1 : 0]); i += k.length;
+  }
+  return out;
+}
+function segLine(el) {
+  const [a, b] = el.dataset.k.split('|'), keep = [a, b].filter(Boolean).sort((x, y) => y.length - x.length);
+  el.innerHTML = segment(el.textContent, keep).map(([w, g]) => (g ? `<span class="tk${w === a ? ' kt' : w === b ? ' kc' : ''}" data-g="${E(w)}">${E(w)}</span>` : E(w))).join('');
+  el.dataset.seg = '1';
+}
+const segAll = () => { if (globalThis.CEDICT) document.querySelectorAll('.ctx:not([data-seg])').forEach(segLine); };
+const POP = document.createElement('div'); POP.id = 'gpop'; POP.setAttribute('role', 'tooltip'); POP.hidden = true; document.body.appendChild(POP);
+let pinned = null;
+function glossOf(w) {
+  const c = globalThis.CEDICT && globalThis.CEDICT[w], [py, en] = c ? c.split('\t') : ['', ''];
+  const T = globalThis.TBCL, tp = T && T.pinyin && T.pinyin.get(w), lv = T && T.get(w);
+  return { py: tp ? tp.split(/\s*\(變\)/)[0].trim() : py, en, lv };
+}
+function popAt(el, html) {
+  POP.innerHTML = html; POP.hidden = false;
+  const r = el.getBoundingClientRect(), w = Math.min(320, innerWidth - 16);
+  POP.style.maxWidth = w + 'px';
+  POP.style.left = Math.max(8, Math.min(scrollX + r.left, scrollX + innerWidth - POP.offsetWidth - 8)) + 'px';
+  POP.style.top = (scrollY + r.bottom + 6) + 'px';
+}
+function popWord(el) {
+  const w = el.dataset.g, g = glossOf(w);
+  popAt(el, `<b lang="zh-Hant">${E(w)}</b>${g.py ? ` <span class="py">${E(g.py)}</span>` : ''} <small>${g.lv ? `TBCL 第 ${g.lv} 級` : 'TBCL 詞表未收'}</small><span class="en" lang="en">${g.en ? E(g.en) : '詞典沒有收錄這個詞；可能要和前後的字合起來看。'}</span>`);
+}
+let lastEl = null; const popMsg = (m) => { if (lastEl) popAt(lastEl, `<span class="en">${E(m)}</span>`); };
+const hidePop = () => { POP.hidden = true; pinned = null; };
+document.addEventListener('mouseover', (e) => {
+  const tk = e.target.closest && e.target.closest('.tk');
+  if (tk) { if (!pinned) popWord(tk); return; }
+  const c = e.target.closest && e.target.closest('.ctx:not([data-seg])');
+  if (c) { lastEl = c; if (!globalThis.CEDICT) popAt(c, '<span class="en">正在載入英文簡譯……</span>'); loadDict(() => { segAll(); if (!pinned) POP.hidden = true; }); }
+});
+document.addEventListener('mouseout', (e) => { if (!pinned && e.target.closest && e.target.closest('.tk, .ctx')) POP.hidden = true; });
+document.addEventListener('click', (e) => {
+  const tk = e.target.closest && e.target.closest('.tk');
+  if (tk) { if (pinned === tk) return hidePop(); pinned = tk; popWord(tk); return; }
+  const c = e.target.closest && e.target.closest('.ctx:not([data-seg])');
+  if (c) { lastEl = c; popAt(c, '<span class="en">正在載入英文簡譯……</span>'); loadDict(() => { segAll(); popAt(c, '<span class="en">已載入。請點句子裡的詞。</span>'); pinned = c; }); return; }
+  if (!e.target.closest || !e.target.closest('#gpop')) hidePop();
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hidePop(); });
 /* 「某詞＋名詞」結果：每個詞列出後面接的名詞與次數；兩個詞時另列共同與各自獨有的名詞 */
 function frameHTML(d, lab = '名詞') {
   const tb = (l) => `<table class="sg"><thead><tr><th>後面的${lab}</th><th>次數</th><th>占比</th></tr></thead><tbody>${l.rows.slice(0, 50).map((x) => `<tr><td>${E(x.w)}</td><td>${n0(x.freq)}</td><td>${x.pct.toFixed(1)}%</td></tr>`).join('')}</tbody></table>${l.rows.length > 50 ? `<p class="mute">只列前 50 種，共 ${l.rows.length} 種。</p>` : ''}`;
   const ex = (l, i) => { const rs = d === D && FX && FX[i]; if (!rs || !rs.length) return ''; const top = l.rows.slice(0, 5).map((x) => [x.w, rs.filter((r) => r.item.replace(/\s+/g, '') === l.word + x.w).slice(0, 2)]).filter((x) => x[1].length);
-    return top.length ? `<details class="how"><summary>例句（前 5 個${lab}，各 2 句）</summary><dl>${top.map(([w, s]) => `<dt>${E(l.word + w)}</dt>${s.map((r) => `<dd>${E(r.t)}</dd>`).join('')}`).join('')}</dl></details>` : ''; };
+    return top.length ? `<details class="how"><summary>例句（前 5 個${lab}，各 2 句）</summary><p class="mute">${GLOSS_TIP}</p><dl>${top.map(([w, s]) => `<dt>${E(l.word + w)}</dt>${s.map((r) => `<dd>${ctxLine(r.t, l.word, w)}</dd>`).join('')}`).join('')}</dl></details>` : ''; };
   const L = d.lists, col = (l, i) => `<div class="w${'ab'[i]}"><h4>「${E(l.word)}」＋${lab} <small>共 ${n0(l.hits)} 筆</small></h4>${tb(l)}${ex(l, i)}</div>`;
   let cmp = '';
   if (L.length === 2) {
@@ -422,7 +497,7 @@ function frameHTML(d, lab = '名詞') {
 function drawFrame() {
   if (face === 'ddl') face = 'query';
   FACES.forEach((f) => { $(f).hidden = f !== face; $('f-' + f).setAttribute('aria-pressed', f === face); });
-  $('res').innerHTML = ready ? frameHTML(D) : '';
+  $('res').innerHTML = ready ? frameHTML(D) : ''; segAll();
   $('cr').textContent = Obs.corpusCredit(D); $('cr').parentNode.hidden = false;
 }
 function draw() {

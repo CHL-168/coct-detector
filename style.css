@@ -318,3 +318,14 @@ a.go { display: inline-block; padding: 9px 16px; border-radius: 8px; text-decora
 .ck .yes { color: var(--ink); font-weight: 700; }
 .ck .no { color: var(--a); font-weight: 700; }
 .ck .opt { color: var(--mute); }
+/* 搭配詞的上下文與英文簡譯 */
+.ctxl dt{margin-top:10px;font-weight:700}.ctxl dt small{font-weight:400;color:var(--mute)}
+.ctxl dd{margin:4px 0 0 0;line-height:1.9}
+.kt{font-weight:700;color:var(--brand);text-decoration:underline 2px var(--brand);text-underline-offset:4px}
+.kc{background:var(--hi);border-radius:3px;padding:0 2px}
+.ctx{cursor:help}
+.ctx .tk{border-radius:3px}
+.ctx .tk:hover,.ctx .tk:focus{background:var(--soft);outline:1px dotted var(--mute)}
+#gpop{position:absolute;z-index:50;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-top:3px solid var(--gold);border-radius:var(--r);box-shadow:0 6px 18px rgb(0 0 0 / .18);padding:8px 12px;font-size:16px;line-height:1.5}
+#gpop b{font-size:20px}#gpop .py{color:var(--brand)}#gpop small{color:var(--mute);margin-left:4px}
+#gpop .en{display:block;margin-top:2px}

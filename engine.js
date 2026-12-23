@@ -558,6 +558,26 @@
     });
     return out.slice(0, max);
   }
+  /* 搭配詞的上下文：從使用者放入的 COCT 例句檔，替每個搭配詞找同時含目標詞與搭配詞、兩者距離近的原句。
+     只挑不改字；目標詞只出現一次、長度適中、少刪節的句子優先。找不到就不列。 */
+  function collocContext(word, rows, ws, opt = {}) {
+    const per = opt.per || 2, near = opt.near || 12, out = [];
+    if (!word || !rows || !rows.length) return out;
+    for (const w of ws || []) {
+      if (!w || w === word || word.includes(w)) continue;
+      const hit = [];
+      for (const r of rows) {
+        const t = r.t, i = t.indexOf(word); if (i < 0 || t.indexOf(word, i + 1) >= 0) continue;
+        let j = t.indexOf(w), dist = Infinity;
+        while (j >= 0) { const inside = j < i + word.length && j + w.length > i; if (!inside) dist = Math.min(dist, j < i ? i - (j + w.length) : j - (i + word.length)); j = t.indexOf(w, j + 1); }
+        if (dist > near) continue;
+        hit.push({ t, s: dist * 2 + Math.abs(t.length - 26) + (t.includes('〔…〕') ? 6 : 0) + (t.length > 70 ? 40 : 0) });
+      }
+      const lines = [...new Set(hit.sort((x, y) => x.s - y.s).map((x) => x.t))].slice(0, per);
+      if (lines.length) out.push({ w, lines, n: hit.length });
+    }
+    return out;
+  }
   function lineIssues(d, p, text, others = []) {
     const [A, B] = d.words, ls = splitLines(text), used = new Set(others.flatMap(splitLines)), cnt = (x, w) => x.split(w).length - 1, kw = keyWords(p);
     const lines = ls.map((x) => {
@@ -807,6 +827,6 @@
     const r = report || analysisReport(d);
     return [`# 「${d.words.join('」和「')}」AI 語料分析結果`, '', `## 核心語義／語用差異`, r.core.semantic, r.core.pragmatic, '', `## 顯著搭配詞與詞性對照`, `「${d.words[0]}」較突出：${r.collocations.a.join('、') || '（無）'}`, `「${d.words[1]}」較突出：${r.collocations.b.join('、') || '（無）'}`, ...r.collocations.pos.map((x) => `${x.name}：${d.words[0]} ${x.pct[0]}%、${d.words[1]} ${x.pct[1]}%`), '', `## TBCL 詞彙／語法分級摘要`, r.tbcl.summary, ...r.tbcl.vocab.map((x) => `- ${x.w}${x.level ? `（第 ${x.level} 級）` : ''}`), ...r.tbcl.grammar.map((x) => `- ${x.name}（第 ${x.level} 級）`), '', `## 學習者常見混淆點與教學建議`, ...r.confusion.map((x, i) => `${i + 1}. ${x.point}${x.teach && x.teach !== x.point ? `｜建議：${x.teach}` : ''}`), '', r.note].join('\n');
   }
-  const api = { FORMULA_OPEN, formulaQuery, tidySlots, reviseSpec, parseFormula, lineIssues, snippet, validateSpec, parseFrame, frameQuery, frameText, parseRequest, queries, slotQuery, checkQuery, parseColloc, parseBreakdown, parseConcordance, corpusOf, concSampler, sentenceOf, exampleCandidates, fromBreakdown, fromPasted, fromCollocSets, fromPastedSingle, singleReport, corpusCredit, CORPORA, measure, analyse, worksheet, scaffold, sign, status, merged, adopted, record, aiPrompt, readAI, loadAdvice, quiz, feedback, sheetData, over, summary, evidence, outline, digestPrompt, readDigest, verify, fromAdvice, digestText, digestRecord, STEPS, DDL_STAGES, analysisReport, ddlFromAnalysis, analysisText, credit, r1 };
+  const api = { FORMULA_OPEN, formulaQuery, tidySlots, reviseSpec, parseFormula, lineIssues, snippet, validateSpec, parseFrame, frameQuery, frameText, parseRequest, queries, slotQuery, checkQuery, parseColloc, parseBreakdown, parseConcordance, corpusOf, concSampler, sentenceOf, exampleCandidates, collocContext, fromBreakdown, fromPasted, fromCollocSets, fromPastedSingle, singleReport, corpusCredit, CORPORA, measure, analyse, worksheet, scaffold, sign, status, merged, adopted, record, aiPrompt, readAI, loadAdvice, quiz, feedback, sheetData, over, summary, evidence, outline, digestPrompt, readDigest, verify, fromAdvice, digestText, digestRecord, STEPS, DDL_STAGES, analysisReport, ddlFromAnalysis, analysisText, credit, r1 };
   g.Obs = api; if (typeof module !== 'undefined') module.exports = api;
 })(globalThis);
