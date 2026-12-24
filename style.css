@@ -366,3 +366,31 @@ a.go { display: inline-block; padding: 9px 16px; border-radius: 8px; text-decora
 .core1 p{font-size:18px;margin:6px 0}
 /* 查詢式下方已有圖解步驟卡時，不再重複文字版操作步驟 */
 #qs:has(.coct-guide) + details.how{display:none}
+/* ===== 五個步驟（示範導覽／開始查詢） ===== */
+.wz{list-style:none;display:flex;margin:0 0 20px;padding:0}
+.wz li{flex:1;position:relative;text-align:center}
+.wz li::before{content:"";position:absolute;top:17px;left:-50%;width:100%;height:2px;background:var(--line)}
+.wz li:first-child::before{display:none}
+.wz li.done::before,.wz li.cur::before{background:var(--brand)}
+.wz button{border:0;background:none;padding:0;display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;font-size:15px;color:var(--mute);cursor:pointer;position:relative}
+.wz button span{position:relative;z-index:1;width:36px;height:36px;border-radius:50%;border:2px solid var(--line);background:var(--panel);display:grid;place-items:center;font-weight:700}
+.wz .done button{color:var(--brand)}.wz .done button span{background:var(--brand);border-color:var(--brand);color:#fff;font-size:0}
+.wz .done button span::after{content:"✓";font-size:17px}
+.wz .cur button{color:var(--ink);font-weight:700}.wz .cur button span{background:var(--gold);border-color:var(--gold);color:#fff}
+.wz button:disabled{opacity:.55;cursor:not-allowed}
+.tour{background:color-mix(in srgb,var(--gold) 12%,var(--bg));border:1.5px solid var(--gold);border-radius:12px;padding:12px 18px;margin:0 0 18px}
+#tourtxt b{display:block;font-size:18px;margin-bottom:2px}
+.tour .pair{margin:10px 0 0}.tour .tnote{font-size:14px;margin:6px 0 0}
+#pre [aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.wznav{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:22px;padding-top:16px;border-top:1.5px solid var(--line)}
+.wznav #wzp{margin-right:auto}.wznav #wzn{margin-left:auto}.wznav #wzm{text-align:center}
+.subt{display:flex;flex-wrap:wrap;gap:6px;border-bottom:2px solid var(--line);margin:6px 0 18px}
+.subt button{border:0;border-radius:8px 8px 0 0;background:none;padding:6px 14px;color:var(--mute);font-size:16px}
+.subt button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:700}
+.tour3{display:none}
+.is-tour .tour3{display:block;background:var(--panel);border-radius:12px;padding:14px 18px}
+.is-tour #bulk,.is-tour #chk,.is-tour #paste,.is-tour #runrow,.is-tour #say button,.is-tour .confirmrow,.is-tour .mine-only,.is-tour #guest{display:none!important}
+.is-tour #req{background:var(--panel)}
+.lnk{border:0;background:none;padding:0;color:var(--brand);text-decoration:underline;font:inherit;cursor:pointer}
+#query .flow>.step>h2::before{display:none}
+@media (max-width:640px){.wz button{font-size:0;gap:0}.wz button span{font-size:15px}.wz .done button span{font-size:0}}

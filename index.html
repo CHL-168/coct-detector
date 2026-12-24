@@ -14,7 +14,7 @@
   <div class="brand"><img src="logo.jpg" alt="華語 COCT 偵探社標誌" class="brand-logo"><div>
   <h1>華語 COCT 偵探社</h1>
   <p>用 COCT 語料找出兩個詞的用法差別，再設計讓學生從例句自己發現規則的 DDL 學習。</p></div></div>
-  <nav id="face" aria-label="兩大介面"><button id="f-query" aria-pressed="true">語料分析</button><button id="f-ddl" aria-pressed="false">DDL 學習</button><button id="f-help" aria-pressed="false">說明</button></nav>
+  <nav id="face" aria-label="兩大介面"><button id="f-tour" aria-pressed="true">示範導覽</button><button id="f-query" aria-pressed="false">開始查詢</button><button id="f-ddl" aria-pressed="false">DDL 學習</button><button id="f-help" aria-pressed="false">說明</button></nav>
 </header>
 <main>
   <ol id="pipe" class="pipe" aria-label="從分析到學習的步驟">
@@ -23,8 +23,12 @@
     <li data-step="3"><b>3. 依結果設計 DDL 學習</b><span>猜一猜、看例句、逐步提問、驗一驗</span></li>
     <li data-step="4"><b>4. 核對與匯出學習單</b><span>教師採用後才給學生</span></li>
   </ol>
-  <p id="guest" class="guest" hidden><strong>示範</strong>：下面是「高興／快樂」的示範結果，不用登入；示範裡的句子是教師自編的教學示例，不是 COCT 原句。想查自己的詞，在下面輸入需求；上傳的檔案不必登入，只在您的瀏覽器裡讀取。AI 功能要 <a id="guest-in" href="login.html?next=index.html">登入</a>。</p>
+  <p id="guest" class="guest" hidden>上傳的檔案不必登入，只在您的瀏覽器裡讀取。AI 分析、AI 挑例句要 <a id="guest-in" href="login.html?next=index.html">登入</a>。</p>
 <section id="query" class="band">
+  <ol id="wz" class="wz" aria-label="五個步驟"></ol>
+  <div id="tourbox" class="tour" hidden><div id="tourtxt" aria-live="polite"></div>
+    <p class="pair" id="pre"><span class="mute">換一組示範：</span></p>
+    <p class="mute tnote">示範裡給學生看的句子是教師自編的教學示例，不是 COCT 原句。</p></div>
   <ol class="flow">
     <li id="s1" class="step">
       <h2>描述你想找的用法</h2>
@@ -34,17 +38,17 @@
       <div class="pair confirmrow" hidden><button id="ok" type="button" class="go" disabled>確認</button><button id="redo" type="button">重新描述</button></div>
       <p id="msg" class="mute" aria-live="polite"></p>
       <div id="card" hidden><input id="w1" aria-label="第一個詞" value=""><input id="w2" aria-label="第二個詞" value=""></div>
-      <div class="pair" id="pre"><span class="mute">已有資料，可直接看結果：</span></div>
+      <p class="mine-only mute">不確定怎麼做？先看 <button type="button" class="lnk" id="totour">示範導覽</button>。</p>
     </li>
     <li id="s2" class="step" hidden>
-      <h2>到 COCT 取證</h2>
+      <h2>到 COCT 查詢</h2>
       <p>每個詞分開查。複製查詢式，貼到 COCT 的查詢框。</p>
       <div id="qs" class="cards"></div>
       <details class="how"><summary>COCT 操作步驟</summary><ol><li>打開 <a href="https://bcoct.naer.edu.tw/cqpweb/" target="_blank" rel="noopener">COCT 索引典系統</a>，選 Standard query。</li><li>查詢模式改選 <strong>CQP syntax</strong>（預設常是 Simple query，要改），貼上本頁複製的查詢式，按開始查詢。</li><li>依本頁說明，下載這次需要的第一個檔：一般比較是「搭配詞…」（設定框的觀察範圍先選 4，進到結果頁再改成左 3、右 3；兩個「至少」都設 5，統計方法維持預設），存 collocations.txt；「某詞後面接什麼名詞」是「頻率分析」，存 query-freq-breakdown.txt。</li><li>回查詢結果頁，<strong>最後才篩選</strong>：選「篩選…」按「執行！」，篩選方式選「隨機」、1000 筆，按「篩選此查詢」；再選「下載…」按「執行！」，存 concordance.txt。</li><li>每個詞各做一次。想比較寫和說的差異，再到口語語料庫各做一次（選用）。</li><li>回到本頁，把檔案全部拖進大格子。</li></ol></details>
       <p id="hot" class="tip" hidden></p>
     </li>
     <li id="s3" class="step" hidden>
-      <h2>放回證據檔</h2>
+      <h2>放回檔案</h2>
       <p class="pair"><a class="go" href="https://bcoct.naer.edu.tw/cqpweb/" target="_blank" rel="noopener">前往 COCT（新分頁開啟）</a><select id="cn" hidden aria-hidden="true"><option value="書面語2026">書面語 2026</option><option value="口語2026">口語 2026</option></select></p>
       <label id="bulk" class="bulk" for="bf"><b>檔案放置區：把這次下載的檔案全部拖進來，或按這裡選檔</b><span class="mute">可以一次選多個。頻率分析、搭配詞、例句檔都可以，書面語和口語的檔案也可以一起放；檔名不必改。</span><input type="file" id="bf" multiple accept=".txt,.tsv,text/plain"></label>
       <div id="chk" aria-live="polite"></div>
@@ -53,10 +57,12 @@
         <div class="drop wa"><h3 id="l1" class="wa"></h3><textarea id="t1" aria-label="第一個詞的檔案內容" placeholder="貼上下載檔全文"></textarea><p id="st1" class="chk" role="status"></p></div>
         <div class="drop wb" id="dropB"><h3 id="l2" class="wb"></h3><textarea id="t2" aria-label="第二個詞的檔案內容" placeholder="貼上下載檔全文"></textarea><p id="st2" class="chk" role="status"></p></div>
       </div></details>
-      <div class="pair"><button id="run" class="go">找出語料現象</button><span id="err" role="alert" class="wa"></span></div>
+      <div id="tour3" class="tour3"><p><b>示範已經放好檔案</b>：兩個詞各一個搭配詞檔（collocations.txt），學習單用的例句是教師自編的示範句。</p><p>想放自己的檔案？請到 <button type="button" class="go" id="tomine">開始查詢</button></p></div>
+      <div class="pair" id="runrow"><button id="run" class="go">找出語料現象</button><span id="err" role="alert" class="wa"></span></div>
     </li>
   </ol>
   <div id="res"></div>
+  <div id="wznav" class="wznav"><button type="button" id="wzp"></button><span id="wzm" class="mute"></span><button type="button" id="wzn" class="go"></button></div>
 </section>
 <section id="ddl" hidden>
 <nav id="sub" class="band" aria-label="學習單的工作區"><button id="t-teacher" aria-pressed="true">教師核對</button><button id="t-student" aria-pressed="false">學生學習單</button><button id="t-record" aria-pressed="false">核對紀錄</button><button id="exp" class="go" hidden>下載互動學習單（HTML）</button><span id="exs" class="mute" role="status"></span></nav>
@@ -72,7 +78,7 @@
 <h2>兩種用法</h2>
 <ol><li><strong>語料分析</strong>：給華語教師。說出想比較的詞，取得查詢式、統計結果與分析。</li><li><strong>DDL 學習</strong>：給學習者自學，也可以由老師引導。學生先自己找規律，最後才看摘要。</li></ol>
 <h2>自己查一組詞</h2>
-<ol><li><strong>說出兩個詞</strong>：例如「二和兩有什麼不同？」，再確認兩個詞。三組詞已有資料，可直接看結果。</li><li><strong>到 COCT 查兩次</strong>：每個詞複製一次查詢式，在同一個結果頁下載本頁指定的檔，回來全部拖進大格子。</li><li><strong>放回下載檔</strong>：每個檔案放入後會立即檢查，確認是對的詞、對的語料庫，再按「找出語料現象」。</li></ol>
+<ol><li><strong>說出兩個詞</strong>：例如「二和兩有什麼不同？」，再確認兩個詞。三組詞已有資料，可以在「示範導覽」直接看。</li><li><strong>到 COCT 查兩次</strong>：每個詞複製一次查詢式，在同一個結果頁下載本頁指定的檔，回來全部拖進大格子。</li><li><strong>放回下載檔</strong>：每個檔案放入後會立即檢查，確認是對的詞、對的語料庫，再按「找出語料現象」。</li></ol>
 <p>結果會整理兩個詞的差異。分析說明可能的解釋和教學建議。每一點都附語料證據，由您決定採用或不用。</p>
 <h2>學生怎麼學</h2>
 <ol><li><strong>猜一猜</strong>：每個發現點開始前，先憑直覺猜，這時不給答案。</li><li><strong>看例句</strong>：讀挑選過的例句，目標詞置中對齊；句後只標「書面語」或「口語」，不放統計數字。不懂的詞，停在詞上或點一下，就會出現拼音和英文。</li><li><strong>逐步提問</strong>：先點選句子裡看到的詞，再比一比，最後自己寫出規則，寫完才看參考說法。</li><li><strong>驗一驗</strong>：用沒看過的新句子檢查自己的規則，再回頭看一開始猜的。全部發現點做完，最後一起「用一用」：自己造句、說出什麼時候用哪一個詞。</li></ol>
