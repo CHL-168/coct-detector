@@ -394,3 +394,23 @@ a.go { display: inline-block; padding: 9px 16px; border-radius: 8px; text-decora
 .lnk{border:0;background:none;padding:0;color:var(--brand);text-decoration:underline;font:inherit;cursor:pointer}
 #query .flow>.step>h2::before{display:none}
 @media (max-width:640px){.wz button{font-size:0;gap:0}.wz button span{font-size:15px}.wz .done button span{font-size:0}}
+/* ===== 說明頁圖示（手繪 SVG，沿用網站配色） ===== */
+.htoc{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}
+.htoc a{border:1.5px solid var(--line);border-radius:99px;padding:2px 14px;color:var(--ink);text-decoration:none;font-size:15px;background:var(--panel)}
+.htoc a:hover{border-color:var(--ink)}
+.fig{margin:10px 0 6px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px 10px;color:var(--ink)}
+.fig svg{display:block;width:100%;height:auto;font-family:var(--sans)}
+.fig figcaption{font-size:15px;color:var(--mute);margin-top:8px;line-height:1.7}
+.fx-zone{fill:none;stroke:var(--brand);stroke-width:1.5;stroke-dasharray:6 5}
+.fx-b rect,rect.fx-b{fill:var(--bg);stroke:var(--ink);stroke-width:1.5}
+.fx-u rect,rect.fx-u{fill:var(--bg);stroke:var(--line);stroke-width:1.5}
+.fx-ext{fill:var(--bg);stroke:var(--mute);stroke-width:1.5;stroke-dasharray:3 3}
+.fx-hl{fill:color-mix(in srgb,var(--gold) 28%,var(--bg));stroke:var(--gold);stroke-width:2}
+.fx-l,.fx-l line{stroke:currentColor;stroke-width:1.6;fill:none}
+.fx-d,.fx-d line{stroke-dasharray:6 5}
+.fx-t{fill:currentColor;font-size:17px;font-weight:700}
+.fx-s{fill:var(--mute);font-size:13px}
+.fx-m{fill:var(--mute);font-size:13px;font-family:ui-monospace,Menlo,monospace}
+.hlist{padding-left:1.2em;margin:10px 0 0}
+#help h2{scroll-margin-top:12px}
+@media (max-width:720px){.fig{overflow-x:auto}.fig svg{min-width:680px}}

@@ -685,7 +685,7 @@ function TOURTXT(w) { return ['',
 function SUBTXT(i) { return ['', '先看兩個詞各出現多少次，以及常和哪些詞一起出現。', '把常見的夥伴放回句子裡看。不懂的詞，停在詞上或點一下，就有拼音和英文。', '系統（或 AI）依統計整理出兩個詞的主要差別，還有學生可能搞混的地方。', '教師逐點看過分析，決定採用、修改或不用。'][i]; }
 function wz() {
   const q = face === 'query';
-  document.body.classList.toggle('is-tour', TOUR); $('pipe').hidden = q;
+  document.body.classList.toggle('is-tour', TOUR); $('pipe').hidden = q || face === 'help';
   $('f-tour').setAttribute('aria-pressed', q && TOUR); $('f-query').setAttribute('aria-pressed', q && !TOUR);
   if (!TOUR && !ready) $('f-ddl').disabled = true;
   if (!q) return;

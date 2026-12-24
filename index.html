@@ -13,7 +13,7 @@
 <header id="top" class="band">
   <div class="brand"><img src="logo.jpg" alt="華語 COCT 偵探社標誌" class="brand-logo"><div>
   <h1>華語 COCT 偵探社</h1>
-  <p>用 COCT 語料找出兩個詞的用法差別，再設計讓學生從例句自己發現規則的 DDL 學習。</p></div></div>
+</div></div>
   <nav id="face" aria-label="兩大介面"><button id="f-tour" aria-pressed="true">示範導覽</button><button id="f-query" aria-pressed="false">開始查詢</button><button id="f-ddl" aria-pressed="false">DDL 學習</button><button id="f-help" aria-pressed="false">說明</button></nav>
 </header>
 <main>
@@ -73,23 +73,68 @@
 <div id="record" class="band" hidden><h2>教師核對紀錄</h2><p>保留系統初稿、AI 建議、教師定稿和取捨理由，可作為人機協作說明的依據。</p><p class="pair" style="margin:14px 0"><button id="crec" class="go">複製紀錄</button><button id="ctw">複製教師版學習單</button><button id="clr">清除這組詞的核對</button></p><pre id="rec"></pre></div>
 </section>
 <section id="help" class="band" hidden>
-<h2>四步完成：從分析到 DDL 學習</h2>
-<ol><li><strong>語料統計</strong>：說出想比較的詞，或直接看「高興／快樂」示範。系統整理次數、搭配詞與詞類。</li><li><strong>AI 分析</strong>：依統計整理核心差異、顯著搭配、TBCL 分級，以及學生容易混淆的地方。每一點都附語料證據，由您決定採用或不用。</li><li><strong>依結果設計 DDL 學習</strong>：把分析出的搭配模式做成四階段任務——預測、觀察、歸納、應用與回饋。</li><li><strong>核對與匯出學習單</strong>：每一組提問都要教師按「採用」，才會出現在學生學習單，並可下載成單一 HTML 離線使用。</li></ol>
-<h2>兩種用法</h2>
-<ol><li><strong>語料分析</strong>：給華語教師。說出想比較的詞，取得查詢式、統計結果與分析。</li><li><strong>DDL 學習</strong>：給學習者自學，也可以由老師引導。學生先自己找規律，最後才看摘要。</li></ol>
-<h2>自己查一組詞</h2>
-<ol><li><strong>說出兩個詞</strong>：例如「二和兩有什麼不同？」，再確認兩個詞。三組詞已有資料，可以在「示範導覽」直接看。</li><li><strong>到 COCT 查兩次</strong>：每個詞複製一次查詢式，在同一個結果頁下載本頁指定的檔，回來全部拖進大格子。</li><li><strong>放回下載檔</strong>：每個檔案放入後會立即檢查，確認是對的詞、對的語料庫，再按「找出語料現象」。</li></ol>
-<p>結果會整理兩個詞的差異。分析說明可能的解釋和教學建議。每一點都附語料證據，由您決定採用或不用。</p>
-<h2>學生怎麼學</h2>
-<ol><li><strong>猜一猜</strong>：每個發現點開始前，先憑直覺猜，這時不給答案。</li><li><strong>看例句</strong>：讀挑選過的例句，目標詞置中對齊；句後只標「書面語」或「口語」，不放統計數字。不懂的詞，停在詞上或點一下，就會出現拼音和英文。</li><li><strong>逐步提問</strong>：先點選句子裡看到的詞，再比一比，最後自己寫出規則，寫完才看參考說法。</li><li><strong>驗一驗</strong>：用沒看過的新句子檢查自己的規則，再回頭看一開始猜的。全部發現點做完，最後一起「用一用」：自己造句、說出什麼時候用哪一個詞。</li></ol>
-<p>學習單的回饋只看說明是否完整，不判斷對錯。示範學習單的句子是教師自編示例，不是 COCT 語料原句。</p>
-<h2>TBCL 詞表怎麼用</h2>
-<ol><li><strong>控制題目用語</strong>：題目不用比學生級別更難的詞；您改寫時，也會提醒較難的詞。</li><li><strong>選出新詞</strong>：高一級的詞列為「這次要學」，附簡單解釋，最後用來寫句子。更難的詞只在是重要證據時才放。</li><li><strong>挑選例句</strong>：貼上例句後，會列出每句較難的詞，也可以把容易的句子排前面。</li></ol>
-<p>級別只給教師看。詞表標的是詞，不分意思，也不代表學生真的學過，請依班級情況調整。</p>
-<h2>檢查查詢式</h2>
-<div><p>自己寫 CQP 查詢式時，先在這裡檢查。</p><input id="cq" aria-label="CQP 查詢式" style="width:100%;margin:8px 0" value='[word="高興" & pos="VK"]'><p id="cqr" role="status"></p></div>
-<h2>適用對象與限制</h2>
-<p>適用華語教師和 TBCL 第 2 級以上的學習者。核對內容和答案存在這個瀏覽器，換裝置或清除瀏覽資料後不會保留。統計只能說明常見程度，不能單獨決定一句話對不對。詞類與斷詞為自動標記。本站不保存語料原文。</p>
+<nav class="htoc" aria-label="說明的段落"><a href="#h-flow">整體流程</a><a href="#h-files">要下載哪些檔</a><a href="#h-learn">學生怎麼學</a><a href="#h-tbcl">TBCL 級別</a><a href="#h-cqp">檢查查詢式</a><a href="#h-limit">限制</a></nav>
+
+<h2 id="h-flow">整體流程：五個步驟</h2>
+<figure class="fig"><svg viewBox="0 0 1000 290" role="img" aria-label="五個步驟：說出需求後，到 COCT 自己查詢，把下載的檔案放回瀏覽器，看結果，再設計 DDL 學習單。檔案只在瀏覽器裡讀取；AI 只在登入後收到統計和挑過的例句。">
+<defs><marker id="ha" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<rect class="fx-zone" x="10" y="10" width="980" height="132" rx="14"/><text class="fx-s" x="26" y="32">在您的瀏覽器裡（檔案不上傳）</text>
+<g class="fx-b"><rect x="30" y="52" width="150" height="64" rx="10"/><rect x="225" y="52" width="150" height="64" rx="10"/><rect x="420" y="52" width="150" height="64" rx="10"/><rect x="615" y="52" width="150" height="64" rx="10"/></g>
+<rect class="fx-hl" x="810" y="52" width="160" height="64" rx="10"/>
+<text class="fx-t" x="105" y="90" text-anchor="middle">1 說出需求</text><text class="fx-t" x="300" y="90" text-anchor="middle">3 放回檔案</text><text class="fx-t" x="495" y="90" text-anchor="middle">4 看結果</text><text class="fx-t" x="690" y="90" text-anchor="middle">5 設計 DDL</text><text class="fx-t" x="890" y="90" text-anchor="middle">學生學習單</text>
+<g class="fx-l" marker-end="url(#ha)"><line x1="375" y1="84" x2="418" y2="84"/><line x1="570" y1="84" x2="613" y2="84"/><line x1="765" y1="84" x2="808" y2="84"/></g>
+<text class="fx-s" x="787" y="74" text-anchor="middle">採用</text>
+<rect class="fx-ext" x="110" y="200" width="230" height="60" rx="10"/><text class="fx-t" x="225" y="227" text-anchor="middle">2 到 COCT 查詢</text><text class="fx-s" x="225" y="248" text-anchor="middle">由您自己操作</text>
+<g class="fx-l" marker-end="url(#ha)"><line x1="105" y1="116" x2="150" y2="198"/><line x1="300" y1="198" x2="300" y2="118"/></g>
+<text class="fx-s" x="110" y="166" text-anchor="end">複製查詢式</text><text class="fx-s" x="310" y="166">下載的檔案</text>
+<rect class="fx-ext" x="560" y="200" width="260" height="60" rx="10"/><text class="fx-t" x="690" y="227" text-anchor="middle">AI</text><text class="fx-s" x="690" y="248" text-anchor="middle">登入後才使用</text>
+<g class="fx-l fx-d" marker-end="url(#ha)"><line x1="510" y1="118" x2="600" y2="198"/><line x1="700" y1="198" x2="700" y2="118"/></g>
+<text class="fx-s" x="545" y="166" text-anchor="end">統計、候選句</text><text class="fx-s" x="710" y="166">分析、挑好的句子</text>
+</svg><figcaption>COCT 查詢由您自己做；下載的檔案只在瀏覽器裡讀取。虛線表示登入後才會用到 AI，只送統計和挑過的例句，不送整個檔案。</figcaption></figure>
+<ul class="hlist"><li><b>想先看懂</b>：到「示範導覽」，用「高興／快樂」走完五步，每一步上方有說明。</li><li><b>查自己的詞</b>：到「開始查詢」，做完一步，下一步才能按。</li><li><b>教師把關</b>：分析和提問都要您按「採用」，才會出現在學生學習單。</li></ul>
+
+<h2 id="h-files">要下載哪些檔</h2>
+<figure class="fig"><svg viewBox="0 0 1000 236" role="img" aria-label="三種 COCT 下載檔各自的用途：搭配詞檔用來看次數與常見夥伴；例句檔用來放回句子看，也是學習單的例句；頻率分析檔只在查「後面接名詞」時用。">
+<defs><marker id="hb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<g class="fx-b"><rect x="20" y="16" width="300" height="58" rx="10"/><rect x="20" y="90" width="300" height="58" rx="10"/></g><rect class="fx-b fx-d" x="20" y="164" width="300" height="58" rx="10"/>
+<text class="fx-t" x="40" y="42">搭配詞</text><text class="fx-m" x="40" y="63">collocations.txt</text>
+<text class="fx-t" x="40" y="116">例句</text><text class="fx-m" x="40" y="137">concordance.txt</text>
+<text class="fx-t" x="40" y="190">頻率分析（有需要才下載）</text><text class="fx-m" x="40" y="211">query-freq-breakdown.txt</text>
+<g class="fx-l" marker-end="url(#hb)"><line x1="322" y1="45" x2="455" y2="45"/><line x1="322" y1="119" x2="455" y2="119"/><line x1="322" y1="193" x2="455" y2="193"/></g>
+<text class="fx-s" x="390" y="36" text-anchor="middle">統計</text><text class="fx-s" x="390" y="110" text-anchor="middle">原句</text><text class="fx-s" x="390" y="184" text-anchor="middle">名詞與次數</text>
+<g class="fx-u"><rect x="460" y="16" width="520" height="58" rx="10"/><rect x="460" y="90" width="520" height="58" rx="10"/><rect x="460" y="164" width="520" height="58" rx="10"/></g>
+<text class="fx-t" x="480" y="51">看結果：次數、常見夥伴、分析</text><text class="fx-t" x="480" y="125">放回句子看；學生學習單的例句</text><text class="fx-t" x="480" y="199">只在查「某詞後面接什麼名詞」時用</text>
+</svg><figcaption>每個詞在 COCT 查一次，同一個結果頁下載。全部拖進「檔案放置區」，網頁會自己認出是哪個詞、哪一種檔，檔名不必改。</figcaption></figure>
+
+<h2 id="h-learn">學生怎麼學</h2>
+<figure class="fig"><svg viewBox="0 0 1000 270" role="img" aria-label="每個發現點走一輪：猜一猜、看例句、逐步提問、驗一驗；做完回到下一個發現點，全部做完後一起用一用。">
+<defs><marker id="hc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<g class="fx-b"><rect x="20" y="30" width="200" height="76" rx="10"/><rect x="265" y="30" width="200" height="76" rx="10"/><rect x="510" y="30" width="200" height="76" rx="10"/><rect x="755" y="30" width="200" height="76" rx="10"/></g>
+<text class="fx-t" x="120" y="62" text-anchor="middle">猜一猜</text><text class="fx-s" x="120" y="86" text-anchor="middle">憑直覺猜，先不給答案</text>
+<text class="fx-t" x="365" y="62" text-anchor="middle">看例句</text><text class="fx-s" x="365" y="86" text-anchor="middle">目標詞置中對齊</text>
+<text class="fx-t" x="610" y="62" text-anchor="middle">逐步提問</text><text class="fx-s" x="610" y="86" text-anchor="middle">點選 → 比一比 → 寫規則</text>
+<text class="fx-t" x="855" y="62" text-anchor="middle">驗一驗</text><text class="fx-s" x="855" y="86" text-anchor="middle">用沒看過的新句子</text>
+<g class="fx-l" marker-end="url(#hc)"><line x1="220" y1="68" x2="263" y2="68"/><line x1="465" y1="68" x2="508" y2="68"/><line x1="710" y1="68" x2="753" y2="68"/></g>
+<path class="fx-l" d="M800 106 V150 H120 V108" marker-end="url(#hc)"/><text class="fx-s" x="460" y="142" text-anchor="middle">下一個發現點，再走一輪</text>
+<line class="fx-l" x1="910" y1="106" x2="910" y2="196" marker-end="url(#hc)"/><text class="fx-s" x="900" y="178" text-anchor="end">全部做完</text>
+<rect class="fx-hl" x="755" y="198" width="225" height="60" rx="10"/><text class="fx-t" x="867" y="225" text-anchor="middle">用一用</text><text class="fx-s" x="867" y="246" text-anchor="middle">自己造句、說出什麼時候用哪個詞</text>
+</svg><figcaption>例句旁邊不放統計數字，句後只標「書面語」或「口語」。不懂的詞，停在詞上或點一下，就有拼音和英文。</figcaption></figure>
+<p class="mute">學習單的回饋只看說明是否完整，不判斷對錯。示範學習單的句子是教師自編示例，不是 COCT 語料原句。</p>
+
+<h2 id="h-tbcl">TBCL 級別怎麼用</h2>
+<figure class="fig"><svg viewBox="0 0 1000 150" role="img" aria-label="以學生級別為界：級別以內的詞用來出題；高一級的詞是這次要學的新詞；更難的詞只在是關鍵證據時才放。">
+<rect class="fx-b" x="20" y="30" width="420" height="64" rx="10"/><rect class="fx-hl" x="440" y="30" width="290" height="64"/><rect class="fx-u" x="730" y="30" width="250" height="64" rx="10"/>
+<text class="fx-t" x="40" y="58">級別以內</text><text class="fx-s" x="40" y="80">題目和說明只用這些詞</text>
+<text class="fx-t" x="460" y="58">高一級</text><text class="fx-s" x="460" y="80">這次要學的新詞，附簡單解釋</text>
+<text class="fx-t" x="750" y="58">更難</text><text class="fx-s" x="750" y="80">只在是關鍵證據時才放</text>
+<line class="fx-l" x1="440" y1="18" x2="440" y2="108"/><text class="fx-s" x="440" y="130" text-anchor="middle">學生級別（在「DDL 學習」選）</text>
+</svg><figcaption>級別只給教師看。詞表標的是詞，不分意思，也不代表學生真的學過，請依班級情況調整。</figcaption></figure>
+
+<h2 id="h-cqp">檢查查詢式</h2>
+<div><p>自己寫 CQP 查詢式時，先在這裡檢查。</p><input id="cq" aria-label="CQP 查詢式" style="width:100%;margin:8px 0" value='[word="高興" &amp; pos="VK"]'><p id="cqr" role="status"></p></div>
+
+<h2 id="h-limit">適用對象與限制</h2>
+<ul class="hlist"><li>適用華語教師，以及 TBCL 第 2 級以上的學習者。</li><li>核對內容和答案存在這個瀏覽器；換裝置或清除瀏覽資料後不會保留。</li><li>統計只能說明常見程度，不能單獨決定一句話對不對。</li><li>詞類與斷詞是自動標記，可能有誤。本站不保存語料原文。</li></ul>
 </section>
 </main>
 <footer class="band"><p id="cr"></p><span id="cloud" class="mute" role="status"></span> <a id="signin" href="login.html?next=index.html" hidden>登入</a> <button id="signout" type="button" hidden>登出</button> <span class="mute"><a href="terms.html">使用條款</a> · <a href="privacy.html">隱私權聲明</a> · 程式碼授權 <a href="https://creativecommons.org/licenses/by-nc/4.0/deed.zh-hant" rel="license noopener" target="_blank">CC BY-NC 4.0</a></span></footer>
