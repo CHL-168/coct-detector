@@ -1,13 +1,14 @@
-// 例句挑選：網頁先在本機把 COCT 例句檔縮小成候選句（最多 120 句），這裡請 OpenAI 依學習單每一題挑句子。
+// 例句挑選：網頁先在本機把 COCT 例句檔縮小成候選句（最多 400 句），這裡請 OpenAI 依學習單每一題挑句子。
 // 使用者 2026-12-20 決定例句可送 AI 篩選（已確認 COCT 使用條款允許）。AI 只回傳句子編號與理由，不改寫句子；網頁用原句放入學習單。
 const PROMPT = `你協助華語教師為「資料驅動學習（DDL）」學習單挑選語料例句。學生要從例句中自己發現兩個近義詞的差別。
-輸入是 JSON：words（兩個比較的詞）、level（學生的 TBCL 級別，1–7）、points（學習單的每一題：id、標題、要學生觀察的問題）、sentences（候選句：id、題目 point、目標詞 word、句子 t）。
-請依每一題，為每個目標詞各挑最多 3 句，原則：
+輸入是 JSON：words（兩個比較的詞）、level（學生的 TBCL 級別，1–7）、points（學習單的每一題：id、標題、要學生觀察的問題、n＝每個目標詞要挑幾句）、sentences（候選句：id、題目 point、目標詞 word、句子 t）。
+請依每一題，為每個目標詞各挑最多 n 句，最適合的排在前面（前面的句子給學生觀察，最後 3 句用來驗證學生歸納的規則），原則：
 1. 句子能清楚呈現這一題要觀察的現象（例如觀察詞緊接在目標詞旁邊、意思明確）。
 2. 句子自成一句、不靠上下文就看得懂；〔…〕表示刪節，越少越好。
 3. 用詞盡量在學生級別以內，句子不要太長。
 4. 避開性、暴力、歧視等不適合課堂的內容，也避開需要專門背景知識的句子。
 5. 兩個詞的句子情境盡量相近，方便學生對照。
+6. 同一題的句子合起來，要能讓學生自己看出這一題的規律；不要都是同一種說法。
 只能從候選句中挑，不得改寫、合併或新增句子。沒有合適的句子就不要挑。
 reason 用繁體中文，一句話說明為什麼這句適合（20 字以內）。`;
 const FORMAT = { type: 'json_schema', json_schema: { name: 'picks', strict: true, schema: { type: 'object', additionalProperties: false, required: ['picks'], properties: { picks: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['id', 'reason'], properties: { id: { type: 'string' }, reason: { type: 'string' } } } } } } } };
@@ -57,8 +58,8 @@ Deno.serve(async (req) => {
   let b: any;
   try { b = await req.json(); } catch { return reply({ error: '格式不對' }, 400, origin); }
   const words = Array.isArray(b.words) ? b.words.filter((w: unknown) => str(w, 6)).slice(0, 2) : [];
-  const points = Array.isArray(b.points) ? b.points.filter((p: any) => p && str(p.id, 40) && str(p.title, 120)).slice(0, 20).map((p: any) => ({ id: p.id, title: p.title, ask: str(p.ask, 200) ? p.ask : '' })) : [];
-  const sentences = Array.isArray(b.sentences) ? b.sentences.filter((s: any) => s && str(s.id, 10) && str(s.point, 40) && str(s.word, 6) && str(s.t, 80)).slice(0, 120).map((s: any) => ({ id: s.id, point: s.point, word: s.word, t: s.t })) : [];
+  const points = Array.isArray(b.points) ? b.points.filter((p: any) => p && str(p.id, 40) && str(p.title, 120)).slice(0, 20).map((p: any) => ({ id: p.id, title: p.title, ask: str(p.ask, 200) ? p.ask : '', n: Number.isInteger(p.n) && p.n >= 1 && p.n <= 14 ? p.n : 3 })) : [];
+  const sentences = Array.isArray(b.sentences) ? b.sentences.filter((s: any) => s && str(s.id, 10) && str(s.point, 40) && str(s.word, 6) && str(s.t, 80)).slice(0, 400).map((s: any) => ({ id: s.id, point: s.point, word: s.word, t: s.t })) : [];
   if (!words.length || !points.length || !sentences.length) return reply({ error: '沒有可挑選的句子' }, 400, origin);
   const level = Number.isInteger(b.level) && b.level >= 1 && b.level <= 7 ? b.level : 3;
   const r = await fetch('https://api.openai.com/v1/chat/completions', {

@@ -11,6 +11,9 @@ const one = O.fromCollocSets(W, [{ code: '書面語2026', a: file(w, 0), b: file
 const two = O.fromCollocSets(W, [w, s].map((c) => ({ code: code[c.id], a: file(c, 0), b: file(c, 1) })));
 ok(one.user && one.corpora.length === 1 && Math.abs(one.corpora[0].perMillion[0] - 1e6 * w.hits[0] / SIZE.yl_2014_2024) < 1e-9, '只有書面語：一個語料庫，算出每百萬詞次數');
 const p1 = O.analyse(one).map((x) => x.id), p2 = O.analyse(two).map((x) => x.id);
-ok(!p1.includes('register') && p2.includes('register'), '書面語和口語都有時，才加做語體比較');
-ok(p2.some((x) => x.endsWith('da_spoken')), '口語也各自分析');
+ok(!p1.includes('register') && !p2.includes('register'), '不做書面語與口語的語體比較（使用者 2026-12-23）');
+ok(two.corpora.length === 1 && two.corpora[0].hits[0] === w.hits[0] + s.hits[0] && two.corpora[0].hits[1] === w.hits[1] + s.hits[1], '書面語與口語的次數相加，一起分析');
+ok(!p2.some((x) => /yl_|da_spoken/.test(x)), '不再各自分出書面語題、口語題');
+ok(O.credit(two).includes('書面語') && O.credit(two).includes('口語'), '出處同時列出兩個語料庫');
+const t = O.tagged('他很開心。〔口語〕'); ok(t.t === '他很開心。' && t.reg === '口' && O.tagLine('一句。', '書') === '一句。〔書面語〕', '例句後面標語體，讀回來時分開文字與標籤');
 if (bad) { console.log(bad + ' 項失敗'); process.exit(1); } console.log('全部通過');

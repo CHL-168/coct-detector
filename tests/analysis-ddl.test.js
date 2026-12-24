@@ -25,7 +25,7 @@ t('依分析結果產出四階段 DDL 任務', () => {
   const plan = O.ddlFromAnalysis(D, r, opt);
   A.deepEqual(plan.stages.map((s) => s.id), ['predict', 'observe', 'induce', 'apply']);
   A(plan.stages[0].prompt.includes('猜'));
-  A(plan.stages[1].prompt.includes('搭配'));
+  A(plan.stages[1].prompt.includes('原句') && !plan.stages[1].prompt.includes('統計'), '觀察階段讓學生看原句，不看統計');
   A(plan.stages[2].review);
   A(plan.stages[3].feedback);
   A(plan.note.includes('不是 COCT'));
