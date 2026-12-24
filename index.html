@@ -13,7 +13,7 @@
 <header id="top" class="band">
   <div class="brand"><img src="logo.jpg" alt="華語 COCT 偵探社標誌" class="brand-logo"><div>
   <h1>華語 COCT 偵探社</h1>
-  <p>先看語料統計，再做 AI 分析；分析完成後，依結果設計 DDL 學習。教師核對後，學生一步一步觀察和推論。</p></div></div>
+  <p>用 COCT 語料找出兩個詞的用法差別，再設計讓學生從例句自己發現規則的 DDL 學習。</p></div></div>
   <nav id="face" aria-label="兩大介面"><button id="f-query" aria-pressed="true">語料分析</button><button id="f-ddl" aria-pressed="false">DDL 學習</button><button id="f-help" aria-pressed="false">說明</button></nav>
 </header>
 <main>
@@ -23,16 +23,15 @@
     <li data-step="3"><b>3. 依結果設計 DDL 學習</b><span>猜一猜、看例句、逐步提問、驗一驗</span></li>
     <li data-step="4"><b>4. 核對與匯出學習單</b><span>教師採用後才給學生</span></li>
   </ol>
-  <p id="guest" class="guest" hidden><strong>評審／訪客示範</strong>：不用登入就能體驗「高興／快樂」的語料統計、預先寫好的分析結果，以及依分析設計的四階段 DDL 學習與學習單預覽。示範學習單裡的句子是<strong>教師自編的教學示例</strong>，依統計發現撰寫，不是 COCT 語料原句。也可以自己到 COCT 查詢，把下載檔放進來分析，不必登入，檔案只在您的瀏覽器裡讀取。即時 AI 分析、AI 挑例句和雲端存檔要 <a id="guest-in" href="login.html?next=index.html">登入</a> 後才能使用。</p>
+  <p id="guest" class="guest" hidden><strong>示範</strong>：下面是「高興／快樂」的示範結果，不用登入；示範裡的句子是教師自編的教學示例，不是 COCT 原句。想查自己的詞，在下面輸入需求；上傳的檔案不必登入，只在您的瀏覽器裡讀取。AI 功能要 <a id="guest-in" href="login.html?next=index.html">登入</a>。</p>
 <section id="query" class="band">
-  <p class="lead">用一句話描述你想觀察的用法。系統會先說明它要查什麼，你確認後，再依序到 COCT 取證，把下載檔放回來。統計完成後，會先整理分析結果，再依結果設計 DDL 學習。</p>
   <ol class="flow">
     <li id="s1" class="step">
       <h2>描述你想找的用法</h2>
       <form id="say"><input id="req" aria-label="描述你想觀察的用法" placeholder="例如：我要找名詞前形容詞「生」的用法" autocomplete="off"><button type="button" id="mic" aria-pressed="false" hidden>用說的</button><button class="go">整理需求</button></form>
       <p id="live" class="mute" aria-live="polite"></p>
       <p id="plan" class="plan" aria-live="polite">請用一句話描述要觀察的用法，再按「整理需求」。</p>
-      <div class="pair confirmrow"><button id="ok" type="button" class="go" disabled>確認</button><button id="redo" type="button">重新描述</button></div>
+      <div class="pair confirmrow" hidden><button id="ok" type="button" class="go" disabled>確認</button><button id="redo" type="button">重新描述</button></div>
       <p id="msg" class="mute" aria-live="polite"></p>
       <div id="card" hidden><input id="w1" aria-label="第一個詞" value=""><input id="w2" aria-label="第二個詞" value=""></div>
       <div class="pair" id="pre"><span class="mute">已有資料，可直接看結果：</span></div>
@@ -47,7 +46,7 @@
     <li id="s3" class="step" hidden>
       <h2>放回證據檔</h2>
       <p class="pair"><a class="go" href="https://bcoct.naer.edu.tw/cqpweb/" target="_blank" rel="noopener">前往 COCT（新分頁開啟）</a><select id="cn" hidden aria-hidden="true"><option value="書面語2026">書面語 2026</option><option value="口語2026">口語 2026</option></select></p>
-      <label id="bulk" class="bulk" for="bf"><b>把這次下載的檔案全部拖進來，或按這裡選檔</b><span class="mute">可以一次選多個。頻率分析、搭配詞、例句檔都可以，書面語和口語的檔案也可以一起放；檔名不必改。</span><input type="file" id="bf" multiple accept=".txt,.tsv,text/plain"></label>
+      <label id="bulk" class="bulk" for="bf"><b>檔案放置區：把這次下載的檔案全部拖進來，或按這裡選檔</b><span class="mute">可以一次選多個。頻率分析、搭配詞、例句檔都可以，書面語和口語的檔案也可以一起放；檔名不必改。</span><input type="file" id="bf" multiple accept=".txt,.tsv,text/plain"></label>
       <div id="chk" aria-live="polite"></div>
       <details id="paste" class="how"><summary>沒有檔案時：改用貼上文字</summary><p id="cnl" class="mute">貼上後，網頁會自動認出是書面語還是口語。</p>
       <div class="drops">

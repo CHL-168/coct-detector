@@ -108,7 +108,7 @@ function result() {
   <div class="two" style="margin-top:22px">${col(0)}${col(1)}</div>${o.both.length ? `<p><span class="mute">兩個詞都常見：</span>${o.both.map(E).join('、')}</p>` : ''}<p class="mute">系統依統計整理，是相對常見的程度，不表示另一個詞不能這樣用。</p>
   ${ctxBox(D.words.map((w, i) => ({ word: w, rows: CONC.k === D.words.join('/') && CONC.c[i] ? CONC.c[i].rows : null, ws: [...new Set([...o.side[i].flatMap((x) => x.ws), ...o.both])].slice(0, 12) })))}
   ${FD ? `<details class="how" style="margin-top:18px"><summary>後面緊接的詞（頻率分析檔）</summary>${frameHTML(FD, '詞')}</details>` : ''}
-  ${analysisHTML()}${digestHTML()}${ddlPlanHTML()}<p class="pair" style="margin-top:16px"><button id="mk" class="go" style="font-size:19px;padding:10px 24px">依分析結果設計 DDL 學習</button><button id="mkprev" type="button">預覽學生學習單</button></p>
+  ${analysisHTML()}${guestDemo() ? `<details class="how" style="margin-top:18px"><summary>逐步核對分析重點（教師用：逐點採用或修改分析）</summary>${digestHTML()}</details>` : digestHTML()}${ddlPlanHTML()}<p class="pair" style="margin-top:16px"><button id="mk" class="go" style="font-size:19px;padding:10px 24px">依分析結果設計 DDL 學習</button><button id="mkprev" type="button">預覽學生學習單</button></p>
   <details style="margin-top:18px"><summary>看附近最常見的詞和次數</summary><p class="mute">左右 3 詞內的共同出現次數，已略去「我、這、了」等功能詞。</p>${sm.map((c) => `<div class="sum"><h4>${E(c.name)}</h4><div class="two" style="margin:0">${[0, 1].map((i) => `<div><b class="w${'ab'[i]}">${E(D.words[i])}</b><p style="font-size:16px">${c.top[i].map(([w, k]) => `${E(w)} <small>${n0(k)}</small>`).join('　')}</p></div>`).join('')}</div></div>`).join('')}</details>`; segAll();
 }
 /* 重新歸納時，保留教師已採用的點 */
@@ -157,7 +157,7 @@ const coctGuide = (kind, back) => { const a = ACTS[kind], all = back && kind !==
 <li><b>登入，選 Standard query</b><div class="mock"><span class="tab on">Standard query</span><span class="tab">其他查詢</span></div><small>帳號密碼由您自己輸入，本頁不代為輸入。</small></li>
 <li><b>改成 CQP syntax，貼上查詢式，按「開始查詢」</b><div class="mock"><span class="opt off">Simple query</span><span class="opt on">CQP syntax ✓</span><span class="box">[word="…"]</span><span class="btn">開始查詢</span></div><small>預設常是 Simple query，一定要改。出現「Syntax error … your simple query」就是沒改。每按一次「開始查詢」算一次，每天最多 100 次。</small></li>
 ${steps.join('\n')}
-<li><b>${back ? '回到本頁，把檔案全部拖進大格子' : '在 COCT 頁面直接看結果'}</b><div class="mock"><span class="file">${back ? '⬇ 全部拖進來' : '👀 看次數與句子'}</span></div><small>${back ? '可以一次選多個檔案。網頁看內容自動分類，認出是哪個詞、哪一種檔、書面語還是口語，並列出檢查表。' : '這類查詢不必把檔案放回本頁；下載檔留作紀錄。'}</small></li>
+<li><b>${back ? '回到本頁，把檔案全部拖進「檔案放置區」' : '在 COCT 頁面直接看結果'}</b><div class="mock"><span class="file">${back ? '⬇ 全部拖進來' : '👀 看次數與句子'}</span></div><small>${back ? '可以一次選多個檔案。網頁看內容自動分類，認出是哪個詞、哪一種檔、書面語還是口語，並列出檢查表。' : '這類查詢不必把檔案放回本頁；下載檔留作紀錄。'}</small></li>
 </ol></section>`; };
 function confirm() {
   FD = null; FX = null;
@@ -193,7 +193,8 @@ let FRAME = null, MODE = null, FORM = null;
 $('pre').insertAdjacentHTML('beforeend', SETS.map((d, i) => `<button type="button" data-i="${i}">${E(d.words.join('／'))}</button>`).join(''));
 $('pre').onclick = (e) => { const i = e.target.dataset.i; if (i == null) return; const w = SETS[i].words; $('req').value = `${w[0]}和${w[1]}有什麼不同？`; $('w1').value = w[0]; $('w2').value = w[1]; FRAME = null; FORM = null; MODE = 'compare'; $('plan').textContent = `我會比較「${w[0]}」和「${w[1]}」的用法差異。`; setOk(true); confirm(); };
 const INTENT = /比較|差異|差別|不同|一樣|相同|有什麼差|對比|對照|比一比|比比|區別|區分|分辨|怎麼分/;
-const setOk = (on) => { $('ok').disabled = !on; };
+/* 還沒輸入需求前，不顯示「確認／重新描述」，畫面少一點東西 */
+const setOk = (on) => { $('ok').disabled = !on; document.querySelector('.confirmrow').hidden = !on && !$('req').value.trim(); };
 const INTRO = '請用一句話描述要觀察的用法，再按「整理需求」。';
 const parse = () => {
   const txt = $('req').value, fm = Obs.parseFormula(txt);
@@ -262,7 +263,7 @@ async function readConcFile(f, prog) {
   rest += dec.decode(); if (rest) sm.add(rest);
   return sm.done();
 }
-/* 一個大格子：使用者把這次下載的檔案全部拖進來，網頁看內容分類（哪一種檔、哪個詞、書面語或口語），列出檢查表。
+/* 檔案放置區（一個大格子）：使用者把這次下載的檔案全部拖進來，網頁看內容分類（哪一種檔、哪個詞、書面語或口語），列出檢查表。
    頻率分析與搭配詞檔存全文；例句檔逐段讀、隨機留 1000 句。書面語必有一列；放了口語檔才多一列口語，兩個語料庫都齊才做語體比較。 */
 let BULK = [], FD = null, FX = null; /* FX：頻率分析查法時，各詞的例句（放在名詞底下） */
 const KINDS = [['breakdown', '頻率分析'], ['colloc', '搭配詞'], ['lines', '例句']], CORP = ['書面語2026', '口語2026'];
@@ -433,11 +434,18 @@ function drawSingle() {
 const GLOSS_TIP = '滑鼠停在詞上（手機點一下）可看拼音、TBCL 級別與英文簡譯。';
 const ctxLine = (t, a, b) => `<span class="ctx" data-k="${E(a)}|${E(b || '')}">${E(t).split(E(a)).map((p) => (b ? p.split(E(b)).join(`<span class="kc">${E(b)}</span>`) : p)).join(`<span class="kt">${E(a)}</span>`)}</span>`;
 function ctxBox(list) {
-  const col = (x, i) => { const it = Obs.collocContext(x.word, x.rows, x.ws);
-    return `<div class="w${'ab'[i]}"><h4>「${E(x.word)}」</h4>${it.length ? `<dl class="ctxl">${it.map((c) => `<dt>${E(c.w)} <small>例句檔中 ${n0(c.n)} 句</small></dt>${c.lines.map((l) => `<dd>${ctxLine(l, x.word, c.w)}</dd>`).join('')}`).join('')}</dl>`
-      : x.rows ? '<p class="mute">例句檔裡沒有找到這些搭配詞的句子。例句檔只隨機取 1,000 句，次數少的搭配詞可能剛好沒抽到。</p>'
-      : `<p class="mute">把「${E(x.word)}」的例句檔（concordance.txt）一起放進上面的大格子，這裡就會列出每個搭配詞的原句。</p>`}</div>`; };
-  return `<details class="how ctxbox" open style="margin-top:18px"><summary>搭配詞的上下文（COCT 原句）</summary><p class="mute">每個搭配詞列出最多 2 句同時有目標詞與搭配詞的原句，<span class="kt">目標詞</span>與<span class="kc">搭配詞</span>標色。${GLOSS_TIP}</p><div class="${list.length > 1 ? 'two' : ''}" style="margin:0">${list.map(col).join('')}</div><p class="mute">英文簡譯取自 CC-CEDICT（CC BY-SA 4.0），是詞的常見意思，不一定是這一句的意思。</p></details>`;
+  /* 還沒放例句檔：示範資料改用教師自編的示範句；使用者自己的詞只留一行說明，收起來 */
+  let demo = false;
+  if (!list.some((x) => x.rows && x.rows.length)) {
+    const L = guestDemo() && (globalThis.DEMO_LINES || {})[D.words.join('/')];
+    if (!L) return `<details class="how ctxbox" style="margin-top:18px"><summary>點開看：這些搭配詞放回句子裡</summary><p class="mute">要看原句，請到 COCT 下載${list.map((x) => `「${E(x.word)}」`).join('和')}的例句檔（concordance.txt），放進上面第 2 步的「檔案放置區」，這裡就會列出每個搭配詞的原句。</p></details>`;
+    const all = Object.values(L).flatMap((x) => [...x.lines, ...x.test]);
+    list = list.map((x) => ({ ...x, rows: all.filter((t) => t.includes(x.word)).map((t) => ({ t })) })); demo = true;
+  }
+  const col = (x, i) => { const it = Obs.collocContext(x.word, x.rows, x.ws).slice(0, 8);
+    return `<div class="w${'ab'[i]}"><h4>「${E(x.word)}」</h4>${it.length ? `<dl class="ctxl">${it.map((c) => `<dt>${E(c.w)}${demo ? '' : ` <small>例句檔中 ${n0(c.n)} 句</small>`}</dt>${c.lines.map((l) => `<dd>${ctxLine(l, x.word, c.w)}</dd>`).join('')}`).join('')}</dl>`
+      : `<p class="mute">${demo ? '示範句裡沒有這些搭配詞。' : '例句檔裡沒有找到這些搭配詞的句子。例句檔只隨機取 1,000 句，次數少的搭配詞可能剛好沒抽到。'}</p>`}</div>`; };
+  return `<details class="how ctxbox" style="margin-top:18px"><summary>點開看：這些搭配詞放回句子裡（${demo ? '示範：教師自編句，不是 COCT 原句' : 'COCT 原句'}）</summary><p class="mute">上面列出的搭配詞，放回句子裡看：<span class="kt">目標詞</span>和<span class="kc">搭配詞</span>標了顏色。${GLOSS_TIP}</p><div class="${list.length > 1 ? 'two' : ''}" style="margin:0">${list.map(col).join('')}</div><p class="mute">英文簡譯取自 CC-CEDICT（CC BY-SA 4.0），是詞的常見意思，不一定是這一句的意思。</p></details>`;
 }
 /* 英文簡譯：詞典第一次用到才載入（約 2 MB）；句子用詞典最長比對切詞，目標詞與搭配詞固定成一個詞 */
 const GL = { st: 0, cb: [] };
