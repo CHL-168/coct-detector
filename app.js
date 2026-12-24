@@ -81,14 +81,15 @@ function analysisHTML() {
   const r = reportNow(), demo = guestDemo();
   const pos = r.collocations.pos.length ? `<table class="sg"><thead><tr><th>詞在句子裡的用法</th><th class="wa">${E(D.words[0])}</th><th class="wb">${E(D.words[1])}</th></tr></thead><tbody>${r.collocations.pos.map((x) => `<tr><td>${E(x.name)}<br><small>${E(x.plain)}</small></td><td>${x.pct[0]}%</td><td>${x.pct[1]}%</td></tr>`).join('')}</tbody></table>` : '<p class="mute">這組資料沒有詞類統計。</p>';
   return `<section id="airep" aria-label="AI 語料分析結果"><h3>${r.source === 'statistics' ? '語料分析結果<small class="mute">（系統依統計整理，尚未使用 AI）</small>' : demo ? '語料分析結果<small class="mute">（示範：預先寫好的分析）</small>' : 'AI 語料分析結果'}</h3>
-  <p class="mute">${demo ? '示範模式顯示的是依「高興／快樂」統計預先寫好的分析，不是即時呼叫 AI。' : `${E(r.source)}。`} ${E(r.note)} 登入後可請 AI 依這次統計重新分析。</p>
+  <article class="core1"><h4>核心語義／語用差異</h4><p>${E(r.core.semantic)}</p><p>${E(r.core.pragmatic)}</p></article>
+  <details class="how" style="margin-top:12px"><summary>看完整分析：搭配詞與詞性、TBCL 分級、教學建議</summary>
+  <p class="mute">${demo ? '示範模式顯示的是依「高興／快樂」統計預先寫好的分析，不是即時呼叫 AI。' : `${E(r.source)}。`} ${E(r.note)}</p>
   <div class="rep">
-    <article><h4>核心語義／語用差異</h4><p>${E(r.core.semantic)}</p><p>${E(r.core.pragmatic)}</p></article>
     <article><h4>顯著搭配詞與詞性對照</h4><p><span class="wa">「${E(D.words[0])}」較突出：</span>${r.collocations.a.map(E).join('、') || '（無）'}</p><p><span class="wb">「${E(D.words[1])}」較突出：</span>${r.collocations.b.map(E).join('、') || '（無）'}</p>${r.collocations.both.length ? `<p><span class="mute">兩個詞都常見：</span>${r.collocations.both.map(E).join('、')}</p>` : ''}${pos}</article>
     <article><h4>TBCL 詞彙／語法分級摘要</h4><p>${E(r.tbcl.summary)}</p><p>${r.tbcl.vocab.slice(0, 10).map((x) => `${E(x.w)}${x.level ? `（第 ${x.level} 級）` : ''}`).join('、') || '（尚無分級詞）'}</p>${r.tbcl.grammar.length ? `<ul>${r.tbcl.grammar.map((x) => `<li>${E(x.name)}（第 ${x.level} 級）</li>`).join('')}</ul>` : ''}</article>
     <article><h4>學習者常見混淆點與教學建議</h4><ol>${r.confusion.map((x) => `<li>${E(x.point)}${x.teach && x.teach !== x.point ? `<br><small>建議：${E(x.teach)}</small>` : ''}</li>`).join('')}</ol></article>
   </div>
-  ${r.limits.length ? `<p class="mute">還不能確定的事：${r.limits.map(E).join('；')}</p>` : ''}</section>`;
+  ${r.limits.length ? `<p class="mute">還不能確定的事：${r.limits.map(E).join('；')}</p>` : ''}</details></section>`;
 }
 function ddlPlanHTML() {
   const plan = Obs.ddlFromAnalysis(D, reportNow(), opt());
@@ -103,9 +104,11 @@ function digestHTML() {
 }
 function result() {
   if (!ready) { $('res').innerHTML = ''; return; }
-  EV = Obs.evidence(D, opt()); const o = Obs.outline(D, opt()), sm = Obs.summary(D), col = (i) => `<div class="ol w${'ab'[i]}"><h4>${E(D.words[i])}</h4><dl>${o.side[i].map((x) => `<dt>${x.t}</dt><dd>${x.ws.map(E).join('、')}</dd>`).join('') || '<dd>沒有明顯較突出的詞</dd>'}</dl></div>`;
+  EV = Obs.evidence(D, opt()); const o = Obs.outline(D, opt()), sm = Obs.summary(D), grp = (xs) => xs.map((x) => `<dt>${x.t}</dt><dd>${x.ws.map(E).join('、')}</dd>`).join(''),
+    col = (i) => `<div class="ol w${'ab'[i]}"><h4>${E(D.words[i])}</h4><dl>${grp(o.side[i].slice(0, 1)) || '<dd>沒有明顯較突出的詞</dd>'}</dl></div>`,
+    more = o.side.some((x) => x.length > 1) || o.both.length;
   $('res').innerHTML = `<h3>查詢結果</h3>${sm.map((c) => `<p class="hit"><b>${E(c.name)}</b>${[0, 1].map((i) => `<span class="w${'ab'[i]}">${E(D.words[i])} <span class="n">${n0(c.hits[i])}</span> 次${c.pm ? ` <small>每 100 萬詞 ${c.pm[i].toFixed(1)} 次</small>` : ''}</span>`).join('')}</p>${((v) => { const m = Math.max(...v) || 1; return `<div class="hb" aria-hidden="true">${[0, 1].map((i) => `<div class="br ${'ab'[i]}"><i style="width:${Math.max(1, 100 * v[i] / m)}%"></i><span></span></div>`).join('')}</div>`; })(c.pm || c.hits)}`).join('')}
-  <div class="two" style="margin-top:22px">${col(0)}${col(1)}</div>${o.both.length ? `<p><span class="mute">兩個詞都常見：</span>${o.both.map(E).join('、')}</p>` : ''}<p class="mute">系統依統計整理，是相對常見的程度，不表示另一個詞不能這樣用。</p>
+  <div class="two" style="margin-top:22px">${col(0)}${col(1)}</div>${more ? `<details class="how" style="margin-top:12px"><summary>看更多：前面、後面常有的詞</summary><div class="two" style="margin:0">${[0, 1].map((i) => `<div class="ol w${'ab'[i]}"><h4>${E(D.words[i])}</h4><dl>${grp(o.side[i].slice(1)) || '<dd>（沒有）</dd>'}</dl></div>`).join('')}</div>${o.both.length ? `<p><span class="mute">兩個詞都常見：</span>${o.both.map(E).join('、')}</p>` : ''}</details>` : ''}<p class="mute">這些是比較常見的詞，不表示另一個詞不能這樣用。</p>
   ${ctxBox(D.words.map((w, i) => ({ word: w, rows: CONC.k === D.words.join('/') && CONC.c[i] ? CONC.c[i].rows : null, ws: [...new Set([...o.side[i].flatMap((x) => x.ws), ...o.both])].slice(0, 12) })))}
   ${FD ? `<details class="how" style="margin-top:18px"><summary>後面緊接的詞（頻率分析檔）</summary>${frameHTML(FD, '詞')}</details>` : ''}
   ${analysisHTML()}${guestDemo() ? `<details class="how" style="margin-top:18px"><summary>逐步核對分析重點（教師用：逐點採用或修改分析）</summary>${digestHTML()}</details>` : digestHTML()}${ddlPlanHTML()}<p class="pair" style="margin-top:16px"><button id="mk" class="go" style="font-size:19px;padding:10px 24px">依分析結果設計 DDL 學習</button><button id="mkprev" type="button">預覽學生學習單</button></p>
@@ -195,7 +198,7 @@ $('pre').onclick = (e) => { const i = e.target.dataset.i; if (i == null) return;
 const INTENT = /比較|差異|差別|不同|一樣|相同|有什麼差|對比|對照|比一比|比比|區別|區分|分辨|怎麼分/;
 /* 還沒輸入需求前，不顯示「確認／重新描述」，畫面少一點東西 */
 const setOk = (on) => { $('ok').disabled = !on; document.querySelector('.confirmrow').hidden = !on && !$('req').value.trim(); };
-const INTRO = '請用一句話描述要觀察的用法，再按「整理需求」。';
+const INTRO = '';
 const parse = () => {
   const txt = $('req').value, fm = Obs.parseFormula(txt);
   FORM = null; FRAME = null; MODE = null; NEED = needFrom(txt); setOk(true);

@@ -241,7 +241,8 @@ footer{border-top:1.5px solid var(--line);font-size:14px;color:var(--mute)}
 /* 以下取自偵探社版：標誌、逐點核對、採用／不用按鈕、拼音與母語解釋、語料標籤 */
 #top img{box-shadow:0 2px 0 rgba(0,0,0,.2)}
 @media (max-width:560px){#top img{float:none!important;display:block;margin:0 0 12px!important}}
-.plan{font-size:19px;font-weight:700;color:var(--ink);margin:0 0 10px;min-height:1.6em}
+.plan{font-size:19px;font-weight:700;color:var(--ink);margin:0 0 10px}
+.plan:empty{display:none}
 .confirmrow{margin:4px 0 6px}
 .coct-guide ol{padding-left:1.4em}
 button[data-dg=no],button[data-st=no]{color:var(--mute);border-color:var(--line)}
@@ -359,3 +360,6 @@ a.go { display: inline-block; padding: 9px 16px; border-radius: 8px; text-decora
 .cz [data-v="0"][aria-pressed=true]{background:var(--a);border-color:var(--a);color:#fff}
 .cz [data-v="1"][aria-pressed=true]{background:var(--b);border-color:var(--b);color:#fff}
 .hint{background:var(--soft);border-left:4px solid var(--gold);padding:6px 12px;border-radius:0 6px 6px 0}
+
+.core1{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin-top:8px}
+.core1 p{font-size:18px;margin:6px 0}
