@@ -75,7 +75,8 @@ footer{border-top:1.5px solid var(--line);font-size:14px;color:var(--mute)}
 #pre{font-size:16px}
 #pre button{background:var(--panel);font-weight:500;border-color:var(--line);border-radius:999px;padding-inline:18px}
 #pre button:hover{border-color:var(--ink)}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;align-items:start}
+.cards .coct-guide{grid-column:1/-1}
 .card{background:var(--panel);border:1.5px solid var(--line);border-top:8px solid var(--line);border-radius:var(--r);padding:16px 18px;display:grid;gap:8px;align-content:start}
 .card.wa{border-top-color:var(--a)}.card.wb{border-top-color:var(--b)}
 .card h3{font-size:21px}
@@ -363,3 +364,5 @@ a.go { display: inline-block; padding: 9px 16px; border-radius: 8px; text-decora
 
 .core1{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin-top:8px}
 .core1 p{font-size:18px;margin:6px 0}
+/* 查詢式下方已有圖解步驟卡時，不再重複文字版操作步驟 */
+#qs:has(.coct-guide) + details.how{display:none}

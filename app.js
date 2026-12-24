@@ -182,9 +182,11 @@ function confirm() {
     $('hot').textContent = Obs.loadAdvice(w); $('hot').hidden = !$('hot').textContent; $('l1').textContent = `「${w[0]}」的下載檔`; $('t1').value = ''; BIG[1] = BIG[2] = null; resetBulk(); fileStatus(1);
     go('query'); return;
   }
-  const d = FRAME ? null : SETS.find((x) => [...x.words].sort().join() === [...w].sort().join()); WORDS = w; ready = !!d; $('s2').hidden = $('s3').hidden = !!d;
-  if (d) { D = d; $('qs').innerHTML = ''; $('msg').textContent = `已有${d.corpora.map((c) => c.name).join('和')}的查詢結果。`; } else {
-    $('msg').textContent = '這組詞還沒有結果，請依下面步驟查詢。'; /* 兩個詞都查「後面接名詞」時，各組一個查詢式 */
+  const d = FRAME ? null : SETS.find((x) => [...x.words].sort().join() === [...w].sort().join()); WORDS = w; ready = !!d; $('s2').hidden = $('s3').hidden = false;
+  /* 已有資料的詞組也照樣顯示第 2、3 步（查詢式與檔案放置區），讀者可以自己走一次；上傳後結果換成自己的 */
+  if (d) D = d;
+  {
+    $('msg').textContent = d ? '下面已經有這組詞的示範結果。想自己試一次：照第 2、3 步，到 COCT 查詢、下載檔案，再放進檔案放置區，結果就會換成您的。' : '這組詞還沒有結果，請依下面步驟查詢。'; /* 兩個詞都查「後面接名詞」時，各組一個查詢式 */
     const qq = FRAME ? w.map((x) => ({ simple: Obs.frameQuery({ ...FRAME, target: x }) })) : Obs.queries(w);
     $('qs').innerHTML = qq.map((q, i) => `<div class="card w${'ab'[i]}"><h3>「${E(w[i])}」${FRAME ? '＋名詞' : ''}</h3><code>${E(q.cqp || q.simple)}</code><button data-q="${E(q.cqp || q.simple)}">複製查詢式</button></div>`).join('') + coctGuide(FRAME ? 'breakdown' : 'colloc', true);
     $('hot').textContent = Obs.loadAdvice(w); $('hot').hidden = !$('hot').textContent; $('l1').textContent = `「${w[0]}」的下載檔`; $('l2').textContent = `「${w[1]}」的下載檔`; resetBulk(); [1, 2].forEach((i) => { $('t' + i).value = ''; fileStatus(i); });
@@ -656,6 +658,7 @@ if (window.SB_SESSION) pull();
     el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1500);
   }).observe(el, { childList: true, characterData: true, subtree: true });
 });
-const guest = () => { if (window.claude || window.SB_SESSION) return; $('guest').hidden = false; };
+/* 訪客一進來就看到完整步驟：第 1 步已填好「高興和快樂」，第 2 步有查詢式可複製，第 3 步有檔案放置區，下面是示範結果 */
+const guest = () => { if (window.claude || window.SB_SESSION) return; $('guest').hidden = false; if (!$('req').value.trim() && guestDemo() && face === 'query') $('pre').querySelector('[data-i="0"]').click(); };
 window.addEventListener('sb-guest', guest); if (window.SB_GUEST) guest();
 }
