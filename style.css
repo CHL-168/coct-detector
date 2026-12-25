@@ -282,7 +282,7 @@ rt{font-size:16px;font-weight:400;color:var(--mute);letter-spacing:.02em}
 .brand-logo { width: 96px; height: 96px; border-radius: 18px; flex: none; }
 .brand h1 { margin-top: 0; }
 .guest { background: #F4F1EA; color: #1F2A24; border-left: 4px solid #E0A956; padding: 10px 14px; margin: 18px max(16px,calc((100vw - 1120px)/2)) 0; border-radius: 6px; }
-.pipe { list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 18px max(16px, calc((100vw - 1120px) / 2)) 0; padding: 0; }
+.pipe { list-style: none; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin: 18px max(16px, calc((100vw - 1120px) / 2)) 0; padding: 0; }
 .pipe li { background: var(--panel); border: 1.5px solid var(--line); border-radius: 10px; padding: 10px 12px; display: grid; gap: 2px; }
 .pipe li b { font-size: 16px; }
 .pipe li span { color: var(--mute); font-size: 15px; }
@@ -576,9 +576,6 @@ table.look select{font-size:15px}
 @media (max-width:900px){.tvcols{grid-template-columns:1fr}}
 .tvn button[aria-pressed="true"] small{color:#fff;opacity:.9}
 .tvls .tvb button{font-size:15px;padding:3px 12px;min-height:0;min-width:0}
-.tvls li{display:grid;grid-template-columns:1fr auto;column-gap:12px}
-.tvls .tvt,.tvls .tvw{grid-column:1}
-.tvls .tvb{grid-column:2;grid-row:1 / span 2;align-self:start;margin:0}
 .tvls{list-style:none;padding-left:0;counter-reset:tv}
 .tvls li{counter-increment:tv}
 .tvls .tvt::before{content:counter(tv) ". ";font-weight:700;color:var(--mute)}
@@ -605,3 +602,33 @@ table.look select{font-size:15px}
 .ansai{margin:12px 0;padding:12px 16px;border-left:6px solid var(--gold);background:var(--panel);border-radius:var(--r)}
 .ansai .aiout{white-space:pre-wrap;margin-top:10px;line-height:1.8}
 @media (max-width:640px){.clsi{grid-template-columns:1fr}}
+
+/* 核對區：不再套用 band 的左右邊界（外層已有），例句欄與預覽欄各半 */
+.tv{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:20px 24px;margin:0 0 16px}
+.tv.ok{border-left:6px solid var(--brand)}
+.tvcols{gap:28px}
+.tvls .tvb{margin-top:6px}
+.tvprev{max-height:none;min-height:420px}
+.prevnote{margin:0 0 12px}
+/* 全部確認後的下一步 */
+.next{background:var(--panel);border:2px solid var(--brand);border-radius:var(--r);padding:18px 24px;margin:0 0 16px}
+.next h3{margin:0 0 10px}
+.next>ol{margin:0;padding-left:26px;display:grid;gap:14px}
+.next>ol>li>b{font-size:19px}
+.next p{margin:4px 0}
+.next button{margin:4px 8px 0 0}
+/* 學生怎麼做、下載版說明 */
+.stu{margin-top:12px;padding:10px 14px;border-left:4px solid var(--gold);background:var(--bg);border-radius:6px}
+.stus{margin:6px 0;padding-left:24px}
+.stus li{margin:3px 0}
+/* 投影給全班 */
+.proj{position:fixed;inset:0;z-index:9999;background:#fff;color:#1d2b25;display:flex;align-items:center;justify-content:center;padding:4vh 4vw;overflow:auto}
+.proj .pjx{position:absolute;top:16px;right:16px;font-size:18px}
+.pjb{display:grid;grid-template-columns:minmax(240px,38vh) 1fr;gap:5vw;align-items:center;max-width:1400px;width:100%}
+.pjq svg{width:100%;height:auto;display:block}
+.pjt{font-size:clamp(22px,3vw,40px);font-weight:700;margin:0}
+.pjc{font-size:clamp(64px,10vw,160px);font-weight:900;letter-spacing:.12em;margin:.1em 0;font-family:ui-monospace,Menlo,monospace;color:#1F4E3D}
+.pjl{font-size:clamp(16px,1.6vw,24px);word-break:break-all;margin:0 0 .8em}
+.proj ol{font-size:clamp(20px,2.2vw,34px);line-height:1.6;padding-left:1.4em;margin:0}
+.pjd{font-size:clamp(18px,1.8vw,28px);margin-top:.6em;font-weight:700}
+@media (max-width:800px){.pjb{grid-template-columns:1fr}.pipe{grid-template-columns:1fr 1fr}}

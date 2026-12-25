@@ -105,6 +105,9 @@ t('詞彙差異轉成 DDL 發現點：觀察詞取例子裡的搭配詞，提問
   A(Array.isArray(ps[0].bars) && Array.isArray(ps[0].look) && Array.isArray(ps[0].grammar));
   A(ps[1].title.includes('較常用於書面'));
   A.equal(O.diffPoints(d, diff, [1], {}).length, 1);
+  /* AI 的說法已經以詞開頭時，不再重複詞 */
+  const dup = O.diffPoints(d, { items: [{ topic: 't', a: '「愛惜」較凸顯保護', b: '珍惜較凸顯價值', egA: [], egB: [] }] }, [0], {});
+  A.equal(dup[0].teach[0], '「愛惜」較凸顯保護'); A.equal(dup[0].teach[1], '「珍惜」較凸顯價值');
   /* 沒有搭配詞的差異點（例如語體）：例句只要含目標詞即可 */
   A.equal(ps[1].any, true);
   const c = O.exampleCandidates(d, [ps[1]], [{ rows: [{ t: '我們要好好愛惜自己的身體和健康。' }] }, { rows: [{ t: '大家都很珍惜這次難得的見面機會。' }] }], { per: 3 });

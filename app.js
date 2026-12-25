@@ -664,7 +664,8 @@ function drawFrame() {
 let CUR = 0;
 function flowHTML() {
   const from = dfOn() && digest() && digest().diff ? `這份學習單的發現點來自「詞彙差異說明」的勾選（${P.length} 點）。<button type="button" data-df-back>回看結果修改</button>` : LKUSED ? `這份學習單的發現點來自分析摘要的勾選（${P.length}／3）。<button type="button" data-lk-back>回分析摘要修改</button>` : '';
-  const can = P.length && (concs(D.words)[0] || concs(D.words)[1]);
+  const can = P.length && (concs(D.words)[0] || concs(D.words)[1]), st = P.map((q) => Obs.status(q, rev())), ok = st.filter((x) => x === 'ok').length;
+  if (P.length && ok && st.every((x) => x !== 'todo')) return `<div class="flow">${from ? `<p class="lkfrom">${from}</p>` : ''}${nextHTML(ok)}</div>`;
   return `<div class="band flow">${from ? `<p class="lkfrom">${from}</p>` : ''}<p><span id="flowst" role="status">${E(FLOW || (can ? '可以請 AI 一次做完初稿：先挑例句，再寫提問。' : '左邊是例句，右邊是學生會看到的樣子。'))}</span>${can ? ' <button type="button" data-flow>請 AI 重做初稿</button>' : ''}</p></div>`;
 }
 const splitL = (t) => String(t || '').split('\n').map((x) => x.trim()).filter(Boolean);
@@ -674,10 +675,19 @@ function tvLines(p, kind) {
   if (!ls.length) return `<p class="mute">還沒有句子。${concs(D.words)[0] || concs(D.words)[1] ? '可以按上面的「請 AI 重做初稿」。' : '請先放入例句檔，或到下面「進階」自己貼句子。'}</p>`;
   return `<ol class="tvls">${ls.map((x, i) => { const raw = Obs.tagged(x).t, hard = Obs.over(raw.replace(/〔…〕/g, ''), opt(), D.words).over; return `<li><span class="tvt">${hiW(x)}</span><span class="tvw">${why[raw] ? `<small>AI：${E(why[raw])}</small>` : ''}${hard.length ? `<small class="wa">較難：${E(hard.join('、'))}</small>` : ''}</span><span class="tvb"><button type="button" data-swap="${i}" data-kind="${kind}">換一句</button><button type="button" data-del="${i}" data-kind="${kind}" aria-label="刪除第 ${i + 1} 句">刪</button></span></li>`; }).join('')}</ol>`;
 }
+/* 全部確認後的下一步：先預覽，再發給學生（線上或下載），最後收回答案 */
+function nextHTML(ok) {
+  return `<section class="next" aria-label="接下來"><h3>✓ ${P.length} 個發現點都確認了（採用 ${ok} 個）。接下來：</h3><ol>
+    <li><b>預覽整份學習單</b><p>看學生從頭到尾會看到什麼：猜一猜 → 看例句 → 逐步提問 → 驗一驗 → 用一用。</p><button type="button" class="go" data-nx="prev">預覽學習單</button></li>
+    <li><b>發給學生</b>（二選一）<p><b>線上作答</b>（建議，要登入）：產生班級代碼、網址和 QR code，學生交的答案會回到您這裡。</p><button type="button" data-nx="send">發給學生（線上）</button>
+      <p><b>下載互動學習單</b>：放到班級平台，學生用瀏覽器打開；做完可以按「交給老師」（要先發過班級代碼）或「複製我的答案」。</p><button type="button" data-nx="dl">下載互動學習單（HTML）</button></li>
+    <li><b>收回答案</b><p>在「學生作答」看全班依發現點排列的規則、驗一驗答對率，也可以請 AI 歸納全班。</p><button type="button" data-nx="ans">看學生作答</button></li></ol>
+    <p class="mute">要修改某一點，點上面的發現點標籤；要重新挑例句和提問，按 <button type="button" data-flow>請 AI 重做初稿</button></p></section>`;
+}
 function tView(p) {
   const st = Obs.status(p, rev());
   return `<nav class="tvn" aria-label="發現點">${P.map((q, j) => { const s2 = Obs.status(q, rev()); return `<button type="button" data-pt="${j}" aria-pressed="${j === CUR}"><span>${j + 1}</span> ${E(q.stitle || q.title)} <small class="s-${s2}">${s2 === 'ok' ? '已採用' : s2 === 'no' ? '不用' : '待確認'}</small></button>`; }).join('')}</nav>
-  <section class="band tv ${st}" data-tv="${E(p.id)}"><header><span class="mute">發現點 ${CUR + 1}／${P.length}</span><h3>${E(p.title)}</h3><ul class="tvteach">${p.teach.map((t) => `<li>${E(t)}</li>`).join('')}</ul></header>
+  <section class="tv ${st}" data-tv="${E(p.id)}"><header><span class="mute">發現點 ${CUR + 1}／${P.length}</span><h3>${E(p.title)}</h3><ul class="tvteach">${p.teach.map((t) => `<li>${E(t)}</li>`).join('')}</ul></header>
   <div class="tvcols"><div class="tvl"><h4>學生觀察用的例句</h4>${tvLines(p, 'lines')}<h4>驗一驗用的新句子</h4>${tvLines(p, 'test')}<p id="tvmsg" class="mute" role="status"></p></div>
   <div class="tvr"><h4>學生會看到</h4><div id="tvprev" class="tvprev"></div></div></div>
   <div class="tvd"><button type="button" class="go" data-okn>採用，下一點</button><button type="button" data-non>不用這一點</button><span class="mute">${st === 'ok' ? '這一點已採用。' : st === 'no' ? '這一點不用。' : ''}</span></div>
@@ -692,6 +702,7 @@ let tvT = 0; const tvSync = (p) => { clearTimeout(tvT); tvT = setTimeout(() => {
 function tvClick(e) {
   const t = e.target.closest('button'); if (!t) return false; const d = t.dataset, p = P[CUR];
   if (d.pt != null) { CUR = +d.pt; draw(); return true; }
+  if (d.nx) { if (d.nx === 'dl') { $('exp').click(); return true; } tab = d.nx === 'ans' ? 'answers' : 'student'; draw(); const el = d.nx === 'send' ? document.querySelector('.clsp') : $('student'); if (el) el.scrollIntoView({ block: 'start' }); return true; }
   if ('flow' in d) { runFlow(); return true; }
   if ('dfBack' in d) { face = 'query'; WS.m = 4; draw(); const w = document.querySelector('#wz [data-w="4"]'); if (w && !w.disabled) w.click(); const x = $('wdiff'); if (x) x.scrollIntoView({ block: 'start' }); return true; }
   if (!p) return false;
@@ -719,17 +730,30 @@ async function loadClasses(force) {
   } catch (x) { CLS = { ...CLS, k, busy: false, msg: '讀不到線上學習單，請稍後再試。' }; }
   if (key() === k && face === 'ddl' && (tab === 'student' || tab === 'answers')) draw();
 }
+const STU = (code) => `<ol class="stus"><li>開網址、掃 QR code，或到學生頁輸入班級代碼 <b>${E(code)}</b>。不用帳號。</li><li>照頁面做：猜一猜 → 看例句 → 逐步提問 → 驗一驗 → 用一用。進度會自動存在自己的裝置。</li><li>最後一頁寫座號或暱稱（不要寫真實姓名），按「交給老師」。截止前可以修改後再交。</li></ol>`;
+const dueT = (c) => new Date(c.expires_at).toLocaleDateString('zh-TW');
+const NOTICE = (c) => `【華語學習單：${c.title}】\n請打開 ${ClassNet.link(c.code)}\n（或打開 ${ClassNet.link('').replace(/\?c=$/, '')}，輸入班級代碼 ${c.code}）\n1. 不用帳號，用手機、平板或電腦都可以。\n2. 照頁面做：猜一猜 → 看例句 → 逐步提問 → 驗一驗 → 用一用。進度會自動存起來。\n3. 最後一頁寫座號或暱稱（不要寫真實姓名），按「交給老師」。\n截止：${dueT(c)}`;
+const DLMSG = () => `【華語學習單：${D.words[1] ? `${D.words[0]}和${D.words[1]}有什麼不同` : `${D.words[0]}怎麼用`}】\n1. 下載附件的 HTML 檔，用瀏覽器（Chrome、Safari、Edge）打開。\n2. 照頁面做：猜一猜 → 看例句 → 逐步提問 → 驗一驗 → 用一用。進度會存在這台裝置。\n3. 最後一頁${liveCls().length ? '寫座號或暱稱（不要寫真實姓名），按「交給老師」；連不上網時，按「複製我的答案」貼到班級平台。' : '按「複製我的答案」，貼到班級平台交給老師。'}`;
+function project(c) {
+  const link = ClassNet.link(c.code), el = document.createElement('div'); el.className = 'proj'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', '投影給全班');
+  el.innerHTML = `<button type="button" class="pjx" aria-label="關閉">關閉 ✕</button><div class="pjb"><div class="pjq">${qrSVG(link)}</div><div><p class="pjt">${E(c.title)}</p><p class="pjc">${E(c.code)}</p><p class="pjl">${E(link)}</p>
+    <ol><li>掃 QR code，或打開網址輸入代碼。不用帳號。</li><li>猜一猜 → 看例句 → 逐步提問 → 驗一驗 → 用一用。</li><li>最後一頁寫座號或暱稱，按「交給老師」。</li></ol><p class="pjd">截止：${E(dueT(c))}</p></div></div>`;
+  const close = () => { el.remove(); removeEventListener('keydown', esc); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); }, esc = (e) => { if (e.key === 'Escape') close(); };
+  el.querySelector('.pjx').onclick = close; addEventListener('keydown', esc); document.body.appendChild(el); el.querySelector('.pjx').focus();
+  if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
+}
 const liveCls = () => CLS.k === key() ? CLS.list.filter((x) => new Date(x.expires_at) > new Date()) : [];
 function classPanelHTML() {
-  if (!cloud()) return `<div class="band clsp"><h3>發給學生</h3><p class="mute">登入後，可以把這份學習單發給學生：學生用班級代碼線上作答，做完按「交給老師」，您在「學生作答」看全班的歸納。沒有登入時，可以用上面的「下載互動學習單」。</p></div>`;
+  if (!cloud()) return `<div class="band clsp"><h3>發給學生</h3><p class="mute">登入後，可以把這份學習單發給學生：學生用班級代碼線上作答，做完按「交給老師」，您在「學生作答」看全班的歸納。沒有登入時，可以用上面的「下載互動學習單（HTML）」放到班級平台，學生做完按「複製我的答案」交給老師。</p><button type="button" id="dlmsg">複製給學生的說明（下載版）</button></div>`;
   if (CLS.k !== key()) loadClasses();
   const row = (c) => { const link = ClassNet.link(c.code), n = CLS.counts[c.id] || 0, live = new Date(c.expires_at) > new Date(); return `<li class="clsi ${live ? '' : 'off'}" data-cid="${E(c.id)}"><div class="qr" aria-hidden="true">${live ? qrSVG(link) : ''}</div><div><p class="code">${E(c.code)}</p><p><a href="${E(link)}" target="_blank" rel="noopener">${E(link)}</a> <button type="button" data-ccopy="${E(link)}">複製網址</button></p>
     <p><label>截止日 <input type="date" data-cdue value="${E(String(c.expires_at).slice(0, 10))}" min="${ClassView.dueIn(0)}" max="${ClassView.dueIn(365, new Date(c.created_at))}"></label> ${live ? '' : '<b class="wa">已截止</b>'} <span class="mute">發出：${E(new Date(c.created_at).toLocaleDateString('zh-TW'))}</span></p>
-    <p><b>${n}</b> 人已交 <button type="button" data-cans>看學生作答</button> <button type="button" data-cdel>停止並刪除</button></p></div></li>`; };
+    <p><b>${n}</b> 人已交 <button type="button" data-cans>看學生作答</button> <button type="button" data-cdel>停止並刪除</button></p>
+    ${live ? `<div class="stu"><b>學生怎麼做</b>${STU(c.code)}<p class="act"><button type="button" class="go" data-cproj>投影給全班</button><button type="button" data-cmsg>複製給學生的通知</button></p></div>` : ''}</div></li>`; };
   return `<div class="band clsp"><h3>發給學生（線上作答）</h3><p class="mute">按下後會產生 6 碼班級代碼和網址，學生不用登入。發出去的是<b>現在這份</b>學習單；之後再修改，請重新發一次。資料在截止日後自動刪除。</p>
     <p class="act"><label>截止日 <input type="date" id="clsdue" value="${ClassView.dueIn(30)}" min="${ClassView.dueIn(1)}" max="${ClassView.dueIn(365)}"></label><button type="button" class="go" id="clsnew">發給學生</button><span id="clsm" class="mute" role="status">${E(CLS.msg || '')}</span></p>
     ${CLS.busy ? '<p class="mute">讀取中……</p>' : CLS.list.length ? `<ul class="clsl">${CLS.list.map(row).join('')}</ul>` : ''}
-    ${liveCls().length ? `<p class="mute">下載的互動學習單也會有「交給老師」按鈕，答案交到最新的代碼 ${E(liveCls()[0].code)}。</p>` : ''}</div>`;
+    <div class="stu"><b>或下載互動學習單</b><p>按上方「下載互動學習單（HTML）」，把檔案放到班級平台。${liveCls().length ? `下載的學習單也有「交給老師」，答案交到最新的代碼 ${E(liveCls()[0].code)}；連不上網時，學生可以「複製我的答案」。` : '還沒有發過班級代碼時，學生做完按「複製我的答案」交給老師。先按上面的「發給學生」再下載，學生就能直接交回。'}</p><button type="button" id="dlmsg">複製給學生的說明（下載版）</button></div></div>`;
 }
 async function newClass() {
   const sb = cloud(); if (!sb) return; const m = (t) => { CLS.msg = t; if ($('clsm')) $('clsm').textContent = t; };
@@ -746,6 +770,9 @@ async function classAct(e) {
   const b = e.target.closest('button'), li = e.target.closest('[data-cid]'), sb = cloud(); if (!b || !li || !sb) return false; const id = li.dataset.cid, d = b.dataset;
   if (d.ccopy) { copy(b, d.ccopy); return true; }
   if ('cans' in d) { CLS.pick = id; tab = 'answers'; draw(); return true; }
+  const c = CLS.list.find((x) => x.id === id);
+  if ('cmsg' in d && c) { copy(b, NOTICE(c)); return true; }
+  if ('cproj' in d && c) { project(c); return true; }
   if ('cdel' in d) { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = '再按一次確定（學生答案一併刪除）'; setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = '停止並刪除'; } }, 4000); return true; }
     const { error } = await sb.from('class_sheets').delete().eq('id', id); CLS.msg = error ? '沒有刪除，請稍後再試。' : '已停止並刪除這個班級代碼和學生答案。'; await loadClasses(true); return true; }
   return false;
@@ -784,7 +811,7 @@ async function classAI() {
 }
 $('answers').addEventListener('click', (e) => { const id = e.target.id; if (id === 'ansre') { ANS.id = ''; loadClasses(true); } else if (id === 'ansai') classAI(); else if (id === 'anscp') copy(e.target, (ANS.rows || []).map((r) => `【${r.name}】\n${r.text}`).join('\n\n')); });
 $('answers').addEventListener('change', (e) => { if (e.target.id === 'anspick') { CLS.pick = e.target.value; ANS.id = ''; draw(); } });
-$('student').addEventListener('click', (e) => { if (e.target.id === 'clsnew') newClass(); else classAct(e); });
+$('student').addEventListener('click', (e) => { if (e.target.id === 'clsnew') newClass(); else if ('tosend' in e.target.dataset) { const el = document.querySelector('.clsp'); if (el) el.scrollIntoView({ block: 'start' }); } else if (e.target.id === 'dlmsg') copy(e.target, DLMSG()); else classAct(e); });
 $('student').addEventListener('change', classDue);
 function draw0() {
   $('f-ddl').disabled = D.mode === 'frame' || (D.mode === 'single' && !lkConcs()[0]);
@@ -798,9 +825,9 @@ function draw0() {
   if (!one) result(); $('ttl').innerHTML = one ? `語料中有 ${P.length} 個值得觀察的 <span class="wa">${E(a)}</span> 現象` : `語料中有 ${P.length} 個值得觀察的 <span class="wa">${E(a)}</span>／<span class="wb">${E(b)}</span> 現象`; count();
   if (!one && $('ddlplan')) $('ddlplan').innerHTML = ddlPlanHTML();
   if (face === 'query' && ready) setPipe(digest() ? 2 : 1);
-  if (face === 'ddl') setPipe(tab === 'student' || tab === 'record' ? 4 : 3);
+  if (face === 'ddl') setPipe(tab === 'answers' ? 5 : tab === 'student' || tab === 'record' || (P.length && P.every((q) => Obs.status(q, rev()) !== 'todo')) ? 4 : 3);
   if (face === 'ddl' && tab === 'teacher') { $('ddlplan').hidden = true; $('tl').innerHTML = flowHTML() + (P.length ? tView(P[CUR]) : '<p class="band empty">這組結果沒有足夠明顯的差異。可以換一個語料庫，或換一組詞。</p>'); if (P.length) tvPrev(P[CUR]); }
-  if (face === 'ddl' && tab === 'student') { const d = sheet(), k = key(); if (d.items.length) { if (guestDemo() && !Obs.adopted(P, rev()).length) $('student').innerHTML = '<p class="guest" style="margin:16px max(16px,calc((100vw - 1120px)/2))"><strong>示範預覽</strong>：這是依分析結果排好的學生學習單，方便評審直接體驗。正式上課前，仍須教師逐組核對並按「採用」。句子是教師自編示例，不是 COCT 語料原句。</p><div id="sheetmount"></div>'; else $('student').innerHTML = classPanelHTML() + '<div id="sheetmount"></div>'; mountSheet($('sheetmount') || $('student'), d, { get: () => S.ans[k], set: (v) => { S.ans[k] = v; save(); } }); } else { $('student').onclick = (e) => { if (e.target.dataset.go) { tab = 'teacher'; draw(); } }; $('student').innerHTML = '<div class="band empty"><p>還沒有可以使用的內容。教師核對並採用後，學習單才會出現在這裡。' + (rev()._seeded ? '示範時，請到「教師核對」在提問旁按「採用」，再回來看學生畫面。' : '') + '</p><p style="margin-top:16px"><button class="go" data-go="1">前往教師核對</button></p></div>'; } }
+  if (face === 'ddl' && tab === 'student') { const d = sheet(), k = key(); if (d.items.length) { if (guestDemo() && !Obs.adopted(P, rev()).length) $('student').innerHTML = '<p class="guest" style="margin:16px max(16px,calc((100vw - 1120px)/2))"><strong>示範預覽</strong>：這是依分析結果排好的學生學習單，方便評審直接體驗。正式上課前，仍須教師逐組核對並按「採用」。句子是教師自編示例，不是 COCT 語料原句。</p><div id="sheetmount"></div>'; else $('student').innerHTML = '<p class="prevnote">這是學生會看到的整份學習單，可以直接操作試做。看完後，到下方 <button type="button" data-tosend>發給學生</button>。</p><div id="sheetmount"></div>' + classPanelHTML(); mountSheet($('sheetmount') || $('student'), d, { get: () => S.ans[k], set: (v) => { S.ans[k] = v; save(); } }); } else { $('student').onclick = (e) => { if (e.target.dataset.go) { tab = 'teacher'; draw(); } }; $('student').innerHTML = '<div class="band empty"><p>還沒有可以使用的內容。教師核對並採用後，學習單才會出現在這裡。' + (rev()._seeded ? '示範時，請到「教師核對」在提問旁按「採用」，再回來看學生畫面。' : '') + '</p><p style="margin-top:16px"><button class="go" data-go="1">前往教師核對</button></p></div>'; } }
   if (face === 'ddl' && tab === 'answers') $('answers').innerHTML = '<h2>學生作答</h2>' + answersHTML();
   if (tab === 'record') $('rec').textContent = fullRecord(); $('cr').textContent = Obs.credit(D); $('cr').parentNode.hidden = face === 'ddl' && tab === 'student';
 }

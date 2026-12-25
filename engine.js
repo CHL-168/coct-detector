@@ -832,7 +832,7 @@
       return { id: 'dif-' + i, type: '詞彙差異', title, stitle: x.topic || '兩個詞的差別', words, grammar: [], skip: [], unit: '', bars: [],
         look: words.length ? [A, B].map((w) => ({ word: w, q: slotQuery(w, words[0].w, 'both') })) : [],
         ask: { see: `看一看句子。「${A}」和「${B}」各和哪些詞一起出現？把它們圈出來。`, compare: '兩個詞的句子哪裡一樣？哪裡不一樣？', infer: `你覺得「${A}」比較強調什麼？「${B}」呢？`, test: '用你的想法判斷：新的句子該用哪一個詞？' },
-        teach: [`「${A}」${x.a}${x.egA.length ? `（例如：${x.egA.join('、')}）` : ''}`, `「${B}」${x.b}${x.egB.length ? `（例如：${x.egB.join('、')}）` : ''}`],
+        teach: [[A, x.a, x.egA], [B, x.b, x.egB]].map(([w, say, eg]) => `「${w}」${say.replace(new RegExp('^「?' + w + '」?'), '')}${eg.length ? `（例如：${eg.join('、')}）` : ''}`),
         any: !words.length, care: ['這是 AI 根據統計推論的差異，請用例句確認。', '「較凸顯」「較常」不等於「只能」。'] };
     });
   }
