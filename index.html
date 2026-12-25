@@ -2,7 +2,7 @@
 <html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>華語 COCT 偵探社</title>
 <meta name="claude:search" content="A Chinese corpus-observation platform with two parts. First, describe the usage you want to observe and it plans separate COCT corpus queries for each word and summarises the results. Second, it turns the results into an interactive data-driven learning (DDL) worksheet: students guess, observe paired red and blue bars and aligned sentences, infer a rule, and get feedback. Teachers review every question first and can save the worksheet as one HTML file.">
-<meta name="description" content="給華語教師的語料觀察工具：先做語料統計，再看 AI 分析，接著依分析結果設計 DDL 學習，教師核對後匯出學生學習單。">
+<meta name="description" content="給華語教師的語料工具：到 COCT 查詢、放回下載的檔案，整理出詞語的用法（兩個詞的差別、常見搭配、後面接什麼），再設計讓學生從例句自己找規則的 DDL 學習。">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="favicon.svg">
@@ -11,12 +11,40 @@
 <script src="auth.js" data-auth="optional"></script>
 </head><body>
 <header id="top" class="band">
-  <div class="brand"><img src="logo.jpg" alt="華語 COCT 偵探社標誌" class="brand-logo"><div>
-  <h1>華語 COCT 偵探社</h1>
+  <div class="brand"><img src="logo.svg" alt="" class="brand-logo"><div>
+  <h1>華語 COCT 偵探社</h1><p class="sub">用語料看懂詞語用法</p>
 </div></div>
   <nav id="face" aria-label="兩大介面"><button id="f-tour" aria-pressed="true">示範導覽</button><button id="f-query" aria-pressed="false">開始查詢</button><button id="f-ddl" aria-pressed="false">DDL 學習</button><button id="f-help" aria-pressed="false">說明</button></nav>
 </header>
 <main>
+<section id="hero" class="hero" hidden><div class="hero-in"><div class="hero-txt">
+  <h2>一個詞怎麼用，<br>讓語料來作證。</h2>
+  <p>到 COCT 查詢、把下載的檔案放回來，這裡幫您整理出詞的用法：兩個詞差在哪裡、一個詞常和誰搭配、後面接什麼。再做成學生自己找規則的 DDL 學習。</p>
+  <p class="hero-go"><button type="button" class="go" id="hero-tour">跟著示範走一遍</button><button type="button" id="hero-mine">開始查詢</button></p></div>
+  <svg class="scene" viewBox="-60 40 720 440" aria-hidden="true">
+  <defs><g id="holmes">
+<path d="M112 100 C116 56 158 36 200 42 C234 48 252 76 250 108 Z"/>
+<path d="M120 98 C104 100 90 106 80 116 C96 118 112 114 128 108 Z"/>
+<path d="M242 100 C258 106 270 118 278 130 C260 129 244 121 232 112 Z"/>
+<path d="M210 96 C218 96 224 104 220 112 C214 114 208 108 210 96 Z"/>
+<path d="M122 96 L244 98 C244 140 240 168 226 188 L220 226 L158 232 L154 220 C140 224 126 222 118 214 C112 208 112 202 115 196 C114 192 112 189 113 186 C114 183 113 180 112 178 C113 175 114 172 114 170 L104 170 C94 170 86 167 89 162 L115 127 C118 123 118 118 117 114 C119 108 120 102 122 96 Z"/>
+<path d="M52 390 C56 300 82 270 118 256 L146 226 L176 252 L206 230 L244 196 L248 250 C268 266 284 300 296 390 Z"/>
+<path d="M70 300 C120 282 210 278 286 302" fill="none" stroke="#0e2a20" stroke-opacity=".16" stroke-width="3"/>
+<path d="M150 46 C142 64 136 84 134 104 M190 42 C196 62 198 84 198 106" fill="none" stroke="#0e2a20" stroke-opacity=".14" stroke-width="2.5"/>
+</g><g id="holmesL"><use href="#holmes"/>
+<path d="M62 400 C54 300 30 222 0 184 L20 168 C48 208 74 282 98 400 Z"/>
+<ellipse cx="4" cy="174" rx="17" ry="13" transform="rotate(-30 4 174)"/>
+<path d="M-4 168 L-66 146" fill="none" stroke="currentColor" stroke-width="10" stroke-linecap="round"/>
+<circle cx="-112" cy="128" r="50" fill="none" stroke="currentColor" stroke-width="9"/>
+</g><radialGradient id="glow" cx="55%" cy="50%" r="42%"><stop offset="0" stop-color="#2f6450"/><stop offset="1" stop-color="#2f6450" stop-opacity="0"/></radialGradient>
+  <clipPath id="lens"><circle cx="218" cy="258" r="46"/></clipPath></defs>
+  <rect x="-60" y="40" width="720" height="440" fill="url(#glow)"/>
+  <g font-family="Noto Serif TC,Songti TC,serif" font-size="20" fill="#93ab9f"><text x="186" y="140" text-anchor="end">聽到這個消息，大家都很</text><text x="218" y="140" text-anchor="middle">高興</text><text x="250" y="140">。</text><text x="186" y="203" text-anchor="end">我們度過了一段</text><text x="218" y="203" text-anchor="middle">快樂</text><text x="250" y="203">的時光。</text><text x="186" y="266" text-anchor="end">很</text><text x="218" y="266" text-anchor="middle">高興</text><text x="250" y="266">認識你。</text><text x="186" y="329" text-anchor="end">祝你生日</text><text x="218" y="329" text-anchor="middle">快樂</text><text x="250" y="329">！</text></g>
+  <use href="#holmesL" transform="translate(326 130)" fill="#e0a956" style="color:#e0a956"/>
+  <use href="#holmesL" transform="translate(330 130)" fill="#06150f" style="color:#06150f"/>
+  <g clip-path="url(#lens)"><rect x="160" y="200" width="120" height="120" fill="#1a4033"/><circle cx="218" cy="258" r="46" fill="#e0a956" opacity=".14"/>
+  <text x="218" y="269" text-anchor="middle" font-family="Noto Serif TC,Songti TC,serif" font-weight="900" font-size="32" fill="#f2c27a">高興</text></g>
+  </svg></div></section>
   <ol id="pipe" class="pipe" aria-label="從分析到學習的步驟">
     <li data-step="1" aria-current="step"><b>1. 語料統計</b><span>看次數與搭配</span></li>
     <li data-step="2"><b>2. AI 分析</b><span>整理差異與教學重點</span></li>
@@ -25,8 +53,9 @@
   </ol>
   <p id="guest" class="guest" hidden>上傳的檔案不必登入，只在您的瀏覽器裡讀取。AI 分析、AI 挑例句要 <a id="guest-in" href="login.html?next=index.html">登入</a>。</p>
 <section id="query" class="band">
+  <p id="case" class="case" hidden></p>
   <ol id="wz" class="wz" aria-label="五個步驟"></ol>
-  <div id="tourbox" class="tour" hidden><div id="tourtxt" aria-live="polite"></div>
+  <div id="tourbox" class="tour" hidden><svg class="wm" viewBox="50 30 250 312" aria-hidden="true"><use href="#holmes"/></svg><div id="tourtxt" aria-live="polite"></div>
     <p class="pair" id="pre"><span class="mute">換一組示範：</span></p>
     <p class="mute tnote">示範裡給學生看的句子是教師自編的教學示例，不是 COCT 原句。</p></div>
   <ol class="flow">

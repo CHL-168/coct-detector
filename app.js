@@ -684,7 +684,7 @@ function TOURTXT(w) { return ['',
   '<b>導覽 5／5　設計 DDL</b>系統依分析結果，排好學生要走的四步：猜一猜、看例句、逐步提問、驗一驗。按「預覽學生學習單」，看學生拿到的樣子。']; }
 function SUBTXT(i) { return ['', '先看兩個詞各出現多少次，以及常和哪些詞一起出現。', '把常見的夥伴放回句子裡看。不懂的詞，停在詞上或點一下，就有拼音和英文。', '系統（或 AI）依統計整理出兩個詞的主要差別，還有學生可能搞混的地方。', '教師逐點看過分析，決定採用、修改或不用。'][i]; }
 function wz() {
-  const q = face === 'query';
+  const q = face === 'query'; $('hero').hidden = true;
   document.body.classList.toggle('is-tour', TOUR); $('pipe').hidden = q || face === 'help';
   $('f-tour').setAttribute('aria-pressed', q && TOUR); $('f-query').setAttribute('aria-pressed', q && !TOUR);
   if (!TOUR && !ready) $('f-ddl').disabled = true;
@@ -697,6 +697,9 @@ function wz() {
   $('res').hidden = n < 4; if (w4) w4.hidden = n !== 4; if (w5) w5.hidden = n !== 5;
   $('wz').innerHTML = WZN.map((t, i) => `<li class="${i + 1 < n ? 'done' : i + 1 === n ? 'cur' : ''}"><button type="button" data-w="${i + 1}" ${av[i] ? '' : 'disabled'} ${i + 1 === n ? 'aria-current="step"' : ''}><span>${i + 1}</span>${t}</button></li>`).join('');
   $('tourbox').hidden = !TOUR;
+  $('hero').hidden = !(TOUR && n === 1);
+  const cw = (TOUR ? D.words : WORDS || []).filter(Boolean);
+  $('case').hidden = !cw.length; $('case').innerHTML = cw.length ? `<b>案件：${cw.map(E).join('與')}</b>${TOUR ? '<span class="stamp">示範案件</span>' : ''}` : '';
   if (TOUR) $('tourtxt').innerHTML = n === 4 ? `<b>導覽 4／5　看結果</b>分四個小分頁看。現在是「${['', '次數與常見夥伴', '放回句子看', '分析摘要', '教師核對'][SUB]}」：${SUBTXT(SUB)}` : TOURTXT(D.words || ['', ''])[n];
   $('pre').hidden = !(TOUR && n === 1);
   $('req').readOnly = TOUR;
@@ -708,6 +711,8 @@ const step = (n) => { WS[TOUR ? 't' : 'm'] = n; wz(); $('wz').scrollIntoView({ b
 $('wz').onclick = (e) => { const b = e.target.closest('[data-w]'); if (b && !b.disabled) step(+b.dataset.w); };
 $('wzp').onclick = () => step(WS[TOUR ? 't' : 'm'] - 1);
 $('wzn').onclick = () => step(WS[TOUR ? 't' : 'm'] + 1);
+$('hero-tour').onclick = () => $('wz').scrollIntoView({ behavior: 'smooth' });
+$('hero-mine').onclick = () => toMine();
 $('res').addEventListener('click', (e) => { const b = e.target.closest('[data-sub]'); if (!b) return; SUB = +b.dataset.sub;
   $('res').querySelectorAll('[data-subp]').forEach((x) => { x.hidden = +x.dataset.subp !== SUB; }); $('res').querySelectorAll('[data-sub]').forEach((x) => x.setAttribute('aria-pressed', +x.dataset.sub === SUB)); wz(); });
 /* 切換模式：開始查詢的進度先存起來，回來時還原 */
