@@ -301,6 +301,8 @@
     rows.push(confusion(D));
     return out('C', rows, crossNote);
   }
+  /* 何時改用清單的發現點：教師勾過就用；沒勾過時，有帶標記的例句檔、且教師還沒採用原本的發現點才用 */
+  const useList = ({ picked, tagged, adopted }) => (picked ? true : !!tagged && !adopted);
   /* 預設勾選：必看中可信度「高」的前 3 列，不足時補「中」 */
   const preselect = (list) => { const m = list.rows.filter((r) => r.must && r.method !== '標'); return [...m.filter((r) => r.conf === '高'), ...m.filter((r) => r.conf === '中')].slice(0, 3).map((r) => r.dim); };
 
@@ -400,6 +402,6 @@ ${data}`;
     return { words, note: '例句每詞隨機最多 1,000 句；統計只代表本次下載的樣本。' };
   }
 
-  const api = { classify, confidence, soften, subOf, mkRow, tally, rightEnv, leftEnv, colloc, frames, subtype, usageGroups, evalOne, typical, header, clausePos, coOccur, patterns, funcClues, sentType, chains, prefer, side, funcNear, funcPair, sameFrame, evalPair, confusion, checklist, preselect, toPoint, labelRequest, applyLabels, setGroups, notePrompt };
+  const api = { classify, confidence, soften, subOf, mkRow, tally, rightEnv, leftEnv, colloc, frames, subtype, usageGroups, evalOne, typical, header, clausePos, coOccur, patterns, funcClues, sentType, chains, prefer, side, funcNear, funcPair, sameFrame, evalPair, confusion, checklist, preselect, useList, toPoint, labelRequest, applyLabels, setGroups, notePrompt };
   g.Look = api; if (typeof module !== 'undefined') module.exports = api;
 })(globalThis);

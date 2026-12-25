@@ -131,4 +131,7 @@ const F2 = L.frames([mk([['把', 'P'], ['一', 'Neu'], ['個', 'Nf']], [['漂亮
 ok(F2.ev.stats.find((x) => x.w === '把N V X').n === 1, '把字句：只算目標詞在動詞後的句子');
 ok(F2.ev.stats.find((x) => x.w === 'XN').n === 2, 'XN：直接修飾名詞');
 
+/* 最終檢查：教師已採用原本的發現點、還沒在清單勾選時，不換掉發現點 */
+ok(L.useList({ picked: null, tagged: true, adopted: 0 }) === true && L.useList({ picked: null, tagged: true, adopted: 2 }) === false && L.useList({ picked: ['C1'], tagged: true, adopted: 2 }) === true && L.useList({ picked: null, tagged: false, adopted: 0 }) === false, '何時改用清單的發現點');
+
 if (bad) { console.log(bad + ' 項失敗'); process.exit(1); } console.log('全部通過');

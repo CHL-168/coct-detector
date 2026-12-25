@@ -96,7 +96,7 @@ function lkList() {
 const lkPicked = (list) => { const L = lk(); return L.picked ? L.picked.filter((d) => list.rows.some((r) => r.dim === d)) : Look.preselect(list); };
 /* 學習單的發現點：教師勾過，或放了帶詞類標記的例句檔時，改用清單；示範資料與只有搭配詞檔時沿用原本的發現點 */
 function lookPoints(base) {
-  const L = lk(); LKUSED = false; if (!L.picked && !lkTagged()) return base;
+  const L = lk(); LKUSED = false; if (!Look.useList({ picked: L.picked, tagged: lkTagged(), adopted: base.filter((p) => Obs.status(p, rev()) === 'ok').length })) return base;
   const list = lkList(), seen = new Set(), pts = lkPicked(list).map((d) => list.rows.find((r) => r.dim === d)).filter(Boolean)
     .map((r) => Look.toPoint(r, D, base, { tbcl: TBCL, level: +$('lv').value })).filter((p) => !seen.has(p.id) && seen.add(p.id));
   if (!pts.length) return base; LKUSED = true; return pts;
