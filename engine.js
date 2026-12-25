@@ -778,8 +778,8 @@
     /* 固定的說明放最前面、這次的詞與數據放最後：開頭相同時 OpenAI 會自動快取，輸入 token 打折 */
     return ['你是協助華語教師的語料分析助理。最後會附上兩個詞的語料統計。請先完成語料分析，再依分析結果提出 DDL 學習設計要點，供教師核對。', '',
       '要求：', '1. 只能使用下面的證據，每一點都要在 ev 寫出證據編號陣列，例如 ["E1","E3"]。不可加入證據中沒有的數字。', '2. 分開寫三件事：res 是語料結果，只說統計看到什麼；read 是可能的解釋，用「可能」；teach 是給教師的教學建議。', '3. 「較突出」「較常」不等於「只能」。不可說「沒有」或「不能用」。', '4. 數字是左右 3 詞內的共同出現次數，不等於兩個詞緊鄰。', '5. 可能只是斷詞、語料來源或固定說法造成的現象，寫在 limits。', '6. 不要編造語料例句；自己寫的例子標「（自編示例）」。', '7. 用臺灣繁體中文和簡單的句子，寫 3 到 5 點。',
-      '8. 另外寫出：semantic（核心語義差異）、pragmatic（語用／場合差異）、collocations（顯著搭配詞與詞性對照）、tbcl（詞彙與語法分級摘要）、confusion（學習者常見混淆點與教學建議）、ddl（預測、觀察、歸納、應用與回饋四階段的教學提示）。這些欄位同樣只能根據證據，不可編造語料原句。', '',
-      '只回覆一個 JSON 物件，不要加其他文字：', '{"core":"一句話說明主要差異","semantic":"","pragmatic":"","collocations":"","tbcl":"","confusion":[""],"ddl":{"predict":"","observe":"","induce":"","apply":""},"points":[{"res":"","read":"","teach":"","ev":["E1"]}],"limits":[""]}', '',
+      '9. diff 是給教師看的「詞彙差異說明」：shared 寫兩詞共同的意思；a、b 各用一句話寫這個詞「較凸顯」或「較常用於」什麼（可以是語意、搭配或使用場合，例如「較凸顯照顧、保護，避免損壞或浪費」）；eg 各舉 2～3 個「目標詞＋搭配詞」的例子，搭配詞只能用證據裡出現的詞；also 最多兩句其他差異（例如語法或語體）。用「較」「多半」，不要說「只能」「不能」。', '8. 另外寫出：semantic（核心語義差異）、pragmatic（語用／場合差異）、collocations（顯著搭配詞與詞性對照）、tbcl（詞彙與語法分級摘要）、confusion（學習者常見混淆點與教學建議）、ddl（預測、觀察、歸納、應用與回饋四階段的教學提示）。這些欄位同樣只能根據證據，不可編造語料原句。', '',
+      '只回覆一個 JSON 物件，不要加其他文字：', '{"core":"一句話說明主要差異","diff":{"shared":"","a":{"say":"","eg":[""]},"b":{"say":"","eg":[""]},"also":[""]},"semantic":"","pragmatic":"","collocations":"","tbcl":"","confusion":[""],"ddl":{"predict":"","observe":"","induce":"","apply":""},"points":[{"res":"","read":"","teach":"","ev":["E1"]}],"limits":[""]}', '',
       '', `比較的詞：「${d.words.join('」和「')}」`, `總次數：${d.corpora.map((c) => `${c.name}「${d.words[0]}」${c.hits[0].toLocaleString()} 次，「${d.words[1]}」${c.hits[1].toLocaleString()} 次`).join('；')}`, ...ev.map((e) => `${e.id}：${e.text}`)].join('\n');
   }
   /* 檢查歸納：證據編號要存在，語料結果中的數字和「詞語」要能在證據裡找到 */
@@ -807,15 +807,20 @@
     const points = (Array.isArray(a && a.points) ? a.points : []).slice(0, 8).map((p) => p && ({ res: s(p.res), read: s(p.read), teach: s(p.teach), ev: evIds(p).map((i) => by.get(i)).filter(Boolean) })).filter((p) => p && p.res && p.ev.length);
     if (!points.length) throw new Error('回覆中沒有附上語料證據的歸納，所以沒有放入。請再試一次。');
     const ddlIn = a && a.ddl && typeof a.ddl === 'object' ? a.ddl : {};
+    /* 詞彙差異說明：例子只收「目標詞＋證據裡出現的搭配詞」 */
+    const evText = ev.map((e) => e.text).join(' '), df = a && a.diff && typeof a.diff === 'object' ? a.diff : null;
+    const side = (x, w) => ({ say: s(x && x.say, 160), eg: (x && Array.isArray(x.eg) ? x.eg : []).map((y) => s(y, 16)).filter((y) => y && y.includes(w) && y.replace(w, '') && evText.includes(y.replace(w, ''))).slice(0, 3) });
+    const da = df && side(df.a, d.words[0]), db = df && side(df.b, d.words[1]);
+    const diff = da && db && da.say && db.say ? { shared: s(df.shared, 160), a: da, b: db, also: (Array.isArray(df.also) ? df.also : []).map((x) => s(x, 160)).filter(Boolean).slice(0, 2) } : null;
     return {
-      core: s(a.core), points, limits: (Array.isArray(a.limits) ? a.limits : []).map((x) => s(x)).filter(Boolean).slice(0, 6),
+      core: s(a.core), points, diff, limits: (Array.isArray(a.limits) ? a.limits : []).map((x) => s(x)).filter(Boolean).slice(0, 6),
       semantic: s(a.semantic, 400), pragmatic: s(a.pragmatic, 400), collocations: s(a.collocations, 500), tbcl: s(a.tbcl, 400),
       confusion: (Array.isArray(a.confusion) ? a.confusion : []).map((x) => s(x, 240)).filter(Boolean).slice(0, 6),
       ddl: { predict: s(ddlIn.predict, 240), observe: s(ddlIn.observe, 240), induce: s(ddlIn.induce, 240), apply: s(ddlIn.apply, 240) },
     };
   }
   /* 內建初稿以文字比對證據 */
-  const fromAdvice = (a, ev) => ({ core: a.core, limits: a.limits, points: a.points.map(({ find, ...p }) => ({ ...p, ev: ev.filter((e) => find.some((f) => e.text.includes(f))) })), semantic: a.core, pragmatic: (a.points[0] && a.points[0].read) || '', confusion: a.points.map((p) => p.teach).filter(Boolean) });
+  const fromAdvice = (a, ev) => ({ diff: a.diff || null, core: a.core, limits: a.limits, points: a.points.map(({ find, ...p }) => ({ ...p, ev: ev.filter((e) => find.some((f) => e.text.includes(f))) })), semantic: a.core, pragmatic: (a.points[0] && a.points[0].read) || '', confusion: a.points.map((p) => p.teach).filter(Boolean) });
   function digestText(d, g) {
     const N = { ok: '教師已採用', no: '教師不採用' }, pts = g.points.filter((p) => p.st !== 'no');
     return [`# 「${d.words.join('」和「')}」的用法歸納`, '', g.core, '', ...pts.flatMap((p, i) => [`## ${i + 1}. ${p.res}`, '', `- 可能的解釋：${p.read}`, `- 教學建議：${p.teach}`, ...p.ev.map((e) => `- 證據：${e.text}`), `- 核對：${N[p.st] || '尚未核對'}`, '']), ...(g.limits.length ? ['## 還不能確定的事', '', ...g.limits.map((x) => `- ${x}`), ''] : []), 'AI 依語料統計歸納，由教師核對。', credit(d)].join('\n');
@@ -871,6 +876,7 @@
     const core = (digest && digest.core) || `「${A}」和「${B}」在常見搭配與用法場合上有可觀察的差異，適合讓學生先猜、再對照統計。`;
     return {
       words: d.words,
+      diff: (digest && digest.diff) || null,
       core: {
         semantic: (digest && digest.semantic) || core,
         pragmatic: (digest && digest.pragmatic) || (points[0] && points[0].read) || `請對照「${A}」和「${B}」常用的場合，看是一時的情況，還是較長的狀態或固定說法。`,

@@ -196,7 +196,7 @@ function result() {
     more = o.side.some((x) => x.length > 1) || o.both.length;
   /* 第 4 步「看結果」分四個小分頁；第 5 步「設計 DDL」另成一頁 */
   const SUBS = ['次數與常見夥伴', '放回句子看', '分析摘要', '教師核對'], pan = (i, h) => `<div class="subp" data-subp="${i}" ${SUB === i ? '' : 'hidden'}>${h}</div>`;
-  $('res').innerHTML = `<div id="w4"><h3>看結果</h3><nav class="subt" aria-label="看結果的小分頁">${SUBS.map((t, i) => `<button type="button" data-sub="${i + 1}" aria-pressed="${SUB === i + 1}">${i + 1}. ${t}</button>`).join('')}</nav>
+  $('res').innerHTML = `<div id="w4"><h3>看結果</h3>${diffHTML()}<nav class="subt" aria-label="看結果的小分頁">${SUBS.map((t, i) => `<button type="button" data-sub="${i + 1}" aria-pressed="${SUB === i + 1}">${i + 1}. ${t}</button>`).join('')}</nav>
   ${pan(1, `${sm.map((c) => `<p class="hit"><b>${E(c.name)}</b>${[0, 1].map((i) => `<span class="w${'ab'[i]}">${E(D.words[i])} <span class="n">${n0(c.hits[i])}</span> 次${c.pm ? ` <small>每 100 萬詞 ${c.pm[i].toFixed(1)} 次</small>` : ''}</span>`).join('')}</p>${((v) => { const m = Math.max(...v) || 1; return `<div class="hb" aria-hidden="true">${[0, 1].map((i) => `<div class="br ${'ab'[i]}"><i style="width:${Math.max(1, 100 * v[i] / m)}%"></i><span></span></div>`).join('')}</div>`; })(c.pm || c.hits)}`).join('')}
   <div class="two" style="margin-top:22px">${col(0)}${col(1)}</div>${more ? `<details class="how" style="margin-top:12px"><summary>看更多：前面、後面常有的詞</summary><div class="two" style="margin:0">${[0, 1].map((i) => `<div class="ol w${'ab'[i]}"><h4>${E(D.words[i])}</h4><dl>${grp(o.side[i].slice(1)) || '<dd>（沒有）</dd>'}</dl></div>`).join('')}</div>${o.both.length ? `<p><span class="mute">兩個詞都常見：</span>${o.both.map(E).join('、')}</p>` : ''}</details>` : ''}<p class="mute">這些是比較常見的詞，不表示另一個詞不能這樣用。</p>
   ${FD ? `<details class="how" style="margin-top:18px"><summary>後面緊接的詞（頻率分析檔）</summary>${frameHTML(FD, '詞')}</details>` : ''}
@@ -204,10 +204,30 @@ function result() {
   ${pan(2, `<p class="mute">把常見的夥伴放回句子裡看，才知道它們怎麼用。</p>${ctxBox(D.words.map((w, i) => ({ word: w, rows: CONC.k === D.words.join('/') && CONC.c[i] ? CONC.c[i].rows : null, ws: [...new Set([...o.side[i].flatMap((x) => x.ws), ...o.both])].slice(0, 12) })), true)}`)}
   ${pan(3, `${lookHTML()}<details class="how" style="margin-top:18px"><summary>看文字摘要（依統計整理）</summary>${analysisHTML()}</details>`)}
   ${pan(4, `<p class="mute">教師逐點看過分析，採用、修改或不用。採用的內容才會放進學習單。</p>${digestHTML()}`)}</div>
-  <div id="w5">${ddlPlanHTML()}<p class="pair" style="margin-top:16px"><button id="mk" class="go" style="font-size:19px;padding:10px 24px">到「DDL 學習」逐題核對</button><button id="mkprev" type="button">預覽學生學習單</button></p></div>`; segAll();
+  <div id="w5">${ddlPlanHTML()}<p class="pair" style="margin-top:16px"><button id="mk" class="go" style="font-size:19px;padding:10px 24px">到「DDL 學習」逐題核對</button><button id="mkprev" type="button">預覽學生學習單</button></p></div>`; segAll(); autoDigest();
 }
+/* 請 AI 歸納（教師核對分頁的按鈕、詞彙差異說明的按鈕與自動分析共用） */
+async function runDigest() {
+  const k = key() + stamp(), say = (m) => { if ($('dgs')) $('dgs').textContent = m; if ($('wdst')) $('wdst').textContent = m; };
+  if (!EV.length) { say('這組統計沒有找到明顯的差異，沒有可以讓 AI 引用的證據，所以不做歸納。可以換一組詞，或加放口語檔再試。'); return; }
+  if ($('dga')) $('dga').disabled = true; if ($('wdgo')) $('wdgo').disabled = true; say(`${AIN()} 正在分析這組統計……`); let m = '';
+  try { const r = await cap.sample(Obs.digestPrompt(D, EV)); if (k !== key() + stamp()) m = '您已換了一組詞，這次的歸納沒有放入。'; else if (r.truncated) m = '回覆太長，沒有完整收到。請再試一次。'; else putDigest(r.text, `${AIN()} 歸納`); }
+  catch (x) { m = x && x.code === 'not_granted' ? '沒有取得同意。可以改用其他 AI。' : x && x.code ? '目前無法歸納，請稍後再試，或改用其他 AI。' : x.message; }
+  if ($('dga')) $('dga').disabled = false; if ($('wdgo')) { $('wdgo').disabled = false; $('wdgo').hidden = false; } if (m) say(m);
+}
+/* 詞彙差異說明：查詢後放在「看結果」最上面。登入時自動請 AI 分析一次（同一組詞、同一份資料只分析一次，結果存起來） */
+let AUTODG = '';
+function diffHTML() {
+  const g = digest(), d = g && g.diff, [A, B] = D.words;
+  if (d) return `<section id="wdiff" class="wdiff" aria-label="詞彙差異說明"><h3>詞彙差異說明<small class="mute">（${E(g.by || 'AI')}。這是推論，請用例句核對）</small></h3>${d.shared ? `<p class="shared">${E(d.shared)}</p>` : ''}
+    <div class="two">${[[A, d.a, 'a'], [B, d.b, 'b']].map(([w, x, k]) => `<div class="wd${k}"><h4 class="w${k}">${E(w)}</h4><p>${E(x.say)}</p>${x.eg.length ? `<p class="eg">例如：${x.eg.map(E).join('、')}</p>` : ''}</div>`).join('')}</div>
+    ${d.also.length ? `<ul class="also">${d.also.map((x) => `<li>${E(x)}</li>`).join('')}</ul>` : ''}</section>`;
+  const why = !EV.length ? '這組統計看不出明顯差異，AI 沒有證據可以比較。可以加放口語檔，或換一組詞。' : !cap.sample ? '登入後，AI 會依這次的統計寫出兩個詞的差異說明。' : g ? '這份歸納沒有差異說明，可以請 AI 重新分析。' : '';
+  return `<section id="wdiff" class="wdiff" aria-label="詞彙差異說明"><h3>詞彙差異說明</h3><p id="wdst" role="status" class="mute">${why || `${AIN()} 正在分析兩個詞的差異……`}</p>${cap.sample && EV.length ? `<p><button type="button" id="wdgo" ${why ? '' : 'hidden'}>請 AI 分析差異</button></p>` : ''}</section>`;
+}
+function autoDigest() { const g = digest(), k = key() + stamp(); if (g || !cap.sample || !EV.length || AUTODG === k || guestDemo()) return; AUTODG = k; runDigest(); }
 /* 重新歸納時，保留教師已採用的點 */
-const putDigest = (t, by) => { const n = Obs.readDigest(t, D, EV), o = digest(), k = o ? o.points.filter((x) => x.st === 'ok') : []; keep({ core: o && o.ced ? o.core : n.core, ced: !!(o && o.ced), points: [...k, ...n.points], limits: n.limits, src: stamp(), by }); result(); $('dgs').textContent = `已歸納 ${n.points.length} 點${k.length ? `，並保留您採用的 ${k.length} 點` : ''}。請逐點核對。`; };
+const putDigest = (t, by) => { const n = Obs.readDigest(t, D, EV), o = digest(), k = o ? o.points.filter((x) => x.st === 'ok') : []; keep({ ...n, core: o && o.ced ? o.core : n.core, ced: !!(o && o.ced), points: [...k, ...n.points], limits: n.limits, src: stamp(), by }); result(); $('dgs').textContent = `已歸納 ${n.points.length} 點${k.length ? `，並保留您採用的 ${k.length} 點` : ''}。請逐點核對。`; };
 $('res').oninput = (e) => { const t = e.target, g = digest(); if (!g || !(t.dataset.f || 'core' in t.dataset)) return; if (t.dataset.f) { const c = t.closest('[data-p]'), x = g.points[c.dataset.p]; x[t.dataset.f] = t.value; x.ed = true; const w = Obs.verify(D, x), b = c.querySelector('[data-w]'); b.hidden = !w.length; b.textContent = '請核對：' + w.join('；'); } else { g.core = t.value; g.ced = true; } keep(g); };
 $('res').onclick = async (e) => {
   const b = e.target;
@@ -220,7 +240,7 @@ $('res').onclick = async (e) => {
   if (b.id === 'dgp') copy(b, Obs.digestPrompt(D, EV)); if (b.id === 'dgc') copy(b, Obs.digestText(D, digest()));
   if (b.id === 'dgg') { try { putDigest($('dgr').value, '其他 AI 歸納'); } catch (x) { $('dgs').textContent = x.message; } }
   if (b.id === 'dga' && !EV.length) { $('dgs').textContent = '這組統計沒有找到明顯的差異，沒有可以讓 AI 引用的證據，所以不做歸納。可以換一組詞，或加放口語檔再試。'; return; }
-  if (b.id === 'dga') { const k = key() + stamp(); b.disabled = true; $('dgs').textContent = `${AIN()} 正在歸納這組統計……`; let m = ''; try { const r = await cap.sample(Obs.digestPrompt(D, EV)); if (k !== key() + stamp()) m = '您已換了一組詞，這次的歸納沒有放入。'; else if (r.truncated) m = '回覆太長，沒有完整收到。請再試一次。'; else putDigest(r.text, `${AIN()} 歸納`); } catch (x) { m = x && x.code === 'not_granted' ? '沒有取得同意。可以改用其他 AI。' : x && x.code ? '目前無法歸納，請稍後再試，或改用其他 AI。' : x.message; } if ($('dga')) $('dga').disabled = false; if (m && $('dgs')) $('dgs').textContent = m; }
+  if (b.id === 'dga' || b.id === 'wdgo') return runDigest();
 };
 /* 一個詞：單一詞模式（只看搭配詞）；兩個詞：近義比較。第二格只在比較時顯示 */
 const setMode = (single) => { if ($('w2').closest('label')) $('w2').closest('label').hidden = single; $('dropB').hidden = single; $('l2').hidden = single; };

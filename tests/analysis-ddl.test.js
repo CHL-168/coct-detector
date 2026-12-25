@@ -71,4 +71,20 @@ t('單一詞的例句檢查不要求第二個詞', () => {
   A(!/undefined/.test(JSON.stringify(r))); A.equal(r.card.length, 0); A(r.lines[1].some((x) => /沒有「漂亮」/.test(x)));
 });
 
+t('AI 歸納附「詞彙差異說明」：共同點、各詞較凸顯什麼、例子只收證據裡有的搭配詞', () => {
+  const d = { words: ['愛惜', '珍惜'], corpora: [{ name: '書面語', hits: [300, 900] }] };
+  const ev = [{ id: 'E1', text: '「愛惜」較突出：公物（12）、身體（9）' }, { id: 'E2', text: '「珍惜」較突出：機會（40）、友誼（15）' }];
+  const p = O.digestPrompt(d, ev);
+  A(p.includes('diff') && p.includes('shared') && p.includes('較凸顯'));
+  const reply = JSON.stringify({ core: 'x', points: [{ res: '「愛惜」較常和「公物」一起出現', read: '', teach: '', ev: ['E1'] }],
+    diff: { shared: '兩詞都表示重視某物', a: { say: '較凸顯照顧、保護，避免損壞或浪費', eg: ['愛惜公物', '愛惜身體', '愛惜羽毛'] }, b: { say: '較凸顯價值、難得或可能失去', eg: ['珍惜機會', '珍惜友誼'] }, also: ['「珍惜」在語料中次數較多'] } });
+  const g = O.readDigest(reply, d, ev);
+  A.equal(g.diff.shared, '兩詞都表示重視某物');
+  A.deepEqual(g.diff.a.eg, ['愛惜公物', '愛惜身體']);
+  A.deepEqual(g.diff.b.eg, ['珍惜機會', '珍惜友誼']);
+  A.equal(g.diff.also.length, 1);
+  A.equal(O.analysisReport(D, opt, g).diff.a.say, '較凸顯照顧、保護，避免損壞或浪費');
+  A.equal(O.readDigest(JSON.stringify({ core: 'x', points: [{ res: 'r', ev: ['E1'] }] }), d, ev).diff, null);
+});
+
 console.log(n, 'tests passed');

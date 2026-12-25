@@ -530,3 +530,13 @@ table.look .infer{margin:6px 0 0;font-size:15px}
 table.look input[type=checkbox]{width:22px;height:22px}
 table.look select{font-size:15px}
 .lkfrom button{margin-left:8px}
+
+/* ── 詞彙差異說明（看結果最上面） ── */
+.wdiff{background:var(--panel);border:1px solid var(--line);border-left:6px solid var(--gold);border-radius:var(--r);padding:16px 20px;margin:12px 0 18px}
+.wdiff h3{margin:0 0 8px}
+.wdiff h3 small{font-size:15px;font-weight:400;margin-left:6px}
+.wdiff .shared{font-size:19px;margin:6px 0 12px}
+.wdiff .two{margin:0}
+.wdiff h4{margin:0 0 4px;font-size:21px}
+.wdiff .eg{color:var(--mute);margin:4px 0 0}
+.wdiff .also{margin:12px 0 0;padding-left:22px}
