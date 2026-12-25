@@ -122,4 +122,8 @@ ok(c2.words.find((x) => x.w === '的').side === 1, 'C2 發現點：「的」偏�
 
 ok(Array.isArray(c2.look) && c2.look.length === 2 && c2.look.every((x) => x.word && /\[/.test(x.q)), 'C2 發現點：附兩詞的 COCT 查詢式');
 ok(Array.isArray(L.toPoint(k1.rows.find((r) => r.dim === 'C4'), D2, []).bars), '發現點一定有 bars 陣列（可為空）');
+/* 單一詞：CQP 查詢式的搭配詞檔也讀得到查詢詞（原本會讀成「[word=」） */
+{ const SG = require(path.join(dir, 'single.js')), head = 'There are 10 word types (查詢“[word="漂亮"] [pos="(Na|Nv)"]"傳回 2,221 筆結果)\n';
+  ok(SG.parse(head).word === '漂亮', 'single.js 讀 CQP 查詢詞'); }
+
 if (bad) { console.log(bad + ' 項失敗'); process.exit(1); } console.log('全部通過');

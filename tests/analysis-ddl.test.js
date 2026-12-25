@@ -53,4 +53,22 @@ t('分析提示詞要求結構化欄位，且仍要求證據編號', () => {
   A(p.length <= 12000);
 });
 
+t('單一詞也能產生學習單：只有一組例句、驗一驗用是非題的句子', () => {
+  require('../look_labels.js'); const L = require('../look.js');
+  const mk = (b, q, a) => ({ t: [...b, ...q, ...a].map((x) => x[0]).join(''), text: 'T', tok: { b, q, a } });
+  const rows = Array(120).fill(0).map((_, i) => mk([['他', 'Nh']], [['才', 'Da']], [[i % 2 ? '來' : '走', 'VA'], ['。', 'PERIODCATEGORY']]));
+  const D1 = { mode: 'single', words: ['才'], corpus: { code: '書面語2026', ...O.CORPORA['書面語2026'] }, result: { hits: 500, rows: [] } };
+  const k = L.checklist(D1, [{ rows }], {}), pt = L.toPoint(k.rows.find((r) => r.dim === 'B2'), D1, []);
+  const rev = { [pt.id]: { st: 'ok', src: O.sign(pt), lines: '他才來。〔書面語〕\n他才走。〔書面語〕', test: '我才到。〔書面語〕\n你才說。〔書面語〕\n她才笑。〔書面語〕' } };
+  const sd = O.sheetData(D1, [pt], rev, opt, 'tap');
+  A.equal(sd.items.length, 1); A.deepEqual(sd.words, ['才']);
+  A.equal(sd.items[0].lines.length, 2); A.equal(sd.items[0].test.length, 3); A.equal(sd.items[0].quiz.length, 0);
+  A(!/undefined/.test(JSON.stringify(sd)));
+});
+
+t('單一詞的例句檢查不要求第二個詞', () => {
+  const r = O.lineIssues({ words: ['漂亮'] }, { words: [{ w: '衣服' }] }, '她穿著漂亮的衣服去上班。\n我們今天去看海。');
+  A(!/undefined/.test(JSON.stringify(r))); A.equal(r.card.length, 0); A(r.lines[1].some((x) => /沒有「漂亮」/.test(x)));
+});
+
 console.log(n, 'tests passed');

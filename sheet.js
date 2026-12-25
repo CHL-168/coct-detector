@@ -5,7 +5,7 @@
    平台預覽與匯出的單一 HTML 共用這個函式，因此不可引用外部變數。 */
 function mountSheet(root, data, store) {
   const E = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const [A, B] = data.words, S = store.get() || {}, save = () => store.set(S);
+  const [A, B] = data.words, ONE = !B, S = store.get() || {}, save = () => store.set(S);
   const st = (id) => { const it = (S.it ||= {}); const s = (it[id] ||= {}); s.q ||= {}; s.n ||= {}; s.c ||= {}; s.a ||= {}; s.v ||= {}; return s; };
   /* 說明設定不放進答案資料，獨立存在 localStorage */
   const PREF_KEY = 'obs-sheet-prefs', savePrefs = () => { try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs.v)); } catch (e) { /* 無法存取儲存空間時只保留本次設定 */ } };
@@ -21,7 +21,7 @@ function mountSheet(root, data, store) {
     let h = '', i = 0; s = String(s);
     while (i < s.length) {
       if (s.startsWith('〔…〕', i)) { h += '〔…〕'; i += 3; continue; }
-      const t = [A, B].sort((x, y) => y.length - x.length).find((w) => s.startsWith(w, i));
+      const t = [A, B].filter(Boolean).sort((x, y) => y.length - x.length).find((w) => s.startsWith(w, i));
       if (t) { h += `<b class="${t === A ? 'wa' : 'wb'}">${rb(t)}</b>`; i += t.length; continue; }
       let w = ''; for (let n = 4; n >= 1; n--) { const x = s.slice(i, i + n); if (x.length === n && GL[x]) { w = x; break; } }
       if (w) { h += `<span class="tk" tabindex="0" data-g="${E(w)}">${rb(w)}</span>`; i += w.length; continue; }
@@ -33,7 +33,7 @@ function mountSheet(root, data, store) {
 
   /* 例句：目標詞置中對齊（KWIC）。保留原句編號，提問裡的「例 n」對得上；可依後面或前面的字排序 */
   const kwic = (lines, sd) => {
-    const W = [A, B].slice().sort((x, y) => y.length - x.length), R = [];
+    const W = [A, B].filter(Boolean).sort((x, y) => y.length - x.length), R = [];
     lines.forEach((L, j) => { const s = L.t; let i = 0; while (i < s.length) { const w = W.find((x) => s.startsWith(x, i)); if (w) { R.push([s.slice(0, i), w, s.slice(i + w.length), L, j + 1]); i += w.length; } else i++; } });
     if (sd != null) { const k = (r) => (sd ? r[2] : [...r[0]].reverse().join('')); R.sort((x, y) => x[1].localeCompare(y[1], 'zh-Hant') || k(x).localeCompare(k(y), 'zh-Hant')); }
     return R.length ? `<div class="kx"><table><tbody>${R.map((r) => { const l = [...r[0]], t = [...r[2]]; return `<tr><td class="no">例 ${r[4]}</td><td class="l">${l.length > 20 ? '…' : ''}${tok(l.slice(-20).join(''))}</td><td class="k ${r[1] === A ? 'wa' : 'wb'}">${rb(r[1])}</td><td class="r">${tok(t.slice(0, 20).join(''))}${t.length > 20 ? '…' : ''}</td><td class="rg">${tag(r[3])}</td></tr>`; }).join('')}</tbody></table></div>` : '<p class="mute">老師還沒有放句子。</p>';
@@ -43,10 +43,15 @@ function mountSheet(root, data, store) {
   const TIP = '不懂的詞，把滑鼠停在詞上，或點一下，看拼音和英文。';
 
   /* 驗一驗與用一用的句子：只含一個目標詞的新句子，每個詞前 2 句給這一題，第 3 句留到最後 */
-  const pool = (p) => { const by = [[], []]; p.test.forEach((l) => { const a = l.t.includes(A), b = l.t.includes(B); if (a !== b) by[a ? 0 : 1].push(l); }); return by; };
+  const pool = (p) => { if (ONE) return [p.test.filter((l) => l.t.includes(A)), []]; const by = [[], []]; p.test.forEach((l) => { const a = l.t.includes(A), b = l.t.includes(B); if (a !== b) by[a ? 0 : 1].push(l); }); return by; };
   const checks = (p) => { const [a, b] = pool(p), out = []; for (let i = 0; i < 2; i++) { if (a[i]) out.push(a[i]); if (b[i]) out.push(b[i]); } return out; };
   const finals = () => items.flatMap((p) => pool(p).map((x) => x[2]).filter(Boolean).map((l) => ({ p, l })));
+  /* 只有一個詞：沒有「選哪一個詞」，改問這句的用法和自己的規則一樣嗎（沒有標準答案） */
+  const judge = (l, key, v) => `<div class="qz cz"><p class="qq">${tok(l.t)} ${tag(l)}</p>
+      <div class="pair" role="group" aria-label="這句的用法和你歸納的規則一樣嗎？">${['一樣', '不一樣'].map((x, j) => `<button data-cz="${E(key)}" data-v="${j}" aria-pressed="${v === j}">${x}</button>`).join('')}</div>
+      <div class="fbk" aria-live="polite">${v == null ? '' : `<p class="fb">${v === 0 ? '很好。再找一找：句子裡哪些詞讓你這樣想？' : '想一想：是規則要改，還是這一句比較特別？把想法寫在下面。'}</p>`}</div></div>`;
   const cloze = (l, key, v) => {
+    if (ONE) return judge(l, key, v);
     const ans = l.t.includes(A) ? 0 : 1, w = ans ? B : A, i = l.t.indexOf(w), done = v != null;
     return `<div class="qz cz"><p class="qq">${tok(l.t.slice(0, i))}<b class="blank" aria-label="空格">${done ? rb(w) : '＿＿'}</b>${tok(l.t.slice(i + w.length))} ${tag(l)}</p>
       <div class="pair" role="group" aria-label="選一個詞">${[A, B].map((x, j) => `<button data-cz="${E(key)}" data-v="${j}" aria-pressed="${v === j}">${E(x)}</button>`).join('')}</div>
@@ -55,6 +60,7 @@ function mountSheet(root, data, store) {
 
   /* 逐步提問：先在句子裡找詞（點選），再比一比，最後用自己的話寫規則，寫完才看參考說法 */
   const steps = (p) => {
+    if (ONE) return [{ k: 'no', q: p.ask.see || `看「${A}」的句子，有什麼共同的地方？寫下你看到的。` }, { k: 'in', q: p.ask.infer || `什麼時候用「${A}」？用你自己的話說一說。` }];
     const g = p.guide, out = [];
     if (g && g.a.length) out.push({ k: 'na', w: A, side: 'ea', ans: g.a, q: `看「${A}」的句子。「${A}」${g.where}常有哪些詞？（可以選很多個）` });
     if (g && g.b.length) out.push({ k: 'nb', w: B, side: 'eb', ans: g.b, q: `再看「${B}」的句子。「${B}」${g.where}常有哪些詞？（可以選很多個）` });
@@ -75,7 +81,7 @@ function mountSheet(root, data, store) {
     if (x.k === 'cm') return `<fieldset class="step"><legend>${E(x.q)}</legend>${g.cmp.map((c, i) => { const v = s.c['cm' + i], ev = evOf(g, c.w, c.ans ? 'eb' : 'ea'); return `<div class="qz"><p class="qq">「${tok(c.w)}」比較常跟哪一個詞在一起？</p><div class="pair" role="group">${[A, B].map((w, j) => `<button data-cm="${i}" data-v="${j}" aria-pressed="${v === j}">${E(w)}</button>`).join('')}</div>${v == null ? '' : `<p class="fb ${v === c.ans ? 'y' : ''}">${v === c.ans ? '對。' : '再看一看。'}「${E(c.w)}」常跟「${E(c.ans ? B : A)}」在一起：看${exs(ev)}。</p>`}</div>`; }).join('')}</fieldset>`;
     const t = s.a[x.k] || '', wrote = [...t.trim()].length >= 8, w = g ? g.where : '旁邊';
     return `<div class="write step"><label class="ask" for="a-${x.k}">${E(x.q)}</label>
-      ${x.k === 'in' && s.hint ? `<p class="hint">可以這樣說：「${E(A)}」${E(w)}常常有……；「${E(B)}」${E(w)}常常有……。所以……</p>` : ''}
+      ${x.k === 'in' && s.hint ? `<p class="hint">可以這樣說：${ONE ? `「${E(A)}」${E(w)}常常有……，所以……` : `「${E(A)}」${E(w)}常常有……；「${E(B)}」${E(w)}常常有……。所以……`}</p>` : ''}
       <textarea id="a-${x.k}" data-a="${x.k}">${E(t)}</textarea>
       ${x.k === 'in' ? `<div class="act">${s.hint ? '' : '<button data-hint>給我一點提示</button>'}<button data-ref ${wrote ? '' : 'disabled'}>寫好了，看參考說法</button><span class="mute" data-need>${wrote ? '' : '先寫下你自己的說法（至少一句）。'}</span></div>
       ${s.ref ? `<h4>參考說法</h4><p class="result">${E(p.ref)}</p><p class="lead">你的說法和參考說法，哪裡一樣？哪裡不一樣？下一頁用新的句子驗一驗。</p>` : ''}` : `<div class="act"><button data-next ${wrote ? '' : 'disabled'}>寫好了</button></div>`}</div>`;
@@ -90,7 +96,7 @@ function mountSheet(root, data, store) {
   const doneStage = (p, k) => { const s = st(p.id); return k === 'guess' ? p.quiz.every((q, i) => s.q[i] != null) : k === 'see' ? !!s.seen : k === 'ask' ? steps(p).every((x) => stepDone(p, x)) : k === 'check' ? checks(p).every((l, i) => s.v[i] != null) : false; };
 
   const guessPage = (p) => { const s = st(p.id); return `<p class="lead">還沒看句子，先憑感覺選一選。猜錯沒關係，答案在「驗一驗」揭曉。</p>${p.quiz.map((q, i) => `<div class="qz"><p class="qq">${E(q.q)}</p><div class="pair" role="group" aria-label="${E(q.q)}">${[A, B, '差不多'].map((x, v) => `<button data-z="${i}" data-v="${v}" aria-pressed="${s.q[i] === v}">${E(x)}</button>`).join('')}</div></div>`).join('')}`; };
-  const seePage = (p) => { st(p.id).seen = 1; save(); return `<p class="lead">${E(p.ask.see || `讀一讀「${A}」和「${B}」的句子。`)}</p><p class="mute">${TIP}句子後面的「書面語」表示來自寫的文章，「口語」表示來自說的話。</p>${sentences(p)}`; };
+  const seePage = (p) => { st(p.id).seen = 1; save(); return `<p class="lead">${E(p.ask.see || (ONE ? `讀一讀「${A}」的句子。` : `讀一讀「${A}」和「${B}」的句子。`))}</p><p class="mute">${TIP}句子後面的「書面語」表示來自寫的文章，「口語」表示來自說的話。</p>${sentences(p)}`; };
   const askPage = (p) => {
     const s = st(p.id), ss = steps(p); let cur = ss.findIndex((x) => !stepDone(p, x)); if (cur < 0) cur = ss.length - 1;
     return `<details class="ex" open><summary>例句（${p.lines.length} 句）</summary><p class="mute">${TIP}</p>${sentences(p)}</details>
@@ -98,7 +104,7 @@ function mountSheet(root, data, store) {
   };
   const checkPage = (p) => {
     const s = st(p.id), ls = checks(p), all = ls.every((l, i) => s.v[i] != null);
-    return `<p class="lead">這些是你還沒看過的句子。用你的規則選一選：句子裡原本用的是哪一個詞？</p>${ls.map((l, i) => cloze(l, p.id + ':' + i, s.v[i])).join('')}
+    return `<p class="lead">${ONE ? `這些是你還沒看過的句子。每一句的「${E(A)}」，用法和你歸納的規則一樣嗎？` : '這些是你還沒看過的句子。用你的規則選一選：句子裡原本用的是哪一個詞？'}</p>${ls.map((l, i) => cloze(l, p.id + ':' + i, s.v[i])).join('')}
       ${all && p.quiz.length ? `<h4>回頭看看你一開始猜的</h4><ul class="fb">${p.quiz.map((q, i) => { const mine = s.q[i], name = (v) => (v == null ? '沒有選' : v === 2 ? '差不多' : `「${v ? B : A}」`); return `<li class="${mine === q.a ? 'y' : ''}">${E(q.q)} 你猜${E(name(mine))}；在語料裡，${q.a === 2 ? '兩個詞差不多' : `比較常見的是${E(name(q.a))}`}。</li>`; }).join('')}</ul>` : ''}
       ${all ? `<div class="write"><label class="ask" for="a-fix">看完這些句子，你的規則要改嗎？怎麼改？</label><textarea id="a-fix" data-a="fix">${E(s.a.fix || '')}</textarea></div>` : '<p class="mute">全部選完，再回頭看看你一開始猜的。</p>'}`;
   };
@@ -107,8 +113,8 @@ function mountSheet(root, data, store) {
     const own = (k, w) => { const t = U[k] || ''; return `<div class="write"><label class="ask" for="u-${k}">用「${E(w)}」寫一個句子</label><textarea id="u-${k}" data-u="${k}">${E(t)}</textarea>${t.trim() ? `<p class="fb ${t.includes(w) ? 'y' : ''}">${t.includes(w) ? `用了「${E(w)}」。想一想：符合你寫的規則嗎？句子說得對不對，可以問老師或同學。` : `句子裡還沒有「${E(w)}」。`}</p>` : ''}</div>`; };
     return `<h3 class="ptitle" id="pt" tabindex="-1">用一用</h3><p class="lead">全部的發現都做完了。最後用學過的規則，做填空，再自己寫句子。</p>
       ${fs.length ? `<h4>選一選</h4>${fs.map((x, i) => cloze(x.l, 'u:' + i, U.v[i])).join('')}` : ''}
-      <h4>寫一寫</h4>${own('a', A)}${own('b', B)}
-      <h4>我的規則</h4>${[[`我會用「${A}」，如果……`, 'r1'], [`我會用「${B}」，如果……`, 'r2'], ['我還不清楚的是……', 'r3']].map(([t, k]) => `<div class="write"><label class="ask" for="${k}">${E(t)}</label><textarea id="${k}" data-rule="${k}">${E(S[k] || '')}</textarea></div>`).join('')}
+      <h4>寫一寫</h4>${own('a', A)}${ONE ? '' : own('b', B)}
+      <h4>我的規則</h4>${[[`我會用「${A}」，如果……`, 'r1'], ...(ONE ? [] : [[`我會用「${B}」，如果……`, 'r2']]), ['我還不清楚的是……', 'r3']].map(([t, k]) => `<div class="write"><label class="ask" for="${k}">${E(t)}</label><textarea id="${k}" data-rule="${k}">${E(S[k] || '')}</textarea></div>`).join('')}
       <div class="act"><button data-copy class="go">複製我的答案</button><span data-cs role="status" class="mute"></span></div>
       <h4 style="margin-top:26px">回到某一個發現</h4><ol class="jump">${items.map((p, i) => `<li><button data-go-item="${i}">${p.n}. ${E(p.title)}</button></li>`).join('')}</ol>`;
   };
@@ -125,7 +131,7 @@ function mountSheet(root, data, store) {
     const prev = pos > 0 ? `<button data-pos="${pos - 1}">上一頁</button>` : '<span></span>';
     const nx = pages[pos + 1], next = nx ? `<button data-pos="${pos + 1}" class="go">下一頁：${nx.k === 'use' ? '用一用' : nx.i !== cur ? `發現 ${nx.i + 1}` : NAME[nx.k]}</button>` : '';
     root.innerHTML = `<section class="ws" aria-label="學習單">
-      <header class="ws-top"><h2 class="ws-title"><span class="wa">${E(A)}</span> 和 <span class="wb">${E(B)}</span> 有什麼不同？</h2><p class="mute">第 ${pos + 1} 頁，共 ${pages.length} 頁</p></header>
+      <header class="ws-top"><h2 class="ws-title">${ONE ? `<span class="wa">${E(A)}</span> 怎麼用？` : `<span class="wa">${E(A)}</span> 和 <span class="wb">${E(B)}</span> 有什麼不同？`}</h2><p class="mute">第 ${pos + 1} 頁，共 ${pages.length} 頁</p></header>
       <div class="prog" aria-hidden="true"><i style="width:${pct}%"></i></div>${rail}
       <div class="tools" role="group" aria-label="說明設定"><button data-py aria-pressed="${prefs().py}">漢字拼音</button><span class="mute">簡譯：</span>${LANGS.map(([k, n]) => `<button data-lang="${k}" aria-pressed="${prefs().lang === k}">${n}</button>`).join('')}</div>
       <article class="page">${body(pg)}</article>
@@ -136,8 +142,8 @@ function mountSheet(root, data, store) {
     pos = Math.min(Math.max(n, 0), pages.length - 1); S.$page = pos; save(); render();
     const h = root.querySelector('#pt'); if (h) h.focus({ preventScroll: false });
   }
-  const text = () => ['「' + A + '」和「' + B + '」我的答案', ...items.flatMap((x) => { const s = st(x.id); return ['', `發現 ${x.n}：${x.title}`, `我的規則：${s.a.in || '（沒有寫）'}`, ...(s.a.no ? [`我看到的：${s.a.no}`] : []), ...(s.a.fix ? [`驗一驗後的修改：${s.a.fix}`] : []), `驗一驗：${checks(x).filter((l, i) => s.v[i] === (l.t.includes(A) ? 0 : 1)).length}／${checks(x).length} 句和原句一樣`]; }),
-    '', `用「${A}」寫的句子：${(S.use || {}).a || ''}`, `用「${B}」寫的句子：${(S.use || {}).b || ''}`, '', `我會用「${A}」，如果：${S.r1 || ''}`, `我會用「${B}」，如果：${S.r2 || ''}`, `我還不清楚的是：${S.r3 || ''}`].join('\n');
+  const text = () => [ONE ? '「' + A + '」我的答案' : '「' + A + '」和「' + B + '」我的答案', ...items.flatMap((x) => { const s = st(x.id); return ['', `發現 ${x.n}：${x.title}`, `我的規則：${s.a.in || '（沒有寫）'}`, ...(s.a.no ? [`我看到的：${s.a.no}`] : []), ...(s.a.fix ? [`驗一驗後的修改：${s.a.fix}`] : []), ONE ? `驗一驗：${checks(x).filter((l, i) => s.v[i] === 0).length}／${checks(x).length} 句和我的規則一樣` : `驗一驗：${checks(x).filter((l, i) => s.v[i] === (l.t.includes(A) ? 0 : 1)).length}／${checks(x).length} 句和原句一樣`]; }),
+    '', `用「${A}」寫的句子：${(S.use || {}).a || ''}`, ...(ONE ? [] : [`用「${B}」寫的句子：${(S.use || {}).b || ''}`]), '', `我會用「${A}」，如果：${S.r1 || ''}`, ...(ONE ? [] : [`我會用「${B}」，如果：${S.r2 || ''}`]), `我還不清楚的是：${S.r3 || ''}`].join('\n');
   const flash = async (b, t) => { const o = b.dataset.o || (b.dataset.o = b.textContent); try { await navigator.clipboard.writeText(t); b.textContent = '已複製'; } catch { b.textContent = '無法複製，請手動選取'; } setTimeout(() => (b.textContent = o), 1600); };
   const curItem = () => (pages[pos].i >= 0 ? items[pages[pos].i] : null);
 

@@ -10,7 +10,8 @@
       const p = ln.split('\t');
       if (p.length >= 7 && /^\d+$/.test(p[0].trim()) && p[1].trim() && isFinite(n(p[4]))) rows.push({ w: p[1].trim(), freq: n(p[4]), total: n(p[2]) });
     }
-    const q = head.match(/查詢\s*[“"「]([^”"」]+)[”"」]/);
+    /* CQP 寫法取 word="…" 裡的詞，簡單查詢取引號內的詞（與 engine.js 的 parseColloc 相同） */
+    const ql = (head.match(/查詢[^\n]*/) || [''])[0], q = ql.match(/word\s*=\s*"([\u3400-\u9fff]+)"/) || ql.match(/[“"「]([\u3400-\u9fff]+)[”"」]/);
     return { word: q ? q[1].trim() : null, hits: h ? n(h[1]) : null, rows };
   };
   /* 2×2 對數似然比（G²）：搭配詞在節點詞附近 vs 語料其他位置 */

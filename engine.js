@@ -484,7 +484,7 @@
     const ws = (p.words || []).filter((x) => x.tier !== 'known' && x.tier !== 'drop').filter((x, i, a) => a.findIndex((y) => y.w === x.w) === i);
     return {
       words: ws.map((x) => ({ w: x.w, py: ((tb.pinyin && tb.pinyin.get(x.w)) || '').split(/\s+\(/)[0], g: gl[x.w] || '', l1: (opt.l1 || {})[x.w] || null })), use: p.groups ? (p.words || []).filter((x) => x.tier === 'target').map((x) => ({ w: x.w, side: x.side })) : [], grammar: p.grammar,
-      frames: STEPS.flatMap(([k, , n]) => fr.filter((f) => f.step === k && f.level <= max).sort((a, b) => b.level - a.level).slice(0, 2).map((f) => ({ ...f, stepName: n, text: f.text.replace(/甲/g, d.words[0]).replace(/乙/g, d.words[1]) }))),
+      frames: STEPS.flatMap(([k, , n]) => fr.filter((f) => f.step === k && f.level <= max && (d.words.length > 1 || !/乙/.test(f.text))).sort((a, b) => b.level - a.level).slice(0, 2).map((f) => ({ ...f, stepName: n, text: f.text.replace(/甲/g, d.words[0]).replace(/乙/g, d.words[1]) }))),
     };
   }
   /* 用詞表檢查文字：切成詞表裡的詞，列出超過學生級別的詞與詞表沒有的字 */
@@ -610,19 +610,19 @@
     return out;
   }
   function lineIssues(d, p, text, others = []) {
-    const [A, B] = d.words, ls = splitLines(text), used = new Set(others.flatMap(splitLines)), cnt = (x, w) => x.split(w).length - 1, kw = keyWords(p);
+    const [A, B] = d.words, ls = splitLines(text), used = new Set(others.flatMap(splitLines)), cnt = (x, w) => (w ? x.split(w).length - 1 : 0), kw = keyWords(p);
     const lines = ls.map((x) => {
       const a = cnt(x, A), b = cnt(x, B), n = [];
-      if (!a && !b) n.push(`沒有「${A}」或「${B}」`);
+      if (!a && !b) n.push(B ? `沒有「${A}」或「${B}」` : `沒有「${A}」`);
       if (a + b > 1) n.push('目標詞出現不只一次，可能是幾段話連在一起，請只留一句');
       if (a && b) n.push('兩個詞在同一句，學生不易看出差別');
-      if ((a || b) && x.replace(A, '').replace(B, '').replace(/[\p{P}\s]/gu, '').length < 6) n.push('句子太短，語境不夠，兩個詞可能都說得通');
+      if ((a || b) && x.replace(A, '').replace(B || A, '').replace(/[\p{P}\s]/gu, '').length < 6) n.push('句子太短，語境不夠，兩個詞可能都說得通');
       if (kw.length && (a || b) && !kw.some((w) => x.includes(w))) n.push(`沒有這題要觀察的「${kw.join('」「')}」`);
       if (used.has(x)) n.push('其他題也用了這一句，學生可能已經看過答案');
       return n;
     });
     const card = [], hasA = ls.some((x) => x.includes(A)), hasB = ls.some((x) => x.includes(B));
-    if (ls.length && !(hasA && hasB)) card.push(`只有「${hasA ? A : B}」的句子。「比一比」和「試一試」需要兩個詞的句子，請補上「${hasA ? B : A}」的對照句`);
+    if (B && ls.length && !(hasA && hasB)) card.push(`只有「${hasA ? A : B}」的句子。「比一比」和「試一試」需要兩個詞的句子，請補上「${hasA ? B : A}」的對照句`);
     return { lines, card };
   }
   /* 送給 AI 的例句片段：只取關鍵詞前後各 10 字 */
