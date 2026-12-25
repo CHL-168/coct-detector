@@ -16,13 +16,13 @@ const guestDemo = () => !window.SB_SESSION && !window.claude && D && D.words && 
 const previewRev = () => { const R = { ...rev() }, L = (globalThis.DEMO_LINES || {})[D.words.join('/')]; P.forEach((p) => { const o = R[p.id] || {}; if (Obs.status(p, R) !== 'ok' && (!L || L[p.id])) R[p.id] = { ...o, st: 'ok', src: Obs.sign(p), lines: o.lines || '' }; }); return R; };
 const sheet = () => withGloss(Obs.sheetData(D, P, guestDemo() && tab === 'student' && !Obs.adopted(P, rev()).length ? previewRev() : rev(), opt(), $('sf').value));
 /* 學習單的英文簡譯：只收這份學習單句子裡用到的詞（拼音以 TBCL 為準），匯出的單一 HTML 不必帶整本詞典。
-   教師在「新詞」寫的日文、越南文解釋一併放入。詞典還沒載入時先不放，載入後重畫。 */
+   詞典還沒載入時先不放，載入後重畫。 */
 function withGloss(data) {
   if (!globalThis.CEDICT) { if (!GL.failed) loadDict(() => { if (globalThis.CEDICT && face === 'ddl' && tab === 'student') draw(); }); return { ...data, gl: {} }; }
-  const gl = {}, L1 = opt().l1 || {};
+  const gl = {};
   for (const it of data.items) for (const l of [...it.lines, ...it.test]) for (const [w, h] of Obs.segment(l.t, data.words, isWord)) {
-    if (!h || gl[w] || data.words.includes(w)) continue; const g = glossOf(w); if (!g.en && !L1[w]) continue;
-    gl[w] = { py: g.py, en: g.en, ...(L1[w] ? { ja: L1[w].ja, vi: L1[w].vi } : {}) };
+    if (!h || gl[w] || data.words.includes(w)) continue; const g = glossOf(w); if (!g.en) continue;
+    gl[w] = { py: g.py, en: g.en };
   }
   return { ...data, gl };
 }

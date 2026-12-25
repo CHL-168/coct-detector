@@ -12,7 +12,6 @@ function mountSheet(root, data, store) {
   const prefs = () => { if (!prefs.v) { let o = null; try { o = JSON.parse(localStorage.getItem(PREF_KEY)); } catch (e) { o = null; } prefs.v = { py: false, lang: 'en', ...(o || {}) }; if (prefs.v.lang === 'zh') prefs.v.lang = 'en'; } return prefs.v; };
   const PY = data.py || {}, GL = data.gl || {};
   const rb = (s) => { const o = prefs(); return [...String(s)].map((c) => (o.py && PY[c] ? `<ruby>${E(c)}<rt>${E(PY[c])}</rt></ruby>` : E(c))).join(''); };
-  const LANGS = [['en', 'English'], ['ja', '日本語'], ['vi', 'Tiếng Việt']];
   const REG = { '書': ['書面語', 'wr'], '口': ['口語', 'sp'] };
 
   /* 切詞：目標詞固定成一個詞，其餘用這份學習單的詞表做最長比對 */
@@ -133,7 +132,7 @@ function mountSheet(root, data, store) {
     root.innerHTML = `<section class="ws" aria-label="學習單">
       <header class="ws-top"><h2 class="ws-title">${ONE ? `<span class="wa">${E(A)}</span> 怎麼用？` : `<span class="wa">${E(A)}</span> 和 <span class="wb">${E(B)}</span> 有什麼不同？`}</h2><p class="mute">第 ${pos + 1} 頁，共 ${pages.length} 頁</p></header>
       <div class="prog" aria-hidden="true"><i style="width:${pct}%"></i></div>${rail}
-      <div class="tools" role="group" aria-label="說明設定"><button data-py aria-pressed="${prefs().py}">漢字拼音</button><span class="mute">簡譯：</span>${LANGS.map(([k, n]) => `<button data-lang="${k}" aria-pressed="${prefs().lang === k}">${n}</button>`).join('')}</div>
+      <div class="tools" role="group" aria-label="說明設定"><button data-py aria-pressed="${prefs().py}">漢字拼音</button><span class="mute">不懂的詞，點一下看拼音和英文。</span></div>
       <article class="page">${body(pg)}</article>
       <nav class="pager" aria-label="翻頁">${prev}${next}</nav>
       <footer><p>${E(data.credit)}</p></footer></section><div class="gpop" role="tooltip" hidden></div>`;
@@ -152,8 +151,8 @@ function mountSheet(root, data, store) {
   const pop = () => root.querySelector('.gpop');
   const showGloss = (el) => {
     const w = el.dataset.g, g = GL[w], P = pop(); if (!g || !P) return;
-    const lang = prefs().lang, tr = (lang !== 'en' && g[lang]) || g.en || '';
-    P.innerHTML = `<b lang="zh-Hant">${E(w)}</b>${g.py ? ` <span class="py">${E(g.py)}</span>` : ''}<span class="en" lang="${lang !== 'en' && g[lang] ? lang : 'en'}">${E(tr)}</span>`;
+    const tr = g.en || '';
+    P.innerHTML = `<b lang="zh-Hant">${E(w)}</b>${g.py ? ` <span class="py">${E(g.py)}</span>` : ''}<span class="en" lang="en">${E(tr)}</span>`;
     P.hidden = false; const r = el.getBoundingClientRect();
     P.style.left = Math.max(8, Math.min(r.left, innerWidth - P.offsetWidth - 8)) + 'px';
     P.style.top = (r.bottom + 6 + P.offsetHeight > innerHeight ? r.top - P.offsetHeight - 6 : r.bottom + 6) + 'px';
@@ -173,7 +172,6 @@ function mountSheet(root, data, store) {
     const t = e.target.closest('button'); if (!t) return;
     const d = t.dataset, p = curItem();
     if ('py' in d) { prefs().py = !prefs().py; savePrefs(); return render(); }
-    if ('lang' in d) { prefs().lang = d.lang; savePrefs(); return render(); }
     if ('pos' in d) return goto(+d.pos);
     if ('goItem' in d) return goto(pages.findIndex((x) => x.i === +d.goItem));
     if ('copy' in d) return flash(t, text());
