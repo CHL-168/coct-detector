@@ -577,11 +577,13 @@
     const perOf = typeof opt.per === 'function' ? opt.per : () => opt.per || 6, max = opt.max || 120, out = [], hard = opt.hard || (() => 0), used = new Set();
     const core = (x, w) => x.replace(/〔…〕/g, '').replace(w, '').replace(/[\p{P}\s]/gu, '').length;
     P.forEach((p) => {
-      const kw = (p.words || []).map((x) => x.w).filter((w) => w && !d.words.includes(w)); if (!kw.length) return;
+      const kw = (p.words || []).map((x) => x.w).filter((w) => w && !d.words.includes(w)); if (!kw.length && !p.any) return;
       d.words.forEach((w, i) => {
         const c = concs[i]; if (!c || !c.rows.length) return;
         const other = d.words[1 - i];
-        c.rows.filter((r) => r.t.split(w).length === 2 && !(other && r.t.includes(other)) && kw.some((k) => r.t.replace(w, '').includes(k)) && core(r.t, w) >= 6 && r.t.length <= 60)
+        const fit = (r, n) => r.t.split(w).length === 2 && !(other && r.t.includes(other)) && (!kw.length || kw.some((k) => r.t.replace(w, '').includes(k))) && core(r.t, w) >= 6 && r.t.length <= n;
+        /* 60 字內找不到時放寬到 90 字（書面語長句多） */
+        (c.rows.some((r) => fit(r, 60)) ? c.rows.filter((r) => fit(r, 60)) : c.rows.filter((r) => fit(r, 90)))
           .map((r) => ({ r, s: Math.abs(r.t.length - 24) + 8 * hard(r.t) + (r.t.includes('〔…〕') ? 6 : 0) + (String(p.id).startsWith('look-') ? 3 * Math.max(0, r.t.length - 30) : 0) }))
           .sort((x, y) => x.s - y.s).filter((x) => !used.has(x.r.t.replace(/[\p{P}\s]/gu, '')) && used.add(x.r.t.replace(/[\p{P}\s]/gu, ''))).slice(0, perOf(p))
           .forEach((x) => out.push({ id: 's' + out.length, point: p.id, word: w, t: x.r.t, reg: x.r.reg || '' }));
@@ -778,8 +780,8 @@
     /* 固定的說明放最前面、這次的詞與數據放最後：開頭相同時 OpenAI 會自動快取，輸入 token 打折 */
     return ['你是協助華語教師的語料分析助理。最後會附上兩個詞的語料統計。請先完成語料分析，再依分析結果提出 DDL 學習設計要點，供教師核對。', '',
       '要求：', '1. 只能使用下面的證據，每一點都要在 ev 寫出證據編號陣列，例如 ["E1","E3"]。不可加入證據中沒有的數字。', '2. 分開寫三件事：res 是語料結果，只說統計看到什麼；read 是可能的解釋，用「可能」；teach 是給教師的教學建議。', '3. 「較突出」「較常」不等於「只能」。不可說「沒有」或「不能用」。', '4. 數字是左右 3 詞內的共同出現次數，不等於兩個詞緊鄰。', '5. 可能只是斷詞、語料來源或固定說法造成的現象，寫在 limits。', '6. 不要編造語料例句；自己寫的例子標「（自編示例）」。', '7. 用臺灣繁體中文和簡單的句子，寫 3 到 5 點。',
-      '9. diff 是給教師看的「詞彙差異說明」：shared 寫兩詞共同的意思；a、b 各用一句話寫這個詞「較凸顯」或「較常用於」什麼（可以是語意、搭配或使用場合，例如「較凸顯照顧、保護，避免損壞或浪費」）；eg 各舉 2～3 個「目標詞＋搭配詞」的例子，搭配詞只能用證據裡出現的詞；also 最多兩句其他差異（例如語法或語體）。用「較」「多半」，不要說「只能」「不能」。', '8. 另外寫出：semantic（核心語義差異）、pragmatic（語用／場合差異）、collocations（顯著搭配詞與詞性對照）、tbcl（詞彙與語法分級摘要）、confusion（學習者常見混淆點與教學建議）、ddl（預測、觀察、歸納、應用與回饋四階段的教學提示）。這些欄位同樣只能根據證據，不可編造語料原句。', '',
-      '只回覆一個 JSON 物件，不要加其他文字：', '{"core":"一句話說明主要差異","diff":{"shared":"","a":{"say":"","eg":[""]},"b":{"say":"","eg":[""]},"also":[""]},"semantic":"","pragmatic":"","collocations":"","tbcl":"","confusion":[""],"ddl":{"predict":"","observe":"","induce":"","apply":""},"points":[{"res":"","read":"","teach":"","ev":["E1"]}],"limits":[""]}', '',
+      '9. diff 是給教師看的「詞彙差異說明」：shared 寫兩詞共同的意思；items 列 1～3 個差異點，每點 topic 用幾個字說這一點在比什麼（例如「語意焦點」「搭配對象」「使用場合」），a、b 各用一句話寫這個詞在這一點「較凸顯」或「較常用於」什麼（例如「較凸顯照顧、保護，避免損壞或浪費」），egA、egB 各舉 2～3 個「目標詞＋搭配詞」的例子，搭配詞只能用證據裡出現的詞；also 最多兩句其他差異。最重要的差異放第一點。用「較」「多半」，不要說「只能」「不能」。', '8. 另外寫出：semantic（核心語義差異）、pragmatic（語用／場合差異）、collocations（顯著搭配詞與詞性對照）、tbcl（詞彙與語法分級摘要）、confusion（學習者常見混淆點與教學建議）、ddl（預測、觀察、歸納、應用與回饋四階段的教學提示）。這些欄位同樣只能根據證據，不可編造語料原句。', '',
+      '只回覆一個 JSON 物件，不要加其他文字：', '{"core":"一句話說明主要差異","diff":{"shared":"","items":[{"topic":"","a":"","b":"","egA":[""],"egB":[""]}],"also":[""]},"semantic":"","pragmatic":"","collocations":"","tbcl":"","confusion":[""],"ddl":{"predict":"","observe":"","induce":"","apply":""},"points":[{"res":"","read":"","teach":"","ev":["E1"]}],"limits":[""]}', '',
       '', `比較的詞：「${d.words.join('」和「')}」`, `總次數：${d.corpora.map((c) => `${c.name}「${d.words[0]}」${c.hits[0].toLocaleString()} 次，「${d.words[1]}」${c.hits[1].toLocaleString()} 次`).join('；')}`, ...ev.map((e) => `${e.id}：${e.text}`)].join('\n');
   }
   /* 檢查歸納：證據編號要存在，語料結果中的數字和「詞語」要能在證據裡找到 */
@@ -807,17 +809,32 @@
     const points = (Array.isArray(a && a.points) ? a.points : []).slice(0, 8).map((p) => p && ({ res: s(p.res), read: s(p.read), teach: s(p.teach), ev: evIds(p).map((i) => by.get(i)).filter(Boolean) })).filter((p) => p && p.res && p.ev.length);
     if (!points.length) throw new Error('回覆中沒有附上語料證據的歸納，所以沒有放入。請再試一次。');
     const ddlIn = a && a.ddl && typeof a.ddl === 'object' ? a.ddl : {};
-    /* 詞彙差異說明：例子只收「目標詞＋證據裡出現的搭配詞」 */
+    /* 詞彙差異說明：例子只收「目標詞＋證據裡出現的搭配詞」；舊格式（a、b 各一句）轉成一個差異點 */
     const evText = ev.map((e) => e.text).join(' '), df = a && a.diff && typeof a.diff === 'object' ? a.diff : null;
-    const side = (x, w) => ({ say: s(x && x.say, 160), eg: (x && Array.isArray(x.eg) ? x.eg : []).map((y) => s(y, 16)).filter((y) => y && y.includes(w) && y.replace(w, '') && evText.includes(y.replace(w, ''))).slice(0, 3) });
-    const da = df && side(df.a, d.words[0]), db = df && side(df.b, d.words[1]);
-    const diff = da && db && da.say && db.say ? { shared: s(df.shared, 160), a: da, b: db, also: (Array.isArray(df.also) ? df.also : []).map((x) => s(x, 160)).filter(Boolean).slice(0, 2) } : null;
+    const egs = (x, w) => (Array.isArray(x) ? x : []).map((y) => s(y, 16)).filter((y) => y && y.includes(w) && y.replace(w, '') && evText.includes(y.replace(w, ''))).slice(0, 3);
+    const raw = !df ? [] : Array.isArray(df.items) ? df.items : df.a && df.b ? [{ topic: '', a: df.a.say, b: df.b.say, egA: df.a.eg, egB: df.b.eg }] : [];
+    const items = raw.filter((x) => x && typeof x === 'object').map((x) => ({ topic: s(x.topic, 24), a: s(x.a, 160), b: s(x.b, 160), egA: egs(x.egA, d.words[0]), egB: egs(x.egB, d.words[1]) })).filter((x) => x.a && x.b).slice(0, 3);
+    const diff = items.length ? { shared: s(df.shared, 160), items, also: (Array.isArray(df.also) ? df.also : []).map((x) => s(x, 160)).filter(Boolean).slice(0, 2) } : null;
     return {
       core: s(a.core), points, diff, limits: (Array.isArray(a.limits) ? a.limits : []).map((x) => s(x)).filter(Boolean).slice(0, 6),
       semantic: s(a.semantic, 400), pragmatic: s(a.pragmatic, 400), collocations: s(a.collocations, 500), tbcl: s(a.tbcl, 400),
       confusion: (Array.isArray(a.confusion) ? a.confusion : []).map((x) => s(x, 240)).filter(Boolean).slice(0, 6),
       ddl: { predict: s(ddlIn.predict, 240), observe: s(ddlIn.observe, 240), induce: s(ddlIn.induce, 240), apply: s(ddlIn.apply, 240) },
     };
+  }
+  /* 詞彙差異說明 → DDL 發現點：每個勾選的差異點一題，觀察詞取例子裡的搭配詞 */
+  function diffPoints(d, diff, picks, opt = {}) {
+    const [A, B] = d.words, tb = opt.tbcl || new Map(), max = opt.level || 7, items = (diff && diff.items) || [];
+    return (picks || []).filter((i) => items[i]).map((i) => {
+      const x = items[i], seen = new Set(), words = [];
+      [[x.egA, A, 0], [x.egB, B, 1]].forEach(([eg, w, side]) => (eg || []).forEach((e) => { const c = e.replace(w, ''); if (c && !seen.has(c) && !d.words.includes(c)) { seen.add(c); const l = tb.get(c) || null; words.push({ w: c, level: l, tier: tierOf(l, max), side }); } }));
+      const title = x.topic || `「${A}」${x.a}；「${B}」${x.b}`.slice(0, 40);
+      return { id: 'dif-' + i, type: '詞彙差異', title, stitle: x.topic || '兩個詞的差別', words, grammar: [], skip: [], unit: '', bars: [],
+        look: words.length ? [A, B].map((w) => ({ word: w, q: slotQuery(w, words[0].w, 'both') })) : [],
+        ask: { see: `看一看句子。「${A}」和「${B}」各和哪些詞一起出現？把它們圈出來。`, compare: '兩個詞的句子哪裡一樣？哪裡不一樣？', infer: `你覺得「${A}」比較強調什麼？「${B}」呢？`, test: '用你的想法判斷：新的句子該用哪一個詞？' },
+        teach: [`「${A}」${x.a}${x.egA.length ? `（例如：${x.egA.join('、')}）` : ''}`, `「${B}」${x.b}${x.egB.length ? `（例如：${x.egB.join('、')}）` : ''}`],
+        any: !words.length, care: ['這是 AI 根據統計推論的差異，請用例句確認。', '「較凸顯」「較常」不等於「只能」。'] };
+    });
   }
   /* 內建初稿以文字比對證據 */
   const fromAdvice = (a, ev) => ({ diff: a.diff || null, core: a.core, limits: a.limits, points: a.points.map(({ find, ...p }) => ({ ...p, ev: ev.filter((e) => find.some((f) => e.text.includes(f))) })), semantic: a.core, pragmatic: (a.points[0] && a.points[0].read) || '', confusion: a.points.map((p) => p.teach).filter(Boolean) });
@@ -920,6 +937,6 @@
     return [`# 「${d.words.join('」和「')}」AI 語料分析結果`, '', `## 核心語義／語用差異`, r.core.semantic, r.core.pragmatic, '', `## 顯著搭配詞與詞性對照`, `「${d.words[0]}」較突出：${r.collocations.a.join('、') || '（無）'}`, `「${d.words[1]}」較突出：${r.collocations.b.join('、') || '（無）'}`, ...r.collocations.pos.map((x) => `${x.name}：${d.words[0]} ${x.pct[0]}%、${d.words[1]} ${x.pct[1]}%`), '', `## TBCL 詞彙／語法分級摘要`, r.tbcl.summary, ...r.tbcl.vocab.map((x) => `- ${x.w}${x.level ? `（第 ${x.level} 級）` : ''}`), ...r.tbcl.grammar.map((x) => `- ${x.name}（第 ${x.level} 級）`), '', `## 學習者常見混淆點與教學建議`, ...r.confusion.map((x, i) => `${i + 1}. ${x.point}${x.teach && x.teach !== x.point ? `｜建議：${x.teach}` : ''}`), '', r.note].join('\n');
   }
   const G2 = (a, na, b, nb) => G(a, na, b, nb), log2ratio = (a, na, b, nb) => Math.log2(((a || 0.5) / na) / ((b || 0.5) / nb));
-  const api = { G2, log2ratio, tierOf, FORMULA_OPEN, formulaQuery, tidySlots, reviseSpec, parseFormula, lineIssues, snippet, validateSpec, parseFrame, frameQuery, frameText, parseRequest, queries, slotQuery, checkQuery, parseColloc, parseBreakdown, parseConcordance, corpusOf, concSampler, sentenceOf, exampleCandidates, collocContext, segment, guide, reference, cues, tagged, tagLine, lineCount, mergeCorpora, fromBreakdown, fromPasted, fromCollocSets, fromPastedSingle, singleReport, corpusCredit, CORPORA, measure, analyse, worksheet, scaffold, sign, status, merged, adopted, record, aiPrompt, readAI, loadAdvice, quiz, feedback, sheetData, over, summary, evidence, outline, digestPrompt, readDigest, verify, fromAdvice, digestText, digestRecord, STEPS, DDL_STAGES, analysisReport, ddlFromAnalysis, analysisText, credit, r1 };
+  const api = { diffPoints, G2, log2ratio, tierOf, FORMULA_OPEN, formulaQuery, tidySlots, reviseSpec, parseFormula, lineIssues, snippet, validateSpec, parseFrame, frameQuery, frameText, parseRequest, queries, slotQuery, checkQuery, parseColloc, parseBreakdown, parseConcordance, corpusOf, concSampler, sentenceOf, exampleCandidates, collocContext, segment, guide, reference, cues, tagged, tagLine, lineCount, mergeCorpora, fromBreakdown, fromPasted, fromCollocSets, fromPastedSingle, singleReport, corpusCredit, CORPORA, measure, analyse, worksheet, scaffold, sign, status, merged, adopted, record, aiPrompt, readAI, loadAdvice, quiz, feedback, sheetData, over, summary, evidence, outline, digestPrompt, readDigest, verify, fromAdvice, digestText, digestRecord, STEPS, DDL_STAGES, analysisReport, ddlFromAnalysis, analysisText, credit, r1 };
   g.Obs = api; if (typeof module !== 'undefined') module.exports = api;
 })(globalThis);

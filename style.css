@@ -540,3 +540,45 @@ table.look select{font-size:15px}
 .wdiff h4{margin:0 0 4px;font-size:21px}
 .wdiff .eg{color:var(--mute);margin:4px 0 0}
 .wdiff .also{margin:12px 0 0;padding-left:22px}
+
+/* ── 詞彙差異說明：差異點可勾選 ── */
+.wdiff .dfi{border-top:1px dashed var(--line);padding-top:10px;margin-top:10px}
+.wdiff .dfk{font-weight:700;font-size:18px;display:inline-flex;gap:8px;align-items:center;cursor:pointer}
+.wdiff .dfk input{width:20px;height:20px}
+.wdiff .dfgo{margin:16px 0 0;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+
+/* ── 教師核對：一次一個發現點 ── */
+.flow p{margin:4px 0}
+.flow button{margin-left:8px}
+.tvn{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.tvn button{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:8px 16px;font-size:17px;cursor:pointer;color:inherit}
+.tvn button[aria-pressed="true"]{background:var(--ink,#1F4E3D);color:#fff;border-color:transparent}
+.tvn button span{font-weight:700}
+.tvn small{margin-left:4px;opacity:.85}
+.tvn .s-ok::before{content:"✓ "}
+.tv header h3{margin:4px 0 6px}
+.tvteach{margin:0 0 10px;padding-left:22px;color:var(--mute)}
+.tvcols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+.tvl h4,.tvr h4{margin:12px 0 6px}
+.tvls{margin:0;padding-left:26px}
+.tvls li{padding:8px 0;border-bottom:1px solid var(--line)}
+.tvt{display:block;font-size:18px;line-height:1.7}
+.tvw{display:flex;gap:10px;flex-wrap:wrap}
+.tvw small{color:var(--mute)}
+.tvb{display:flex;gap:6px;margin-top:4px}
+.tvb button{font-size:15px;padding:4px 12px}
+.tvprev{border:1px solid var(--line);border-radius:var(--r);padding:12px;max-height:720px;overflow:auto;background:var(--bg)}
+.tvd{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:16px 0}
+.tv .adv{margin-top:8px}
+.tv .adv>summary{cursor:pointer;font-weight:700}
+.tv .adv article.band{box-shadow:none;border:0;padding:8px 0;margin:0}
+.advx details{margin:10px 0}
+@media (max-width:900px){.tvcols{grid-template-columns:1fr}}
+.tvn button[aria-pressed="true"] small{color:#fff;opacity:.9}
+.tvls .tvb button{font-size:15px;padding:3px 12px;min-height:0;min-width:0}
+.tvls li{display:grid;grid-template-columns:1fr auto;column-gap:12px}
+.tvls .tvt,.tvls .tvw{grid-column:1}
+.tvls .tvb{grid-column:2;grid-row:1 / span 2;align-self:start;margin:0}
+.tvls{list-style:none;padding-left:0;counter-reset:tv}
+.tvls li{counter-increment:tv}
+.tvls .tvt::before{content:counter(tv) ". ";font-weight:700;color:var(--mute)}
