@@ -260,6 +260,64 @@
   const evalPair = (rowsAB, words) => ({ ...mkRow('C5', '評價傾向對比', true, '標', { ai: { kind: 'label', labels: LB.EVAL } }), seen: '尚未請 AI 標記', n: rowsAB.reduce((a, r) => a + (r ? r.length : 0), 0) });
   const confusion = (D) => ({ ...mkRow('C7', '常見混淆', false, '註', { ai: { kind: 'note' } }), seen: '尚未請 AI 說明', limits: ['推論，不是語料事實'] });
 
+  /* ── 清單組裝 ── */
+  const MUST_MAX = 6;
+  /* 效果量是否夠大（條件升級用）：兩詞看 |LR| ≥ 1.5 或比例差 ≥ 20 個百分點；單詞看最突出一項比第二項多 20 個百分點 */
+  function bigEffect(row) {
+    const st = row.ev.stats || [], P = row.ev.pair;
+    if (P && P.length === 2) return st.some((x) => x.a + x.b >= 10 && (Math.abs(O.log2ratio(x.a, P[0].n || 1, x.b, P[1].n || 1)) >= 1.5 || Math.abs(x.a / (P[0].n || 1) - x.b / (P[1].n || 1)) * 100 >= 20));
+    if (row.ev.cols) return st.some((x) => Math.abs(x.lr) >= 1.5 && (x.conf === '高'));
+    return st.length > 0 && st[0].pct != null && st[0].pct - (st[1] ? st[1].pct : 0) >= 20;
+  }
+  /* 必看在前、選看在後；選看中可信度高且效果量最大的升為必看最後一列（必看最多 6 列） */
+  function order(rows) {
+    const must = rows.filter((r) => r.must), opt = rows.filter((r) => !r.must);
+    if (must.length < MUST_MAX) { const k = opt.findIndex((r) => r.conf === '高' && bigEffect(r)); if (k >= 0) { const [r] = opt.splice(k, 1); must.push({ ...r, must: true, upgraded: true }); } }
+    return [...must, ...opt];
+  }
+  function checklist(D, concs, opt = {}) {
+    const words = D.words, pick = opt.pick || {}, rowsOf = (i) => (concs && concs[i] && concs[i].rows) || [];
+    const cls = words.map((w, i) => { const c = classify(rowsOf(i), w); if (pick[w]) return { ...c, cls: clsOf(pick[w]), sub: pick[w], picked: true }; return c; });
+    const header_ = header(D, concs, opt), out = (mode, rows, note = '', mixed = false) => ({ header: header_, cls, mode, mixed, rows: order(rows), note });
+    if (words.length === 1) {
+      const w = words[0], rows = rowsOf(0), c = cls[0];
+      if (c.cls === '跨類') return out(null, [], `「${w}」是跨類詞（${c.dist.slice(0, 3).map((x) => `${x.tag} ${x.pct}%`).join('、')}），請先選一類`);
+      const fn = c.cls === '虛詞' || (!c.cls && LB.FUNC[w]);
+      if (fn) { const must = [clausePos(rows, w), coOccur(rows, w), patterns(rows, w), funcClues(rows, w)];
+        return out('B', [...must, typical(rows, w, must.flatMap((r) => r.words).slice(0, 4), 'B5'), sentType(rows), chains(rows, w)], c.cls ? '' : '這批例句沒有詞類標記，暫用虛詞清單'); }
+      const must = [rightEnv(rows, w), leftEnv(rows, w), colloc(D, 0), frames(rows, w), subtype(rows, w, c.sub)];
+      return out('A', [...must, usageGroups(rows, w), evalOne(rows, w), typical(rows, w, must.flatMap((r) => r.words).slice(0, 4))], c.cls ? '' : '這批例句沒有詞類標記，暫用實詞清單');
+    }
+    const AB = [rowsOf(0), rowsOf(1)], big = cls.map((c) => (c.cls === '實詞' || c.cls === '虛詞' ? c.cls : null));
+    const mixed = big[0] && big[1] && big[0] !== big[1], func = big[0] === '虛詞' && (!big[1] || big[1] === '虛詞');
+    const cross = words.filter((w, i) => cls[i].cls === '跨類'), crossNote = cross.length ? `「${cross.join('」「')}」是跨類詞，可先選一類` : '';
+    const C2 = side(func ? clausePos : frames, AB, words, 'C2', func ? '分句內位置並排' : '句法環境並排');
+    const base = [prefer(D, AB), C2, funcPair(AB, words), sameFrame(AB, words)];
+    if (mixed) return out('C', base, '兩詞詞類不同，只比較不分詞類的面向', true);
+    const rows = [...base, evalPair(AB, words)];
+    if (cls[0].sub && cls[0].sub === cls[1].sub) rows.push(side(subtype, AB, words, 'C6', `子類專屬面向並排（${cls[0].sub}）`, false, cls[0].sub));
+    rows.push(confusion(D));
+    return out('C', rows, crossNote);
+  }
+  /* 預設勾選：必看中可信度「高」的前 3 列，不足時補「中」 */
+  const preselect = (list) => { const m = list.rows.filter((r) => r.must && r.method !== '標'); return [...m.filter((r) => r.conf === '高'), ...m.filter((r) => r.conf === '中')].slice(0, 3).map((r) => r.dim); };
+
+  /* 轉成 DDL 發現點（與 Obs.analyse 的發現點同形） */
+  const DESC = { A1: '後面常接什麼詞', A2: '前面常有什麼詞', A3: '常和哪些詞一起出現', A4: '常出現在什麼格式裡', A5: '常和哪些詞搭配', A6: '有哪幾種用法', A7: '用在好事還是壞事', A8: '用在什麼樣的句子裡',
+    B1: '常放在句子的哪裡', B2: '前後常有什麼詞', B3: '常出現在什麼句型裡', B4: '表示什麼意思', B5: '用在什麼樣的句子裡', B6: '常用在哪種句子', B7: '常和哪些詞連在一起用',
+    C1: '前後常有什麼詞', C2: '常出現在什麼格式裡', C3: '前後常有哪些小詞', C4: '換成另一個詞，句子有什麼不同', C5: '用在好事還是壞事', C6: '常和哪些詞搭配', C7: '容易用錯在哪裡' };
+  function toPoint(row, D, P = [], opt = {}) {
+    if (row.src) { const hit = (P || []).find((p) => String(p.id).split('-')[0] === row.src); if (hit) return hit; }
+    const words = D.words, two = words.length === 2, tb = opt.tbcl || new Map(), max = opt.level || 7;
+    const sideOf = (w) => { const c = row.ev.cols; if (c) return c.b.some((x) => x.w === w) ? 1 : 0; const x = (row.ev.stats || []).find((y) => y.w === w); return x && x.b > x.a ? 1 : 0; };
+    const X = two ? `「${words[0]}」和「${words[1]}」` : `「${words[0]}」`, d = DESC[row.dim] || row.name;
+    return { id: 'look-' + row.dim, type: row.name, title: row.name, stitle: row.name.replace(/（.*）/, ''),
+      words: (row.words || []).map((w) => { const l = tb.get(w) || null; return { w, level: l, tier: O.tierOf ? O.tierOf(l, max) : 'ask', side: two ? sideOf(w) : 0 }; }),
+      grammar: [], skip: [], unit: null, bars: null,
+      ask: { see: `看一看句子。${X}${d}？把它們找出來。`, compare: two ? '兩個詞一樣嗎？哪裡不一樣？' : '哪些地方常出現？哪些地方很少出現？', infer: '你覺得為什麼會這樣？', test: '找一個和你的想法不一樣的句子。你的想法要改嗎？' },
+      teach: [soften(row.seen)], care: row.limits || [] };
+  }
+
   /* 詞卡標頭：次數、每百萬詞、詞類分布、等級、候選語法點、樣本數 */
   function header(D, concs, opt = {}) {
     const tb = opt.tbcl || new Map(), gr = opt.grammar || {};
@@ -273,6 +331,6 @@
     return { words, note: '例句每詞隨機最多 1,000 句；統計只代表本次下載的樣本。' };
   }
 
-  const api = { classify, confidence, soften, subOf, mkRow, tally, rightEnv, leftEnv, colloc, frames, subtype, usageGroups, evalOne, typical, header, clausePos, coOccur, patterns, funcClues, sentType, chains, prefer, side, funcNear, funcPair, sameFrame, evalPair, confusion };
+  const api = { classify, confidence, soften, subOf, mkRow, tally, rightEnv, leftEnv, colloc, frames, subtype, usageGroups, evalOne, typical, header, clausePos, coOccur, patterns, funcClues, sentType, chains, prefer, side, funcNear, funcPair, sameFrame, evalPair, confusion, checklist, preselect, toPoint };
   g.Look = api; if (typeof module !== 'undefined') module.exports = api;
 })(globalThis);

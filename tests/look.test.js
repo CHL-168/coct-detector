@@ -78,4 +78,25 @@ const fl = (w, x, y) => Array(120).fill(0).map((_, i) => ({ ...mk([['很', 'Dfa'
 const flipA = fl('高興', '見到', '走'), flipB = fl('快樂', '走', '見到');
 ok(L.prefer({ words: ['高興', '快樂'], corpora: [] }, [flipA, flipB]).limits.some((x) => /兩語體方向相反/.test(x)), '兩語體方向相反時註明');
 
+/* ── Task 6：組裝 ── */
+const D2 = { words: ['高興', '快樂'], corpora: [{ name: '書面語2026', hits: [100, 100] }] };
+const k1 = L.checklist(D2, [{ rows: A }, { rows: B }], {});
+const nMust = k1.rows.filter((r) => r.must).length;
+ok(k1.mode === 'C' && nMust >= 5 && nMust <= 6 && k1.rows.slice(0, nMust).every((r) => r.must), '兩詞：必看 5–6 列，排在前面');
+const k2 = L.checklist(D2, [null, null], {});
+ok(k2.rows.length > 0 && k2.rows.filter((r) => r.method === '算' && r.dim !== 'C1').every((r) => r.conf === '資料不足'), '沒有例句檔：清單仍出現，標資料不足');
+const k3 = L.checklist(D2, [{ rows: [{ t: '我很高興。', tok: null }] }, { rows: [{ t: '我很快樂。', tok: null }] }], {});
+ok(k3.rows.some((r) => /沒有詞類標記/.test(r.seen)), '示範資料沒有詞類標記');
+const k4 = L.checklist({ words: ['高興', '才'], corpora: D2.corpora }, [{ rows: A }, { rows: Array(120).fill(0).map(() => T4[0]) }], {});
+ok(k4.mixed && k4.rows.every((r) => ['C1', 'C2', 'C3', 'C4'].includes(r.dim)) && /詞類不同/.test(k4.note), '兩詞詞類不同只出 C1–C4');
+ok(L.preselect(k1).length <= 3, '預設最多勾 3 項');
+const pt = L.toPoint(k1.rows.find((r) => r.dim === 'C2'), D2, []);
+ok(pt.id === 'look-C2' && pt.ask.see && pt.ask.compare && pt.ask.infer && pt.ask.test && Array.isArray(pt.teach) && Array.isArray(pt.skip), 'toPoint 產生發現點');
+ok(L.toPoint({ ...k1.rows[0], src: 'partners' }, D2, [{ id: 'partners-w', title: '舊的' }]).title === '舊的', 'toPoint 對到舊發現點');
+const one = L.checklist({ mode: 'single', words: ['才'], corpus: { name: '書面語' }, result: { hits: 500, rows: [] } }, [{ rows: Array(120).fill(0).map(() => T4[0]) }], {});
+ok(one.mode === 'B' && one.rows.filter((r) => r.must).map((r) => r.dim).slice(0, 5).join() === 'B1,B2,B3,B4,B5', '單一虛詞用 B 清單');
+const cross = L.checklist({ mode: 'single', words: ['高興'], corpus: {}, result: { hits: 9, rows: [] } }, [{ rows: R(Array(6).fill('VH').concat(Array(4).fill('VC'))).map((r) => ({ ...r, tok: { ...r.tok, q: [['高興', r.tok.q[0][1]]] } })) }], {});
+ok(cross.rows.length === 0 && /跨類/.test(cross.note), '跨類詞未選子類時先請教師選');
+ok(L.checklist(cross && { mode: 'single', words: ['高興'], corpus: {}, result: { hits: 9, rows: [] } }, [{ rows: R(Array(6).fill('VH').concat(Array(4).fill('VC'))).map((r) => ({ ...r, tok: { ...r.tok, q: [['高興', r.tok.q[0][1]]] } })) }], { pick: { 高興: '狀態動詞' } }).mode === 'A', '教師選子類後出清單');
+
 if (bad) { console.log(bad + ' 項失敗'); process.exit(1); } console.log('全部通過');
