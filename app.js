@@ -579,7 +579,7 @@ async function pickExamples(auto) {
   const st = (m) => { $('xst').textContent = m; }, cs = concs(D.words);
   if (!cs[0] && !cs[1]) { if (!auto) st('請先放入例句檔。'); return; }
   const need = (p) => Obs.lineCount(D, p, TBCL, rev()[p.id]), TEST = 3;
-  const cand = Obs.exampleCandidates(D, P, cs, { per: 14, max: 400, hard: (t) => Obs.over(t.replace(/〔…〕/g, ''), opt(), D.words).over.length });
+  const cand = Obs.exampleCandidates(D, P, cs, { per: (p) => need(p) + TEST + 1, max: 160, hard: (t) => Obs.over(t.replace(/〔…〕/g, ''), opt(), D.words).over.length });
   if (!cand.length) return st('例句檔裡找不到含各題觀察詞的句子。');
   const pts = P.filter((p) => cand.some((c) => c.point === p.id)), k = key(), b = $('xgo'), sb = cloud();
   const put = (ids, by) => {

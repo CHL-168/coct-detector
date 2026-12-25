@@ -51,6 +51,14 @@ async function quota(req: Request, fn: string, perMin: number, perDay: number): 
     return fallback.ok ? fallback.value : null;
   } catch { return null; }
 }
+// token 用量紀錄：只記數字（輸入、快取、輸出），不記內容。記錄失敗不影響回覆。
+async function logTokens(req: Request, fn: string, out: any) {
+  const u = out && out.usage; if (!u) return;
+  try {
+    await fetch(`${Deno.env.get('SUPABASE_URL') || ''}/rest/v1/rpc/log_ai_tokens`, { method: 'POST', headers: { apikey: req.headers.get('apikey') || Deno.env.get('SUPABASE_ANON_KEY') || '', Authorization: req.headers.get('Authorization') || '', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_fn: fn, p_model: String(out.model || ''), p_in: u.prompt_tokens | 0, p_cached: (u.prompt_tokens_details && u.prompt_tokens_details.cached_tokens) | 0, p_out: u.completion_tokens | 0 }) });
+  } catch { /* 略過 */ }
+}
 const envInt = (name: string, fallback: number) => { const n = Number(Deno.env.get(name)); return Number.isInteger(n) && n > 0 ? n : fallback; };
 
 Deno.serve(async (req) => {
@@ -81,7 +89,7 @@ Deno.serve(async (req) => {
   });
   if (!r.ok) return reply({ error: `AI 服務回應錯誤（${r.status}）` }, 502, origin);
   try {
-    const out = await r.json();
+    const out = await r.json(); await logTokens(req, 'parse-request', out);
     const spec = JSON.parse(out.choices[0].message.content);
     if (spec.slots) spec.slots = Object.fromEntries(Object.entries(spec.slots).filter(([, v]) => v !== null));
     return reply({ spec }, 200, origin);

@@ -31,6 +31,14 @@ async function quota(req: Request, fn: string, perMin: number, perDay: number): 
     return fallback.ok ? fallback.value : null;
   } catch { return null; }
 }
+// token 用量紀錄：只記數字（輸入、快取、輸出），不記內容。記錄失敗不影響回覆。
+async function logTokens(req: Request, fn: string, out: any) {
+  const u = out && out.usage; if (!u) return;
+  try {
+    await fetch(`${Deno.env.get('SUPABASE_URL') || ''}/rest/v1/rpc/log_ai_tokens`, { method: 'POST', headers: { apikey: req.headers.get('apikey') || Deno.env.get('SUPABASE_ANON_KEY') || '', Authorization: req.headers.get('Authorization') || '', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_fn: fn, p_model: String(out.model || ''), p_in: u.prompt_tokens | 0, p_cached: (u.prompt_tokens_details && u.prompt_tokens_details.cached_tokens) | 0, p_out: u.completion_tokens | 0 }) });
+  } catch { /* 略過 */ }
+}
 const envInt = (name: string, fallback: number) => { const n = Number(Deno.env.get(name)); return Number.isInteger(n) && n > 0 ? n : fallback; };
 const PROMPT_MAX = 12000;
 const TOKEN_MAX = 3000; /* 歸納要回語義、語用、DDL 四階段等多個欄位，2000 會截斷 JSON */
@@ -63,7 +71,7 @@ Deno.serve(async (req) => {
   });
   if (!r.ok) return reply({ error: `AI 服務回應錯誤（${r.status}）` }, 502, origin);
   try {
-    const out = await r.json(), c = out.choices[0];
+    const out = await r.json(); await logTokens(req, 'ai-sample', out); const c = out.choices[0];
     return reply({ text: String(c.message.content || ''), truncated: c.finish_reason === 'length' }, 200, origin);
   } catch {
     return reply({ error: 'AI 回覆不是可讀的格式' }, 502, origin);

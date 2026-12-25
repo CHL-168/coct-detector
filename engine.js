@@ -563,7 +563,8 @@
   }
   /* AI 挑句前先在本機縮小範圍：每題、每個詞只留含觀察詞、只含一次目標詞、長度適中的句子，較難的詞少者優先 */
   function exampleCandidates(d, P, concs, opt = {}) {
-    const per = opt.per || 6, max = opt.max || 120, out = [], hard = opt.hard || (() => 0), used = new Set();
+    /* per 可以是數字或依題目決定的函式；同一句只給一題（不同題組不用同一句，也少送重複的句子） */
+    const perOf = typeof opt.per === 'function' ? opt.per : () => opt.per || 6, max = opt.max || 120, out = [], hard = opt.hard || (() => 0), used = new Set();
     const core = (x, w) => x.replace(/〔…〕/g, '').replace(w, '').replace(/[\p{P}\s]/gu, '').length;
     P.forEach((p) => {
       const kw = (p.words || []).map((x) => x.w).filter((w) => w && !d.words.includes(w)); if (!kw.length) return;
@@ -572,7 +573,7 @@
         const other = d.words[1 - i];
         c.rows.filter((r) => r.t.split(w).length === 2 && !(other && r.t.includes(other)) && kw.some((k) => r.t.replace(w, '').includes(k)) && core(r.t, w) >= 6 && r.t.length <= 60)
           .map((r) => ({ r, s: Math.abs(r.t.length - 24) + 8 * hard(r.t) + (r.t.includes('〔…〕') ? 6 : 0) }))
-          .sort((x, y) => x.s - y.s).filter((x) => !used.has(p.id + x.r.t) && used.add(p.id + x.r.t)).slice(0, per)
+          .sort((x, y) => x.s - y.s).filter((x) => !used.has(x.r.t.replace(/[\p{P}\s]/gu, '')) && used.add(x.r.t.replace(/[\p{P}\s]/gu, ''))).slice(0, perOf(p))
           .forEach((x) => out.push({ id: 's' + out.length, point: p.id, word: w, t: x.r.t, reg: x.r.reg || '' }));
       });
     });
@@ -639,10 +640,11 @@
   function aiPrompt(d, ps, known = [], L = 3, lines = {}) {
     /* 編號沿用教師輸入的行序（與學生頁的「例 n」一致），沒有目標詞的行不送但保留號碼 */
     const SN = (p) => splitLines(lines[p.id]).map((x, i) => [i + 1, snippet(x, d.words)]).filter(([, s]) => s).slice(0, 12);
-    return [`你是華語教學助理。以下是「${d.words.join('」和「')}」的語料統計、例句片段，以及系統依固定題型擬的提問。請依語料重新設計每一組的提問，你寫的提問會直接成為初稿，由教師逐題審核、修改後才給學生。`, '',
+    return [`你是華語教學助理。最後會附上兩個詞的語料統計、例句片段，以及系統依固定題型擬的提問。請依語料重新設計每一組的提問，你寫的提問會直接成為初稿，由教師逐題審核、修改後才給學生。`, '',
       '要求：', '1. 針對這兩個詞的實際差異，讓「觀察、比較、推論、驗證」更具體。', '2. 不要在提問中透露答案。', '3. 不要編造語料例句、次數或出處；自己寫的句子要標「自編示例」。', '4. 指出哪些現象可能只是斷詞、語料來源或統計造成的，建議不用。', '5. 判斷列出的 TBCL 語法點是否恰當，理由寫在 comment。', `6. 學生是 TBCL 第 ${L} 級。提問和詞語解釋都只用第 ${L} 級以內的詞，句子要短。`, '7. 列出的「新詞」請在 gloss 寫一句簡單解釋，並配合這組搭配的意思；不可用原詞解釋原詞。',
       '8. 有例句的題組，提問要依「觀察、比較、推論、驗證」的步驟扣住這些例句，並寫出用到的例句編號，例如「看例 2、例 5」。題數依現象決定，不必湊數；不適合的步驟可以建議刪去，寫在 comment。',
       '9. 例句檢查（舊版學習單出過的問題）：例句要真的出現這題要觀察的搭配；一句只放一次目標詞；語境太少、兩個詞都說得通的句子不要用來判斷對錯，改成開放討論；不同題組不要用同一句；要學生比較或找反例時，兩個詞都要有例句。', '', '只回覆一個 JSON 陣列，不要加其他文字。每組一個物件，id 照抄，不需修改的欄位留空字串：', '[{"id":"","see":"","compare":"","infer":"","test":"","comment":"","drop":"","gloss":{"新詞":"解釋"}}]', '這組現象不值得讓學生觀察（例如只是斷詞或語料來源造成）時，在 drop 寫理由，其他欄位留空。',, '',
+      `比較的詞：「${d.words.join('」和「')}」`, '',
       ...(known.length ? ['教師已核對的歸納，請讓提問引導學生自己發現這些重點：', ...known.map((x) => `- ${x}`), ''] : []),
       ...ps.flatMap((p) => [`【${p.title}】id：${p.id}`, ...p.teach.map((t) => `證據：${t}`), ...STEPS.map(([k, n]) => `${n}：${p.ask[k]}`), ...SN(p).map(([n, x]) => `例 ${n}：${x}`), ...p.grammar.map((x) => `語法點：${x.name}（第 ${x.level} 級）`), ...((ws) => (ws.length ? [`新詞：${ws.map((x) => `${x.w}（${x.level ? `第 ${x.level} 級` : '詞表沒有'}）`).join('、')}`] : []))((p.words || []).filter((x) => x.tier !== 'known')), ''])].join('\n');
   }
@@ -763,11 +765,12 @@
     return { side, both: sh ? [...new Set(sh.bars.map((b) => b.label.split('｜')[1]))] : [] };
   }
   function digestPrompt(d, ev) {
-    return [`你是協助華語教師的語料分析助理。以下是「${d.words.join('」和「')}」的語料統計。請先完成語料分析，再依分析結果提出 DDL 學習設計要點，供教師核對。`, '',
+    /* 固定的說明放最前面、這次的詞與數據放最後：開頭相同時 OpenAI 會自動快取，輸入 token 打折 */
+    return ['你是協助華語教師的語料分析助理。最後會附上兩個詞的語料統計。請先完成語料分析，再依分析結果提出 DDL 學習設計要點，供教師核對。', '',
       '要求：', '1. 只能使用下面的證據，每一點都要在 ev 寫出證據編號陣列，例如 ["E1","E3"]。不可加入證據中沒有的數字。', '2. 分開寫三件事：res 是語料結果，只說統計看到什麼；read 是可能的解釋，用「可能」；teach 是給教師的教學建議。', '3. 「較突出」「較常」不等於「只能」。不可說「沒有」或「不能用」。', '4. 數字是左右 3 詞內的共同出現次數，不等於兩個詞緊鄰。', '5. 可能只是斷詞、語料來源或固定說法造成的現象，寫在 limits。', '6. 不要編造語料例句；自己寫的例子標「（自編示例）」。', '7. 用臺灣繁體中文和簡單的句子，寫 3 到 5 點。',
       '8. 另外寫出：semantic（核心語義差異）、pragmatic（語用／場合差異）、collocations（顯著搭配詞與詞性對照）、tbcl（詞彙與語法分級摘要）、confusion（學習者常見混淆點與教學建議）、ddl（預測、觀察、歸納、應用與回饋四階段的教學提示）。這些欄位同樣只能根據證據，不可編造語料原句。', '',
       '只回覆一個 JSON 物件，不要加其他文字：', '{"core":"一句話說明主要差異","semantic":"","pragmatic":"","collocations":"","tbcl":"","confusion":[""],"ddl":{"predict":"","observe":"","induce":"","apply":""},"points":[{"res":"","read":"","teach":"","ev":["E1"]}],"limits":[""]}', '',
-      `總次數：${d.corpora.map((c) => `${c.name}「${d.words[0]}」${c.hits[0].toLocaleString()} 次，「${d.words[1]}」${c.hits[1].toLocaleString()} 次`).join('；')}`, ...ev.map((e) => `${e.id}：${e.text}`)].join('\n');
+      '', `比較的詞：「${d.words.join('」和「')}」`, `總次數：${d.corpora.map((c) => `${c.name}「${d.words[0]}」${c.hits[0].toLocaleString()} 次，「${d.words[1]}」${c.hits[1].toLocaleString()} 次`).join('；')}`, ...ev.map((e) => `${e.id}：${e.text}`)].join('\n');
   }
   /* 檢查歸納：證據編號要存在，語料結果中的數字和「詞語」要能在證據裡找到 */
   const nums = (t) => (String(t).replace(/(\d),(?=\d{3})/g, '$1').match(/\d+(\.\d+)?/g) || []);
