@@ -105,7 +105,7 @@ function freePort() {
     await page.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
     await page.send('Page.navigate', { url: `http://127.0.0.1:${httpPort}/index.html` });
     await new Promise((r) => setTimeout(r, 2800));
-    await page.send('Runtime.evaluate', { expression: `document.getElementById('mk').click()`, returnByValue: true });
+    await page.send('Runtime.evaluate', { expression: `document.querySelector('[data-w5="go"]').click()`, returnByValue: true });
     await new Promise((r) => setTimeout(r, 600));
     await page.send('Runtime.evaluate', { expression: `document.getElementById('t-student').click()`, returnByValue: true });
     await new Promise((r) => setTimeout(r, 600));
