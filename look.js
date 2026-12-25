@@ -133,8 +133,8 @@
   }
 
   /* A6 用法分群（先請 AI 命名，再逐句標記）；A7 評價傾向（AI 逐句標記） */
-  const usageGroups = (rows, word) => ({ ...mkRow('A6', '本批例句的用法分群', false, '標', { ai: { kind: 'note-then-label' } }), seen: '尚未請 AI 分群', n: (rows || []).length });
-  const evalOne = (rows, word) => ({ ...mkRow('A7', '評價傾向（正面／負面／中性）', false, '標', { ai: { kind: 'label', labels: LB.EVAL } }), seen: '尚未請 AI 標記', n: (rows || []).length });
+  const usageGroups = (rows, word) => ({ ...mkRow('A6', '本批例句的用法分群', false, '標', { of: [word], ai: { kind: 'note-then-label' } }), seen: '尚未請 AI 分群', n: (rows || []).length });
+  const evalOne = (rows, word) => ({ ...mkRow('A7', '評價傾向（正面／負面／中性）', false, '標', { of: [word], ai: { kind: 'label', labels: LB.EVAL } }), seen: '尚未請 AI 標記', n: (rows || []).length });
 
   /* A8／B5 典型例句與邊緣例：只含一次目標詞、30 字以內優先；邊緣例＝不含觀察詞的句子 */
   function typical(rows, word, keyWords = [], dim = 'A8') {
@@ -175,7 +175,7 @@
   }
   /* B4 功能：程式先算線索，再請 AI 逐句選功能標籤 */
   function funcClues(rows, word) {
-    const labels = LB.FUNC[word] || LB.FUNC_GENERIC, base = mkRow('B4', '功能（線索＋AI 標記）', true, '標', { tagDep: true, ai: { kind: 'label', labels } });
+    const labels = LB.FUNC[word] || LB.FUNC_GENERIC, base = mkRow('B4', '功能（線索＋AI 標記）', true, '標', { of: [word], tagDep: true, ai: { kind: 'label', labels } });
     const no = lack(base, rows, true); if (no) return no;
     const T = focus(rows, word), key = (r) => [r.tok.a.slice(0, 3).some((x) => /^Neu/.test(Tg(x))) ? '後面有數量詞' : null, r.tok.b.slice(-3).some((x) => /^Neu/.test(Tg(x))) ? '前面有數量詞' : null, r.tok.b.slice(-3).some((x) => Tg(x) === 'Nd') ? '前面有時間詞' : null, clauseR(r).some((x) => W(x) === '了') ? '同一分句有「了」' : null].filter(Boolean);
     const st = tally(T, key);
@@ -257,7 +257,7 @@
     if (!pairs.length) return { ...base, n: F[0].length + F[1].length, seen: '本次樣本沒有前後相同的句子' };
     return { ...base, n: F[0].length + F[1].length, ev: { stats: [], lines: pairs }, conf: pairs.length >= 2 ? '中' : '資料不足', seen: `找到 ${pairs.length} 組前後相同的句子，可以讓學生直接比較` };
   }
-  const evalPair = (rowsAB, words) => ({ ...mkRow('C5', '評價傾向對比', true, '標', { ai: { kind: 'label', labels: LB.EVAL } }), seen: '尚未請 AI 標記', n: rowsAB.reduce((a, r) => a + (r ? r.length : 0), 0) });
+  const evalPair = (rowsAB, words) => ({ ...mkRow('C5', '評價傾向對比', true, '標', { of: words.slice(0, 2), ai: { kind: 'label', labels: LB.EVAL } }), seen: '尚未請 AI 標記', n: rowsAB.reduce((a, r) => a + (r ? r.length : 0), 0) });
   const confusion = (D) => ({ ...mkRow('C7', '常見混淆', false, '註', { ai: { kind: 'note' } }), seen: '尚未請 AI 說明', limits: ['推論，不是語料事實'] });
 
   /* ── 清單組裝 ── */
@@ -278,7 +278,7 @@
   function checklist(D, concs, opt = {}) {
     const words = D.words, pick = opt.pick || {}, rowsOf = (i) => (concs && concs[i] && concs[i].rows) || [];
     const cls = words.map((w, i) => { const c = classify(rowsOf(i), w); if (pick[w]) return { ...c, cls: clsOf(pick[w]), sub: pick[w], picked: true }; return c; });
-    const header_ = header(D, concs, opt), out = (mode, rows, note = '', mixed = false) => ({ header: header_, cls, mode, mixed, rows: order(rows), note });
+    const header_ = header(D, concs, opt), out = (mode, rows, note = '', mixed = false) => ({ header: header_, cls, mode, mixed, rows: order(rows.map((r) => ({ ...r, of: words.slice(0, 2) }))), note });
     if (words.length === 1) {
       const w = words[0], rows = rowsOf(0), c = cls[0];
       if (c.cls === '跨類') return out(null, [], `「${w}」是跨類詞（${c.dist.slice(0, 3).map((x) => `${x.tag} ${x.pct}%`).join('、')}），請先選一類`);
@@ -318,6 +318,63 @@
       teach: [soften(row.seen)], care: row.limits || [] };
   }
 
+  /* ── AI 逐句標籤（label-sentences）與命名註解（ai-sample） ── */
+  const PER = 20;
+  /* 每詞最多 20 句：只含一次目標詞、依文本分散，句子縮到 80 字以內 */
+  function labelRequest(row, rowsAB, words) {
+    const ls = [...((row.ai && row.ai.labels) || [])]; if (ls.length < 2) return null;
+    if (!ls.includes('其他') && !ls.includes('中性')) ls.push('其他');
+    const sentences = [];
+    rowsAB.forEach((rows, i) => {
+      const w = words[i], c = (rows || []).map((r, k) => ({ r, k })).filter((x) => x.r && x.r.t && x.r.t.split(w).length === 2), seen = new Set(), pick = [];
+      for (const x of c) { if (pick.length >= PER) break; if (!seen.has(x.r.text)) { seen.add(x.r.text); pick.push(x); } }
+      for (const x of c) { if (pick.length >= PER) break; if (!pick.includes(x)) pick.push(x); }
+      const k = Math.max(4, Math.floor((80 - w.length - 2) / 2));
+      pick.forEach((x) => { const t = (x.r.t.length <= 80 ? x.r.t : O.snippet(x.r.t, [w], k) || x.r.t).slice(0, 80); sentences.push({ id: `${i}-${x.k}`, w, t }); });
+    });
+    return { dim: row.dim, words: words.slice(0, 2), labels: ls.slice(0, 8), sentences };
+  }
+  /* 套用：丟掉不存在的句號與不在選項內的標籤，統計比例；兩詞時並排並取較低的可信度 */
+  function applyLabels(row, reply, rowsAB, words) {
+    const rq = labelRequest(row, rowsAB, words || row.of || []), ls = (rq && rq.labels) || (row.ai && row.ai.labels) || [];
+    const valid = new Set((rq ? rq.sentences : []).map((x) => x.id)), byId = new Map();
+    for (const x of (reply && reply.labels) || []) if (x && valid.has(x.id) && ls.includes(x.label) && !byId.has(x.id)) byId.set(x.id, x.label);
+    const side = (id) => +id.split('-')[0], two = rowsAB.length === 2;
+    const cnt = (s) => { const m = new Map(ls.map((l) => [l, 0])); for (const [id, l] of byId) if (side(id) === s) m.set(l, m.get(l) + 1); return m; };
+    const n = [0, 1].map((s) => [...byId.keys()].filter((id) => side(id) === s).length), all = n[0] + n[1];
+    const lab = (s) => { const m = cnt(s), top = Math.max(0, ...m.values()); return { n: n[s], top: n[s] ? top / n[s] : 0 }; };
+    let stats, conf;
+    if (two) {
+      const m0 = cnt(0), m1 = cnt(1);
+      stats = ls.map((l) => ({ w: l, a: m0.get(l), b: m1.get(l), n: m0.get(l) + m1.get(l), pct: pct(m0.get(l) + m1.get(l), all) })).filter((x) => x.n);
+      const cs = [confidence({ label: lab(0) }), confidence({ label: lab(1) })];
+      conf = cs.reduce((a, c) => (RANK[c] < RANK[a] ? c : a), '高');
+    } else {
+      const m0 = cnt(0); stats = ls.map((l) => ({ w: l, n: m0.get(l), pct: pct(m0.get(l), n[0]) })).filter((x) => x.n).sort((a, b) => b.n - a.n);
+      conf = confidence({ label: lab(0) });
+    }
+    const top = (s) => { const m = [...cnt(s)].sort((a, b) => b[1] - a[1])[0]; return m && m[1] ? `「${m[0]}」（${m[1]}/${n[s]} 句）` : '（無）'; };
+    const seen = !all ? 'AI 沒有回傳可用的標記' : two ? `大多標為：甲 ${top(0)}；乙 ${top(1)}` : `大多標為：${top(0)}`;
+    return { ...row, n: all, ev: { ...row.ev, stats, lines: [...byId.keys()] }, conf, seen: soften(seen), limits: [...(row.limits || []), 'AI 逐句標記，請教師抽查'] };
+  }
+  /* A6：AI 先命名 2–4 群，教師確認後變成固定標籤 */
+  function setGroups(row, text) {
+    const names = String(text || '').split(/[、,，；;\n]/).map((x) => x.trim().replace(/^[0-9０-９.)）\s]+/, '')).filter((x) => x && x.length <= 12);
+    const ls = [...new Set(names.filter((x) => x !== '其他'))].slice(0, 4).concat('其他');
+    return { ...row, ai: { kind: 'label', labels: ls }, seen: `用法分群：${ls.join('、')}（尚未逐句標記）` };
+  }
+  /* 命名與註解（A3、A6、B3、C4、C7）：固定說明在前，資料在後 */
+  function notePrompt(row, D) {
+    const ws = D.words.map((w) => `「${w}」`).join('和');
+    const task = { A3: '把下面的搭配詞依意思分成 2–4 組，替每組取一個短名稱', A6: '讀下面的觀察結果，提出 2–4 個用法分群的名稱（用頓號分開）', B3: '說明下面每個句型的意思或用法', C4: '說明每組前後相同的句子，換了詞以後意思或語氣有什麼不同', C7: '說明學習者最容易把這兩個詞用錯的一種情況' }[row.dim] || '用一句話說明下面的觀察結果';
+    const data = [row.seen, ...(row.ev.stats || []).slice(0, 12).map((x) => `${x.w}：${x.n != null ? x.n : ''}${x.a != null ? `（${x.a}/${x.b}）` : ''}`)].join('\n');
+    return `你協助華語教師整理語料觀察結果。以臺灣華語和 COCT 語料為準，不要引用 HSK。只根據下面的資料，不要自己補例句。不要說「不能用」「不合語法」「錯誤」，改說「本次樣本未見」或「少見」。回覆用繁體中文，60 字以內。
+任務：${task}。
+詞：${ws}
+資料：
+${data}`;
+  }
+
   /* 詞卡標頭：次數、每百萬詞、詞類分布、等級、候選語法點、樣本數 */
   function header(D, concs, opt = {}) {
     const tb = opt.tbcl || new Map(), gr = opt.grammar || {};
@@ -331,6 +388,6 @@
     return { words, note: '例句每詞隨機最多 1,000 句；統計只代表本次下載的樣本。' };
   }
 
-  const api = { classify, confidence, soften, subOf, mkRow, tally, rightEnv, leftEnv, colloc, frames, subtype, usageGroups, evalOne, typical, header, clausePos, coOccur, patterns, funcClues, sentType, chains, prefer, side, funcNear, funcPair, sameFrame, evalPair, confusion, checklist, preselect, toPoint };
+  const api = { classify, confidence, soften, subOf, mkRow, tally, rightEnv, leftEnv, colloc, frames, subtype, usageGroups, evalOne, typical, header, clausePos, coOccur, patterns, funcClues, sentType, chains, prefer, side, funcNear, funcPair, sameFrame, evalPair, confusion, checklist, preselect, toPoint, labelRequest, applyLabels, setGroups, notePrompt };
   g.Look = api; if (typeof module !== 'undefined') module.exports = api;
 })(globalThis);

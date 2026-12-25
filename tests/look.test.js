@@ -99,4 +99,20 @@ const cross = L.checklist({ mode: 'single', words: ['高興'], corpus: {}, resul
 ok(cross.rows.length === 0 && /跨類/.test(cross.note), '跨類詞未選子類時先請教師選');
 ok(L.checklist(cross && { mode: 'single', words: ['高興'], corpus: {}, result: { hits: 9, rows: [] } }, [{ rows: R(Array(6).fill('VH').concat(Array(4).fill('VC'))).map((r) => ({ ...r, tok: { ...r.tok, q: [['高興', r.tok.q[0][1]]] } })) }], { pick: { 高興: '狀態動詞' } }).mode === 'A', '教師選子類後出清單');
 
+/* ── Task 7：AI 逐句標籤 ── */
+const row7 = L.evalPair([A, B], ['高興', '快樂']);
+const rq = L.labelRequest(row7, [A, B], ['高興', '快樂']);
+ok(rq.sentences.length <= 40 && rq.sentences.filter((x) => x.w === '高興').length <= 20 && rq.labels.join() === '正面,負面,中性' && rq.sentences.every((x) => x.t.length <= 80 && /^[01]-\d+$/.test(x.id)), '請求：每詞最多 20 句、固定標籤、≤ 80 字');
+const got = L.applyLabels(row7, { labels: [{ id: rq.sentences[0].id, label: '正面' }, { id: 'zz', label: '正面' }, { id: rq.sentences[1].id, label: '很好' }] }, [A, B]);
+ok(got.ev.stats.reduce((a, x) => a + x.n, 0) === 1, '丟掉不存在的句號與不在選項內的標籤');
+ok(!/不能用/.test(L.applyLabels(row7, { labels: [] }, [A, B]).seen), '套用後措辭仍經過改寫');
+const many = rq.sentences.map((x) => ({ id: x.id, label: x.w === '高興' ? '正面' : '中性' }));
+const g2 = L.applyLabels(row7, { labels: many }, [A, B]);
+ok(g2.conf === '中' && g2.ev.stats.some((x) => x.w === '正面' && x.a === 20 && x.b === 0), '兩詞標籤：各 20 句、多數 ≥ 70% → 中，並排次數');
+ok(L.labelRequest(L.funcClues(T4, '才'), [T4], ['才']).labels.slice(-1)[0] === '其他', '沒有「其他」時補上');
+const np = L.notePrompt(L.patterns(T4, '才'), { words: ['才'] });
+ok(/60 字/.test(np) && np.indexOf('臺灣華語') < np.indexOf('資料：') && !/HSK/.test(np.replace('不要引用 HSK', '')), '註解提示：固定說明在前、限 60 字、不引用 HSK');
+const ug = L.setGroups(L.usageGroups(S, '高興'), '表示心情、當作定語、其他');
+ok(ug.ai.kind === 'label' && ug.ai.labels.join() === '表示心情,當作定語,其他', 'A6 命名後變成可標記的標籤');
+
 if (bad) { console.log(bad + ' 項失敗'); process.exit(1); } console.log('全部通過');

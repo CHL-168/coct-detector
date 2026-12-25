@@ -36,6 +36,13 @@ t('usage_limits 遷移可重複執行，撤銷 anon 權限，使用者不能自�
   A(sql.includes('for update'));
 });
 
+t('label-sentences：用量上限、token 紀錄、固定標籤 enum、CORS 白名單', () => {
+  const src = read('supabase/functions/label-sentences/index.ts');
+  for (const k of ['check_usage_limit', 'use_quota', '429', 'log_ai_tokens', 'json_schema', 'enum', 'strict: true', 'temperature: 0', 'LABEL_SENTENCES_PER_MIN', 'LABEL_SENTENCES_PER_DAY']) A(src.includes(k), k);
+  A(/const ORIGINS = \['https:\/\/chl-168\.github\.io'\]/.test(src), 'ORIGINS');
+  A(!/HSK/.test(src.replace(/不得引用 HSK/g, '')), '只在禁止句提到 HSK');
+});
+
 t('本測試只讀 repo 檔案，不呼叫 live OpenAI 或 Supabase', () => {
   A(!/fetch\(|https\.request|supabase\.co/.test(read('tests/analysis-ddl.test.js')));
   A(read('supabase/functions/ai-sample/index.ts').includes('OPENAI_API_KEY'));
