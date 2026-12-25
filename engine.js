@@ -547,16 +547,26 @@
     if (am) a = am[0]; else if (a) post = '〔…〕';
     return pre + b + joinToks(item) + a + post;
   }
+  /* 詞類標記（「詞_標記」以空白分隔）：切成 [詞, 標記]，前後文只留與目標詞同一句的部分（規則同 sentenceOf）；沒有標記時回傳 null */
+  const tagToks = (x) => { const ws = String(x || '').trim().split(/\s+/).filter(Boolean); if (ws.some((w) => w.lastIndexOf('_') <= 0)) return null; return ws.map((w) => { const i = w.lastIndexOf('_'); return [w.slice(0, i), w.slice(i + 1)]; }); };
+  const END = /^[。！？!?；;]$/, CLOSE = /^[」』）)”’]+$/;
+  function tagSent(b, q, a) {
+    const B = tagToks(b), Q = tagToks(q), A = tagToks(a); if (!Q || !Q.length || !B || !A) return null;
+    let i = B.length - 1; while (i >= 0 && !END.test(B[i][0])) i--; let bb = B.slice(i + 1); while (bb.length && CLOSE.test(bb[0][0])) bb = bb.slice(1);
+    let j = A.findIndex((x) => END.test(x[0])), aa = A; if (j >= 0) { j++; while (j < A.length && CLOSE.test(A[j][0])) j++; aa = A.slice(0, j); }
+    return { b: bb, q: Q, a: aa };
+  }
   function parseConcordance(text) {
     const ls = String(text).split(/\r?\n/), h = (ls[0] || '').split('\t').map((x) => x.trim());
     const ib = h.indexOf('Context before'), iq = h.indexOf('Query item'), ia = h.indexOf('Context after'), it = h.indexOf('Text ID');
+    const tb = h.indexOf('Tagged context before'), tq = h.indexOf('Tagged query item'), ta = h.indexOf('Tagged context after');
     if (iq < 0 || ib < 0 || ia < 0) return { rows: [], word: null };
     const rows = [], seen = new Set(), freq = new Map();
     for (const ln of ls.slice(1)) {
       const p = ln.split('\t'); if (p.length <= Math.max(ib, iq, ia)) continue;
       const item = joinToks(p[iq]), t = sentenceOf(p[ib], p[iq], p[ia]); if (!item || seen.has(t)) continue;
       seen.add(t); const w0 = String(p[iq]).trim().split(/\s+/)[0]; freq.set(w0, (freq.get(w0) || 0) + 1);
-      rows.push({ t, item, text: it >= 0 ? String(p[it]).trim() : '' });
+      rows.push({ t, item, text: it >= 0 ? String(p[it]).trim() : '', tok: tq >= 0 && tb >= 0 && ta >= 0 ? tagSent(p[tb], p[tq], p[ta]) : null });
     }
     const word = [...freq].sort((x, y) => y[1] - x[1])[0];
     return { rows, word: word ? word[0] : null };
@@ -903,6 +913,7 @@
     const r = report || analysisReport(d);
     return [`# 「${d.words.join('」和「')}」AI 語料分析結果`, '', `## 核心語義／語用差異`, r.core.semantic, r.core.pragmatic, '', `## 顯著搭配詞與詞性對照`, `「${d.words[0]}」較突出：${r.collocations.a.join('、') || '（無）'}`, `「${d.words[1]}」較突出：${r.collocations.b.join('、') || '（無）'}`, ...r.collocations.pos.map((x) => `${x.name}：${d.words[0]} ${x.pct[0]}%、${d.words[1]} ${x.pct[1]}%`), '', `## TBCL 詞彙／語法分級摘要`, r.tbcl.summary, ...r.tbcl.vocab.map((x) => `- ${x.w}${x.level ? `（第 ${x.level} 級）` : ''}`), ...r.tbcl.grammar.map((x) => `- ${x.name}（第 ${x.level} 級）`), '', `## 學習者常見混淆點與教學建議`, ...r.confusion.map((x, i) => `${i + 1}. ${x.point}${x.teach && x.teach !== x.point ? `｜建議：${x.teach}` : ''}`), '', r.note].join('\n');
   }
-  const api = { FORMULA_OPEN, formulaQuery, tidySlots, reviseSpec, parseFormula, lineIssues, snippet, validateSpec, parseFrame, frameQuery, frameText, parseRequest, queries, slotQuery, checkQuery, parseColloc, parseBreakdown, parseConcordance, corpusOf, concSampler, sentenceOf, exampleCandidates, collocContext, segment, guide, reference, cues, tagged, tagLine, lineCount, mergeCorpora, fromBreakdown, fromPasted, fromCollocSets, fromPastedSingle, singleReport, corpusCredit, CORPORA, measure, analyse, worksheet, scaffold, sign, status, merged, adopted, record, aiPrompt, readAI, loadAdvice, quiz, feedback, sheetData, over, summary, evidence, outline, digestPrompt, readDigest, verify, fromAdvice, digestText, digestRecord, STEPS, DDL_STAGES, analysisReport, ddlFromAnalysis, analysisText, credit, r1 };
+  const G2 = (a, na, b, nb) => G(a, na, b, nb), log2ratio = (a, na, b, nb) => Math.log2(((a || 0.5) / na) / ((b || 0.5) / nb));
+  const api = { G2, log2ratio, FORMULA_OPEN, formulaQuery, tidySlots, reviseSpec, parseFormula, lineIssues, snippet, validateSpec, parseFrame, frameQuery, frameText, parseRequest, queries, slotQuery, checkQuery, parseColloc, parseBreakdown, parseConcordance, corpusOf, concSampler, sentenceOf, exampleCandidates, collocContext, segment, guide, reference, cues, tagged, tagLine, lineCount, mergeCorpora, fromBreakdown, fromPasted, fromCollocSets, fromPastedSingle, singleReport, corpusCredit, CORPORA, measure, analyse, worksheet, scaffold, sign, status, merged, adopted, record, aiPrompt, readAI, loadAdvice, quiz, feedback, sheetData, over, summary, evidence, outline, digestPrompt, readDigest, verify, fromAdvice, digestText, digestRecord, STEPS, DDL_STAGES, analysisReport, ddlFromAnalysis, analysisText, credit, r1 };
   g.Obs = api; if (typeof module !== 'undefined') module.exports = api;
 })(globalThis);

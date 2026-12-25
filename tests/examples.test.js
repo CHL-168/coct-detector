@@ -14,4 +14,9 @@ const P = [{ id: 'slot-de', words: [{ w: '事' }] }, { id: 'gram-1', words: [] }
 const k = O.exampleCandidates({ words: ['高興', '快樂'] }, P, [c, null]);
 ok(k.length === 1 && k[0].point === 'slot-de' && k[0].word === '高興' && k[0].t === '他買了高興的事給她。', '只留含觀察詞、長度夠的候選句');
 ok(O.parseConcordance('No.\tSearch result\tNo. of occurrences\tPercent\n1\t高興 事\t3\t1%\n').rows.length === 0, '不把頻率分析檔當成例句檔');
+const HT = H + `1\tT1\t昨天 下雨 。 我 很\t高興\t見到 你 。 後來\t昨天_Nd 下雨_VA 。_PERIODCATEGORY 我_Nh 很_Dfa\t高興_VH\t見到_VC 你_Nh 。_PERIODCATEGORY 後來_Nd\tu\t1\t2\n`;
+const ct = O.parseConcordance(HT).rows[0];
+ok(ct.tok && JSON.stringify(ct.tok.q) === '[["高興","VH"]]' && ct.tok.b.length === 2 && ct.tok.b[1][1] === 'Dfa' && ct.tok.a.length === 3 && ct.tok.a[0][0] === '見到', '保留詞類標記，只取同一句');
+ok(O.parseConcordance(C).rows[0].tok === null, '沒有標記欄時 tok 為 null');
+ok(Math.abs(O.G2(30, 1000, 5, 1000) - 20.13) < 0.05 && O.log2ratio(20, 1000, 10, 1000) === 1 && O.log2ratio(5, 100, 0, 100) > 3, '匯出 G2 與對數比（0 次用 0.5 平滑）');
 if (bad) { console.log(bad + ' 項失敗'); process.exit(1); } console.log('全部通過');
