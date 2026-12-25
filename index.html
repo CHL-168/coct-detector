@@ -102,7 +102,7 @@
 <div id="record" class="band" hidden><h2>教師核對紀錄</h2><p>保留系統初稿、AI 建議、教師定稿和取捨理由，可作為人機協作說明的依據。</p><p class="pair" style="margin:14px 0"><button id="crec" class="go">複製紀錄</button><button id="ctw">複製教師版學習單</button><button id="clr">清除這組詞的核對</button></p><pre id="rec"></pre></div>
 </section>
 <section id="help" class="band" hidden>
-<nav class="htoc" aria-label="說明的段落"><a href="#h-flow">整體流程</a><a href="#h-files">要下載哪些檔</a><a href="#h-learn">學生怎麼學</a><a href="#h-tbcl">TBCL 級別</a><a href="#h-cqp">檢查查詢式</a><a href="#h-limit">限制</a></nav>
+<nav class="htoc" aria-label="說明的段落"><a href="#h-flow">整體流程</a><a href="#h-files">要下載哪些檔</a><a href="#h-look">觀察清單</a><a href="#h-learn">學生怎麼學</a><a href="#h-tbcl">TBCL 級別</a><a href="#h-cqp">檢查查詢式</a><a href="#h-limit">限制</a></nav>
 
 <h2 id="h-flow">整體流程：五個步驟</h2>
 <figure class="fig"><svg viewBox="0 0 1000 290" role="img" aria-label="五個步驟：說出需求後，到 COCT 自己查詢，把下載的檔案放回瀏覽器，看結果，再設計 DDL 學習單。檔案只在瀏覽器裡讀取；AI 只在登入後收到統計和挑過的例句。">
@@ -135,6 +135,17 @@
 <text class="fx-t" x="480" y="51">看結果：次數、常見夥伴、分析</text><text class="fx-t" x="480" y="125">放回句子看；學生學習單的例句</text><text class="fx-t" x="480" y="199">只在查「某詞後面接什麼名詞」時用</text>
 </svg><figcaption>每個詞在 COCT 查一次，同一個結果頁下載。全部拖進「檔案放置區」，網頁會自己認出是哪個詞、哪一種檔，檔名不必改。</figcaption></figure>
 <p>只查一個詞時，<strong>例句檔和搭配詞檔都要放</strong>：觀察清單和 DDL 學習都要用例句。頻率分析檔只在查「後面接名詞」時才需要。</p>
+
+<h2 id="h-look">觀察清單：固定要看哪些面向</h2>
+<p>「看結果」的第 3 個小分頁是觀察清單。系統先依例句檔裡的詞類標記決定這個詞屬於哪一類，再列出這一類固定要看的面向，像語言學家看一個詞時會逐項檢查的清單。</p>
+<ul>
+<li><strong>分類</strong>：主要詞類占 70% 以上才定類（例如狀態動詞、名詞、副詞）。不到 70% 的是「跨類詞」，請您選這次要當哪一類，清單會重新計算。</li>
+<li><strong>必看與選看</strong>：每一類有 5 項必看，其餘是選看。選看項目證據特別強時，會升為必看（最多 6 項）。兩個詞類不同的詞，只比較不分詞類的面向。</li>
+<li><strong>可信度</strong>：<span class="cf hi">高</span> 次數夠多、出現在 5 篇以上的文本、差異明顯；<span class="cf mid">中</span> 差異看得出來但樣本較少，或要依賴詞類標記；<span class="cf lo">無明顯差異</span> 樣本夠但差異不大；<span class="cf na">資料不足</span> 樣本太少，先不下結論。</li>
+<li><strong>AI 只標籤，不判斷</strong>：評價傾向、虛詞功能這類要讀句子的面向，AI 只能從固定的選項裡替每一句選一個，每個詞最多 20 句；比例由網頁自己算。AI 寫的命名與註解都標「推論」。</li>
+<li><strong>少見不等於不能用</strong>：清單只說「本次樣本未見」或「少見」。要確認時，用旁邊附的查詢式到 COCT 查全語料，再加上您的語感判斷（可用、可用但少見、不自然、不可用）。</li>
+<li><strong>放進學習單</strong>：勾選最多 3 項，就是 DDL 學習單的發現點。只查一個詞時也可以做學習單，但一定要放例句檔。</li>
+</ul>
 
 <h2 id="h-learn">學生怎麼學</h2>
 <figure class="fig"><svg viewBox="0 0 1000 270" role="img" aria-label="每個發現點走一輪：猜一猜、看例句、逐步提問、驗一驗；做完回到下一個發現點，全部做完後一起用一用。">

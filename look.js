@@ -98,7 +98,9 @@
     'X地V': (b, a) => W(a[0]) === '地' && /^V/.test(Tg(a[1])),
     'V得X': (b) => W(b[b.length - 1]) === '得',
     '是X的': (b, a) => b.slice(-3).some((x) => W(x) === '是') && a.slice(0, 3).some((x) => W(x) === '的'),
-    '把N V X': (b) => b.slice(-6).some((x) => W(x) === '把'),
+    /* 把字句：目標詞要在「把」之後的動詞後面（補語位置），不只是「把」出現在左邊 */
+    '把N V X': (b) => { const k = b.slice(-6).map(W).lastIndexOf('把'); if (k < 0) return false; const after = b.slice(-6).slice(k + 1); return after.some((x) => /^V/.test(Tg(x))) && /^(V|DE)/.test(Tg(b[b.length - 1])); },
+    'XN': (b, a) => /^N[a-d]/.test(Tg(a[0])),
     'X了': (b, a) => W(a[0]) === '了', 'X過': (b, a) => W(a[0]) === '過', 'X著': (b, a) => W(a[0]) === '著',
     '不X': (b) => W(b[b.length - 1]) === '不', '沒X': (b) => ['沒', '沒有'].includes(W(b[b.length - 1])),
   };

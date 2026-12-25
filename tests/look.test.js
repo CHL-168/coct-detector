@@ -126,4 +126,9 @@ ok(Array.isArray(L.toPoint(k1.rows.find((r) => r.dim === 'C4'), D2, []).bars), '
 { const SG = require(path.join(dir, 'single.js')), head = 'There are 10 word types (查詢“[word="漂亮"] [pos="(Na|Nv)"]"傳回 2,221 筆結果)\n';
   ok(SG.parse(head).word === '漂亮', 'single.js 讀 CQP 查詢詞'); }
 
+/* 回測後調整（漂亮）：把字句要求目標詞在動詞後、分句尾；新增「XN」直接修飾名詞 */
+const F2 = L.frames([mk([['把', 'P'], ['一', 'Neu'], ['個', 'Nf']], [['漂亮', 'VH']], [['女孩', 'Na'], ['帶', 'VC'], ['走', 'VA']]), mk([['把', 'P'], ['房間', 'Nc'], ['弄', 'VC'], ['得', 'DE']], [['漂亮', 'VH']], [['。', 'PERIODCATEGORY']]), mk([], [['漂亮', 'VH']], [['衣服', 'Na']])], '漂亮');
+ok(F2.ev.stats.find((x) => x.w === '把N V X').n === 1, '把字句：只算目標詞在動詞後的句子');
+ok(F2.ev.stats.find((x) => x.w === 'XN').n === 2, 'XN：直接修飾名詞');
+
 if (bad) { console.log(bad + ' 項失敗'); process.exit(1); } console.log('全部通過');
