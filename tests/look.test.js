@@ -62,4 +62,20 @@ ok(L.sentType([{ t: '你才來嗎？', tok: null }]).ev.stats[0].w === '疑問',
 ok(L.chains([mk([['他', 'Nh']], [['才', 'Da']], [['剛', 'D'], ['來', 'VA']])], '才').ev.stats[0].w === '才剛', 'B7 連用');
 ok(L.typical(T4, '才', [], 'B5').must === true, 'B5 必看');
 
+/* ── Task 5：兩詞對比 ── */
+const A = Array(120).fill(0).map((_, i) => ({ ...mk([['很', 'Dfa']], [['高興', 'VH']], [['見到', 'VC']]), text: 'A' + (i % 8) }));
+const B = Array(120).fill(0).map((_, i) => ({ ...mk([['很', 'Dfa']], [['快樂', 'VH']], [['的', 'DE'], ['生活', 'Na']]), text: 'B' + (i % 8) }));
+const C1 = L.prefer({ words: ['高興', '快樂'], corpora: [] }, [A, B]);
+ok(C1.dim === 'C1' && C1.ev.cols.a.some((x) => x.w === '見到') && C1.ev.cols.b.some((x) => x.w === '的') && C1.ev.cols.both.some((x) => x.w === '很'), 'C1 三欄表');
+const C2 = L.side(L.frames, [A, B], ['高興', '快樂'], 'C2', '句法環境並排');
+ok(C2.dim === 'C2' && C2.ev.pair.length === 2 && C2.ev.stats.some((x) => x.w === 'X的N' && x.b > 0 && x.a === 0), 'C2 並排');
+ok(L.funcPair([A, B], ['高興', '快樂']).ev.stats.some((x) => x.w === '很'), 'C3 前後功能詞並排');
+ok(L.sameFrame([[mk([['很', 'Dfa']], [['高興', 'VH']], [['。', 'PERIODCATEGORY']])], [mk([['很', 'Dfa']], [['快樂', 'VH']], [['。', 'PERIODCATEGORY']])]], ['高興', '快樂']).ev.lines.length === 1, 'C4 找到同框句');
+ok(L.sameFrame([[A[0]], [B[0]]], ['高興', '快樂']).conf === '資料不足', 'C4 沒有同框句');
+ok(L.evalPair([A, B], ['高興', '快樂']).ai.labels.join() === '正面,負面,中性' && L.evalPair([A, B], ['高興', '快樂']).must, 'C5 評價傾向對比（AI 標記）');
+ok(L.confusion({ words: ['高興', '快樂'] }).limits.includes('推論，不是語料事實') && !L.confusion({ words: ['高興', '快樂'] }).must, 'C7 標推論、選看');
+const fl = (w, x, y) => Array(120).fill(0).map((_, i) => ({ ...mk([['很', 'Dfa']], [[w, 'VH']], [[i < 60 ? x : y, 'VC']]), text: w + (i % 8), reg: i < 60 ? '書' : '口' }));
+const flipA = fl('高興', '見到', '走'), flipB = fl('快樂', '走', '見到');
+ok(L.prefer({ words: ['高興', '快樂'], corpora: [] }, [flipA, flipB]).limits.some((x) => /兩語體方向相反/.test(x)), '兩語體方向相反時註明');
+
 if (bad) { console.log(bad + ' 項失敗'); process.exit(1); } console.log('全部通過');

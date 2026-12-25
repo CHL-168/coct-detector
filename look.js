@@ -49,7 +49,7 @@
   const mkRow = (dim, name, must, method, x) => ({ dim, name, must, method, seen: '', ev: { stats: [], lines: [] }, n: 0, conf: '資料不足', tagDep: false, limits: [], words: [], ...x });
   const tagged = (rows) => (rows || []).filter((r) => r && r.tok);
   /* 以目標詞為中心重排：查詢項目裡目標詞之前的詞歸左側，之後的詞歸右側 */
-  const focus = (rows, word) => tagged(rows).map((r) => { const q = r.tok.q, k = q.findIndex((x) => x[0] === word); if (k < 0 || q.length === 1) return r; return { ...r, tok: { b: [...r.tok.b, ...q.slice(0, k)], q: [q[k]], a: [...q.slice(k + 1), ...r.tok.a] } }; });
+  const focus = (rows, word) => (rows || []).map((r, i) => (r && r.tok ? { ...r, _i: i } : null)).filter(Boolean).map((r) => { const q = r.tok.q, k = q.findIndex((x) => x[0] === word); if (k < 0 || q.length === 1) return r; return { ...r, tok: { b: [...r.tok.b, ...q.slice(0, k)], q: [q[k]], a: [...q.slice(k + 1), ...r.tok.a] } }; });
   /* 沒有例句或沒有詞類標記時，回傳說明列 */
   function lack(row, rows, needTag) {
     if (!rows || !rows.length) return { ...row, conf: '資料不足', seen: '需要例句檔（concordance.txt）' };
@@ -196,6 +196,70 @@
     return { ...base, n: T.length, ev: { stats: st, lines: [] }, conf: confTop(st, T.length, { tagDep: true }), seen: st.length ? `常連用：${fmt(st)}` : '本次樣本沒有常見的連用' };
   }
 
+  /* ── C 兩詞對比 ── */
+  const RANK = { 高: 3, 中: 2, 無明顯差異: 1, 資料不足: 0 };
+  const best = (cs) => cs.reduce((a, c) => (RANK[c] > RANK[a] ? c : a), '資料不足');
+  /* 兩語體方向相反：書面語與口語各自的對數比符號不同，且兩邊都夠多 */
+  function flipOf(rowsAB, has) {
+    const by = (rows, reg) => rows.filter((r) => r.reg === reg), lr = (reg) => { const [x, y] = rowsAB.map((rows) => by(rows, reg)); const a = x.filter(has).length, b = y.filter(has).length; return x.length && y.length && a + b >= 5 ? O.log2ratio(a, x.length, b, y.length) : 0; };
+    const s1 = lr('書'), s2 = lr('口'); return Math.abs(s1) >= 0.58 && Math.abs(s2) >= 0.58 && Math.sign(s1) !== Math.sign(s2);
+  }
+  /* 鄰近兩詞內出現某詞的句子 */
+  const near = (r, k = 2) => [...r.tok.b.slice(-k), ...r.tok.a.slice(0, k)].filter((x) => !isP(x)).map(W);
+  /* C1 搭配與環境偏好三欄表：甲明顯偏好／兩詞共有／乙明顯偏好 */
+  function prefer(D, rowsAB) {
+    const words = D.words, base = mkRow('C1', '搭配與環境偏好（甲偏好／共有／乙偏好）', true, '算', { src: 'partners' });
+    const F = rowsAB.map((rows, i) => focus(rows, words[i])), N = F.map((x) => x.length);
+    let items = [], flips = [];
+    if (N[0] && N[1]) {
+      const cand = new Set(); F.forEach((rows) => tally(rows, (r) => [...new Set(near(r))]).slice(0, 15).forEach((x) => cand.add(x.w)));
+      items = [...cand].map((w) => { const hit = (r) => near(r).includes(w), A = F[0].filter(hit), B = F[1].filter(hit), tx = (x) => new Set(x.map((r) => r.text)).size, flip = flipOf(F, hit);
+        if (flip) flips.push(w); return { w, a: A.length, b: B.length, conf: confidence({ a: A.length, na: N[0], b: B.length, nb: N[1], textsMax: A.length >= B.length ? tx(A) : tx(B), flip }), lr: O.log2ratio(A.length, N[0], B.length, N[1]) }; });
+    } else {
+      const both = (D.corpora && D.corpora[0] && D.corpora[0].win && D.corpora[0].win.both) || [], H = (D.corpora && D.corpora[0] && D.corpora[0].hits) || [0, 0];
+      items = both.filter((x) => (x[1] || 0) + (x[2] || 0) >= 10).slice(0, 40).map(([w, a, b]) => ({ w, a: a || 0, b: b || 0, conf: confidence({ a: a || 0, na: H[0], b: b || 0, nb: H[1] }), lr: O.log2ratio(a || 0, H[0], b || 0, H[1]) }));
+      N[0] = H[0]; N[1] = H[1];
+    }
+    if (!items.length) return { ...base, seen: '需要例句檔或搭配詞檔' };
+    const strong = (x) => x.conf === '高' || x.conf === '中', cols = { a: [], both: [], b: [] };
+    for (const x of items) { if (strong(x)) cols[x.lr > 0 ? 'a' : 'b'].push(x); else if (x.a && x.b && x.a + x.b >= 10) cols.both.push(x); }
+    for (const k in cols) cols[k].sort((p, q) => q.a + q.b - (p.a + p.b)).splice(8);
+    const nm = (l) => l.slice(0, 4).map((x) => `「${x.w}」`).join('、') || '（無）';
+    return { ...base, n: N[0] + N[1], ev: { stats: items, cols, lines: [] }, words: [...cols.a.slice(0, 2), ...cols.b.slice(0, 2)].map((x) => x.w), conf: best(items.filter((x) => strong(x)).map((x) => x.conf).concat(items.length ? ['無明顯差異'] : [])),
+      seen: soften(`「${words[0]}」明顯偏好：${nm(cols.a)}；兩詞共有：${nm(cols.both)}；「${words[1]}」明顯偏好：${nm(cols.b)}`),
+      limits: ['只看前後兩個詞', '「偏好」指本批語料較常見，不表示另一個詞不能這樣用'].concat(flips.length ? [`「${flips.slice(0, 3).join('」「')}」兩語體方向相反`] : []) };
+  }
+  /* 兩詞並排：同一個單詞面向套到兩詞，逐項比較次數 */
+  function side(fn, rowsAB, words, dim, name, must = true, extra) {
+    const pair = rowsAB.map((rows, i) => fn(rows, words[i], extra)), base = mkRow(dim, name, must, '算', { tagDep: pair.some((x) => x.tagDep) });
+    if (pair.every((x) => !x.n)) return { ...base, ev: { stats: [], pair, lines: [] }, seen: pair[0].seen };
+    const keys = new Set(pair.flatMap((x) => x.ev.stats.map((y) => y.w))), get = (x, k) => (x.ev.stats.find((y) => y.w === k) || { n: 0, texts: 0 });
+    const stats = [...keys].map((k) => { const a = get(pair[0], k), b = get(pair[1], k); return { w: k, a: a.n, b: b.n, conf: confidence({ a: a.n, na: pair[0].n, b: b.n, nb: pair[1].n, textsMax: Math.max(a.texts || 0, b.texts || 0), tagDep: base.tagDep }) }; }).sort((x, y) => y.a + y.b - (x.a + x.b));
+    const diff = stats.filter((x) => x.conf === '高' || x.conf === '中');
+    return { ...base, n: pair[0].n + pair[1].n, ev: { stats, pair, lines: [] }, words: diff.slice(0, 3).map((x) => x.w).filter((w) => !/[XNV]|無法判定|首|尾|前|後/.test(w)), conf: best(diff.map((x) => x.conf).concat(stats.length ? ['無明顯差異'] : [])),
+      seen: soften(diff.length ? diff.slice(0, 3).map((x) => `「${x.w}」：「${x.a >= x.b ? words[0] : words[1]}」較常見（${x.a} 比 ${x.b}）`).join('；') : '本批語料兩詞在這一面向沒有明顯差異'), limits: pair[0].limits };
+  }
+  /* C3 用的單詞面向：前後兩詞內的功能詞（否定、體貌、程度、的地得） */
+  const FUNCW = () => new Set([...LB.NEG, ...LB.ASPECT, ...LB.DEGREE, '的', '地', '得']);
+  function funcNear(rows, word) {
+    const base = mkRow('C3', '前後功能詞', true, '算'), no = lack(base, rows, true); if (no) return no;
+    const T = focus(rows, word), FW = FUNCW(), st = tally(T, (r) => [...new Set(near(r).filter((w) => FW.has(w)))]);
+    return { ...base, n: T.length, ev: { stats: st, lines: [] }, seen: fmt(st), limits: ['只看前後兩個詞'] };
+  }
+  const funcPair = (rowsAB, words) => side(funcNear, rowsAB, words, 'C3', '前後功能詞並排');
+  /* C4 同框對比例句：兩詞左一、右一的詞都相同的原句對；AI 只註解差異 */
+  function sameFrame(rowsAB, words) {
+    const base = mkRow('C4', '同框對比例句', true, '註', { ai: { kind: 'note' } });
+    const F = rowsAB.map((rows, i) => focus(rows, words[i])); if (!F[0].length || !F[1].length) return { ...base, seen: '需要兩個詞的例句檔' };
+    const k = (r) => { const l = r.tok.b[r.tok.b.length - 1], x = r.tok.a[0]; return l && x ? W(l) + '｜' + W(x) : null; }, m = new Map();
+    F[1].forEach((r) => { const kk = k(r); if (kk && !m.has(kk)) m.set(kk, r); });
+    const pairs = [], used = new Set(); for (const r of F[0]) { const kk = k(r); if (kk && m.has(kk) && !used.has(kk)) { used.add(kk); pairs.push([r._i, m.get(kk)._i]); if (pairs.length >= 4) break; } }
+    if (!pairs.length) return { ...base, n: F[0].length + F[1].length, seen: '本次樣本沒有前後相同的句子' };
+    return { ...base, n: F[0].length + F[1].length, ev: { stats: [], lines: pairs }, conf: pairs.length >= 2 ? '中' : '資料不足', seen: `找到 ${pairs.length} 組前後相同的句子，可以讓學生直接比較` };
+  }
+  const evalPair = (rowsAB, words) => ({ ...mkRow('C5', '評價傾向對比', true, '標', { ai: { kind: 'label', labels: LB.EVAL } }), seen: '尚未請 AI 標記', n: rowsAB.reduce((a, r) => a + (r ? r.length : 0), 0) });
+  const confusion = (D) => ({ ...mkRow('C7', '常見混淆', false, '註', { ai: { kind: 'note' } }), seen: '尚未請 AI 說明', limits: ['推論，不是語料事實'] });
+
   /* 詞卡標頭：次數、每百萬詞、詞類分布、等級、候選語法點、樣本數 */
   function header(D, concs, opt = {}) {
     const tb = opt.tbcl || new Map(), gr = opt.grammar || {};
@@ -209,6 +273,6 @@
     return { words, note: '例句每詞隨機最多 1,000 句；統計只代表本次下載的樣本。' };
   }
 
-  const api = { classify, confidence, soften, subOf, mkRow, tally, rightEnv, leftEnv, colloc, frames, subtype, usageGroups, evalOne, typical, header, clausePos, coOccur, patterns, funcClues, sentType, chains };
+  const api = { classify, confidence, soften, subOf, mkRow, tally, rightEnv, leftEnv, colloc, frames, subtype, usageGroups, evalOne, typical, header, clausePos, coOccur, patterns, funcClues, sentType, chains, prefer, side, funcNear, funcPair, sameFrame, evalPair, confusion };
   g.Look = api; if (typeof module !== 'undefined') module.exports = api;
 })(globalThis);
