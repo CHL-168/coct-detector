@@ -6,7 +6,7 @@ const merge1 = (d) => (d.corpora.length > 1 ? { ...d, parts: d.corpora.map((c) =
 const SETS = [DEMO, ...MORE].map(merge1), KEY = 'obs-v2', FACES = ['query', 'ddl', 'help'], TABS = ['teacher', 'student', 'answers', 'record'], F = ['req', 'w1', 'w2', 't1', 't2', 'cn', 'lv', 'sf'];
 let WORDS = ['', ''], D = SETS[0], P = [], face = 'query', tab = 'teacher', ready = true, cap = {}, S = { rev: {}, ans: {} };
 /* 兩種模式、五個步驟的狀態（說明見檔尾） */
-let TOUR = true, TD = 0, SUB = 1, CONF = false, AV2 = false, AV3 = false, WASREADY = false, MINE = null;
+let HPOP = false, HK = '', CUR = 0, EDIT = false, TOUR = true, TD = 0, SUB = 1, CONF = false, AV2 = false, AV3 = false, WASREADY = false, MINE = null;
 const WS = { t: 1, m: 1 }, WZN = ['說出需求', '到 COCT 查詢', '放回檔案', '看結果', '設計 DDL'];
 const isUser = () => !!(D.user || (D.corpora && D.corpora[0] && D.corpora[0].id === 'user'));
 const key = () => D.words.join('/') + (isUser() ? '/' + D.corpora.map((c) => c.name).join('+') : ''), rev = () => (S.rev[key()] ||= {}), opt = () => ({ tbcl: TBCL, grammar: GRAMMAR, level: +$('lv').value, gloss: GLOSS[D.words.join('/')] || {}, l1: (globalThis.GLOSS_L1 || {})[D.words.join('/')] || {} });
@@ -687,13 +687,15 @@ function drawFrame() {
   $('cr').textContent = Obs.corpusCredit(D); $('cr').parentNode.hidden = false;
 }
 /* 教師核對：一次一個發現點。左邊例句（AI 理由、換一句），右邊學生預覽；其他設定收進「進階」 */
-let CUR = 0;
+
 function flowHTML() {
   const from = dfOn() && digest() && digest().diff ? `這份學習單的發現點來自「詞彙差異說明」的勾選（${P.length} 點）。<button type="button" data-df-back>回看結果修改</button>` : LKUSED ? `這份學習單的發現點來自分析摘要的勾選（${P.length}／3）。<button type="button" data-lk-back>回分析摘要修改</button>` : '';
   const can = P.length && (concs(D.words)[0] || concs(D.words)[1]), st = P.map((q) => Obs.status(q, rev())), ok = st.filter((x) => x === 'ok').length;
-  if (P.length && ok && st.every((x) => x !== 'todo')) return `<div class="flow">${tvSteps(P.length, ok)}${from ? `<p class="lkfrom">${from}</p>` : ''}${nextHTML(ok)}</div>`;
+  const fin = P.length && ok && st.every((x) => x !== 'todo');
+  if (fin && !EDIT) return `<div class="flow">${backBtn('query5', '設計 DDL')}${tvSteps(P.length, ok)}${from ? `<p class="lkfrom">${from}</p>` : ''}${doneHTML(st)}${nextHTML(ok)}</div>`;
+  if (fin) return `<div class="flow">${backBtn('done', '完成的摘要')}${tvSteps(P.length, ok)}<p class="editbar"><b>修改中</b>：改完按 <button type="button" class="go" data-edit-done>完成修改</button></p></div>`;
   const done = st.filter((x) => x !== 'todo').length;
-  return `<div class="flow">${tvSteps(done, ok)}${from ? `<p class="lkfrom">${from}</p>` : ''}<p><span id="flowst" role="status">${E(FLOW || (can ? '可以請 AI 一次做完初稿：先挑例句，再寫提問。' : '一次確認一個發現點：左邊是例句，右邊是學生會看到的樣子。'))}</span>${can ? ' <button type="button" class="linkb" data-flow>請 AI 重做初稿</button>' : ''}</p></div>`;
+  return `<div class="flow">${backBtn('query5', '設計 DDL')}${tvSteps(done, ok)}${from ? `<p class="lkfrom">${from}</p>` : ''}<p><span id="flowst" role="status">${E(FLOW || (can ? '可以請 AI 一次做完初稿：先挑例句，再寫提問。' : '一次確認一個發現點：左邊是例句，右邊是學生會看到的樣子。'))}</span>${can ? ' <button type="button" class="linkb" data-flow>請 AI 重做初稿</button>' : ''}</p></div>`;
 }
 const splitL = (t) => String(t || '').split('\n').map((x) => x.trim()).filter(Boolean);
 const hiW = (t) => { let h = E(t); D.words.forEach((w, i) => { if (w) h = h.split(E(w)).join(`<b class="w${'ab'[i]}">${E(w)}</b>`); }); return h; };
@@ -708,14 +710,20 @@ function tvSteps(done, ok) {
   return `<ol class="tvsteps" aria-label="核對與發給學生的步驟"><li class="${all ? 'done' : 'now'}"><b>① 確認每個發現點</b><span>已確認 ${done}／${P.length}${ok ? `，採用 ${ok}` : ''}</span></li>
   <li><button type="button" data-nx="prev" ${all ? '' : 'disabled'} ${why}>② 預覽學習單</button></li><li><button type="button" data-nx="send" ${all ? '' : 'disabled'} ${why}>③ 發給學生</button></li><li><button type="button" data-nx="ans">④ 收回答案</button></li></ol>`;
 }
+/* 全部確認後：只列出結果，按「回看修改」才展開逐點核對 */
+function doneHTML(st) {
+  return `<section class="tvdone" aria-label="核對結果"><h3>✓ 核對完成：採用 ${st.filter((x) => x === 'ok').length} 點${st.includes('no') ? `，不用 ${st.filter((x) => x === 'no').length} 點` : ''}</h3><ol>${P.map((q, j) => `<li class="${st[j]}"><div><b>${E(q.title)}</b>${st[j] === 'no' ? ' <small class="mute">（不用）</small>' : `<ul>${q.teach.map((t) => `<li>${E(t)}</li>`).join('')}</ul>`}</div><button type="button" data-edit="${j}">修改這一點</button></li>`).join('')}</ol>
+  <p><button type="button" data-edit="0">回看修改</button> <span class="mute">要換例句、改提問，或改成採用／不用。</span></p></section>`;
+}
+const backBtn = (to, label) => `<p class="back"><button type="button" class="backb" data-back="${to}">← 回到：${E(label)}</button></p>`;
 /* 全部確認後的下一步：先預覽，再發給學生（線上或下載），最後收回答案 */
 function nextHTML(ok) {
   return `<section class="next" aria-label="接下來"><h3>✓ ${P.length} 個發現點都確認了（採用 ${ok} 個）。接下來：</h3><ol>
-    <li><b>預覽整份學習單</b><p>看學生從頭到尾會看到什麼：猜一猜 → 看例句 → 逐步提問 → 驗一驗 → 用一用。</p><button type="button" class="go" data-nx="prev">預覽學習單</button></li>
-    <li><b>發給學生</b>（二選一）<p><b>線上作答</b>（建議，要登入）：產生班級代碼、網址和 QR code，學生交的答案會回到您這裡。</p><button type="button" data-nx="send">發給學生（線上）</button>
+    <li><b>預覽整份學習單</b><p>看學生從頭到尾會看到什麼：猜一猜 → 看例句 → 逐步提問 → 驗一驗 → 用一用。上課也可以投影學習單，帶全班一起做。</p><button type="button" class="go" data-nx="prev">預覽學習單</button><button type="button" data-projsheet>投影學習單（帶全班做）</button></li>
+    <li><b>發給學生</b>（二選一）<p><b>線上作答</b>（建議，要登入）：產生班級代碼、網址和 QR code，學生交的答案會回到您這裡。產生代碼後，可以「投影給全班」讓學生掃 QR code。</p><button type="button" data-nx="send">發給學生（線上）</button>
       <p><b>下載互動學習單</b>：放到班級平台，學生用瀏覽器打開；做完可以按「交給老師」（要先發過班級代碼）或「複製我的答案」。</p><button type="button" data-nx="dl">下載互動學習單（HTML）</button></li>
     <li><b>收回答案</b><p>在「學生作答」看全班依發現點排列的規則、驗一驗答對率，也可以請 AI 歸納全班。</p><button type="button" data-nx="ans">看學生作答</button></li></ol>
-    <p class="mute">要修改某一點，點上面的發現點標籤；要重新挑例句和提問，按 <button type="button" data-flow>請 AI 重做初稿</button></p></section>`;
+    <p class="mute">要重新挑例句和提問，按 <button type="button" class="linkb" data-flow>請 AI 重做初稿</button></p></section>`;
 }
 function tView(p) {
   const st = Obs.status(p, rev());
@@ -737,6 +745,8 @@ function toDiff() { face = 'query'; WS.m = 4; draw(); const w = document.querySe
 function tvClick(e) {
   const t = e.target.closest('button'); if (!t) return false; const d = t.dataset, p = P[CUR];
   if (d.pt != null) { CUR = +d.pt; draw(); return true; }
+  if (d.edit != null) { EDIT = true; CUR = +d.edit; draw(); scrollTo(0, $('tl').offsetTop - 20); return true; }
+  if ('editDone' in d) { EDIT = false; draw(); scrollTo(0, $('tl').offsetTop - 20); return true; }
   if (d.nx) { if (d.nx === 'dl') { $('exp').click(); return true; } tab = d.nx === 'ans' ? 'answers' : 'student'; draw(); const el = d.nx === 'send' ? document.querySelector('.clsp') : $('student'); if (el) el.scrollIntoView({ block: 'start' }); return true; }
   if ('flow' in d) { runFlow(); return true; }
   if ('dfBack' in d) { toDiff(); return true; }
@@ -777,6 +787,25 @@ function project(c) {
   el.querySelector('.pjx').onclick = close; addEventListener('keydown', esc); document.body.appendChild(el); el.querySelector('.pjx').focus();
   if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
 }
+/* 投影學習單：全螢幕大字，一次一頁；左右鍵翻頁，Esc 關閉。投影時的作答不存檔 */
+function projSheet() {
+  const d = sheet(); if (!d.items.length) return;
+  const el = document.createElement('div'); el.className = 'proj projs'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', '投影學習單');
+  el.innerHTML = '<button type="button" class="pjx" aria-label="關閉">關閉 ✕</button><p class="pjh mute">投影學習單：用 ← → 鍵或頁面下方按鈕翻頁，Esc 關閉。這裡的作答不會存起來。</p><div class="pjs"></div>';
+  document.body.appendChild(el); let mem = null; mountSheet(el.querySelector('.pjs'), d, { get: () => mem, set: (v) => { mem = v; } });
+  const close = () => { el.remove(); removeEventListener('keydown', key2); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); };
+  const key2 = (e) => { if (e.key === 'Escape') return close(); if (e.target.closest && e.target.closest('textarea,input')) return; const bs = [...el.querySelectorAll('[data-pos]')]; const nx = bs.find((b) => b.classList.contains('go')), pv = bs.find((b) => !b.classList.contains('go')); if (e.key === 'ArrowRight' && nx) { nx.click(); el.scrollTo(0, 0); } if (e.key === 'ArrowLeft' && pv) { pv.click(); el.scrollTo(0, 0); } };
+  el.querySelector('.pjx').onclick = close; addEventListener('keydown', key2); el.querySelector('.pjx').focus();
+  if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest && e.target.closest('[data-projsheet],[data-back]'); if (!b) return;
+  if ('projsheet' in b.dataset) return projSheet();
+  const to = b.dataset.back;
+  if (to === 'query5') { face = 'query'; WS.m = 5; draw(); scrollTo(0, 0); return; }
+  if (to === 'done') { EDIT = false; } else if (to === 'edit') { EDIT = true; tab = 'teacher'; } else tab = to;
+  face = 'ddl'; draw(); scrollTo(0, 0);
+});
 const liveCls = () => CLS.k === key() ? CLS.list.filter((x) => new Date(x.expires_at) > new Date()) : [];
 function classPanelHTML() {
   if (!cloud()) return `<div class="band clsp"><h3>發給學生</h3><p class="mute">登入後，可以把這份學習單發給學生：學生用班級代碼線上作答，做完按「交給老師」，您在「學生作答」看全班的歸納。沒有登入時，可以用上面的「下載互動學習單（HTML）」放到班級平台，學生做完按「複製我的答案」交給老師。</p><button type="button" id="dlmsg">複製給學生的說明（下載版）</button></div>`;
@@ -823,7 +852,8 @@ async function loadAnswers(id) {
   const { data, error } = await sb.from('class_answers').select('name,summary,text,submitted_at').eq('sheet_id', id).order('name'); ANS = { ...ANS, busy: false, rows: error ? [] : data, err: error ? '讀不到學生答案，請稍後再試。' : '' };
   if (face === 'ddl' && tab === 'answers') draw();
 }
-function answersHTML() {
+function answersHTML() { return backBtn('student', '預覽與發給學生') + answersHTML0(); }
+function answersHTML0() {
   if (!cloud()) return '<p class="mute">登入並把學習單發給學生後，學生交的答案會出現在這裡。</p>';
   if (CLS.k !== key()) { loadClasses(); return '<p class="mute">讀取中……</p>'; }
   if (!CLS.list.length) return '<p class="mute">這組詞還沒有發給學生。到「學生學習單」按「發給學生」。</p>';
@@ -861,8 +891,8 @@ function draw0() {
   if (!one && $('ddlplan')) $('ddlplan').innerHTML = ddlPlanHTML();
   if (face === 'query' && ready) setPipe(digest() ? 2 : 1);
   if (face === 'ddl') setPipe(tab === 'answers' ? 5 : tab === 'student' || tab === 'record' || (P.length && P.every((q) => Obs.status(q, rev()) !== 'todo')) ? 4 : 3);
-  if (face === 'ddl' && tab === 'teacher') { $('ddlplan').hidden = true; $('tl').innerHTML = flowHTML() + (P.length ? tView(P[CUR]) : '<p class="band empty">這組結果沒有足夠明顯的差異。可以換一個語料庫，或換一組詞。</p>'); if (P.length) tvPrev(P[CUR]); }
-  if (face === 'ddl' && tab === 'student') { const d = sheet(), k = key(); if (d.items.length) { if (guestDemo() && !Obs.adopted(P, rev()).length) $('student').innerHTML = '<p class="guest" style="margin:16px max(16px,calc((100vw - 1120px)/2))"><strong>示範預覽</strong>：這是依分析結果排好的學生學習單，方便評審直接體驗。正式上課前，仍須教師逐組核對並按「採用」。句子是教師自編示例，不是 COCT 語料原句。</p><div id="sheetmount"></div>'; else $('student').innerHTML = '<p class="prevnote">這是學生會看到的整份學習單，可以直接操作試做。看完後，到下方 <button type="button" data-tosend>發給學生</button>。</p><div id="sheetmount"></div>' + classPanelHTML(); mountSheet($('sheetmount') || $('student'), d, { get: () => S.ans[k], set: (v) => { S.ans[k] = v; save(); } }); } else { $('student').onclick = (e) => { if (e.target.dataset.go) { tab = 'teacher'; draw(); } }; $('student').innerHTML = '<div class="band empty"><p>還沒有可以使用的內容。教師核對並採用後，學習單才會出現在這裡。' + (rev()._seeded ? '示範時，請到「教師核對」在提問旁按「採用」，再回來看學生畫面。' : '') + '</p><p style="margin-top:16px"><button class="go" data-go="1">前往教師核對</button></p></div>'; } }
+  if (face === 'ddl' && tab === 'teacher') { $('ddlplan').hidden = true; const fin = P.length && P.some((q) => Obs.status(q, rev()) === 'ok') && P.every((q) => Obs.status(q, rev()) !== 'todo'); if (!fin) EDIT = false; $('tl').innerHTML = flowHTML() + (fin && !EDIT ? '' : P.length ? tView(P[CUR]) : '<p class="band empty">這組結果沒有足夠明顯的差異。可以換一個語料庫，或換一組詞。</p>'); if (P.length && !(fin && !EDIT)) tvPrev(P[CUR]); }
+  if (face === 'ddl' && tab === 'student') { const d = sheet(), k = key(); if (d.items.length) { if (guestDemo() && !Obs.adopted(P, rev()).length) $('student').innerHTML = '<p class="guest" style="margin:16px max(16px,calc((100vw - 1120px)/2))"><strong>示範預覽</strong>：這是依分析結果排好的學生學習單，方便評審直接體驗。正式上課前，仍須教師逐組核對並按「採用」。句子是教師自編示例，不是 COCT 語料原句。</p><div id="sheetmount"></div>'; else $('student').innerHTML = backBtn('teacher', '核對') + '<p class="prevnote">這是學生會看到的整份學習單，可以直接操作試做。<button type="button" data-projsheet>投影學習單（帶全班做）</button> <button type="button" data-back="edit">回看修改</button> 看完後，到下方 <button type="button" class="go" data-tosend>發給學生</button></p><div id="sheetmount"></div>' + classPanelHTML(); mountSheet($('sheetmount') || $('student'), d, { get: () => S.ans[k], set: (v) => { S.ans[k] = v; save(); } }); } else { $('student').onclick = (e) => { if (e.target.dataset.go) { tab = 'teacher'; draw(); } }; $('student').innerHTML = '<div class="band empty"><p>還沒有可以使用的內容。教師核對並採用後，學習單才會出現在這裡。' + (rev()._seeded ? '示範時，請到「教師核對」在提問旁按「採用」，再回來看學生畫面。' : '') + '</p><p style="margin-top:16px"><button class="go" data-go="1">前往教師核對</button></p></div>'; } }
   if (face === 'ddl' && tab === 'answers') $('answers').innerHTML = '<h2>學生作答</h2>' + answersHTML();
   if (tab === 'record') $('rec').textContent = fullRecord(); $('cr').textContent = Obs.credit(D); $('cr').parentNode.hidden = face === 'ddl' && tab === 'student';
 }
@@ -998,8 +1028,14 @@ window.addEventListener('sb-guest', guest); if (window.SB_GUEST) guest();
 /* ===== 兩種模式、五個步驟 =====
    示範導覽（TOUR）：用已有資料的詞組走完五步，每步上方有說明；不能上傳。
    開始查詢：從空白開始，一頁只做一件事；做完一步，下一步才能按。上傳只在這裡。 */
-function confirm() { CONF = false; confirm0(); CONF = true; if (!TOUR) WS.m = ready ? 4 : 2; wz(); }
-function draw() { draw0(); wz(); }
+function confirm() { CONF = false; confirm0(); CONF = true; if (!TOUR) WS.m = ready ? 4 : 2; wz(); pushHist(); }
+function draw() { draw0(); wz(); pushHist(); }
+/* 瀏覽器「上一頁」：每換一步記一筆，按上一頁回到前一步（不是首頁） */
+
+function hstate() { return { f: face, t: tab, m: WS[TOUR ? 't' : 'm'], tour: TOUR, sub: SUB, ed: EDIT }; }
+function pushHist() { if (HPOP) return; const st = hstate(), k = JSON.stringify(st); if (k === HK) return; try { if (!HK) history.replaceState(st, ''); else history.pushState(st, ''); } catch { /* 略過 */ } HK = k; }
+addEventListener('popstate', (e) => { const st = e.state; if (!st || st.f == null) return; HPOP = true;
+  try { if (st.tour !== TOUR) (st.tour ? toTour : toMine)(); face = st.f; tab = st.t; WS[st.tour ? 't' : 'm'] = st.m; SUB = st.sub; EDIT = st.ed; draw(); scrollTo(0, 0); } finally { HPOP = false; HK = JSON.stringify(hstate()); } });
 function pairMode() { return !(D.mode === 'single' || D.mode === 'frame'); }
 function avail(n) { return TOUR ? true : n === 1 || (n === 2 && CONF && AV2) || (n === 3 && CONF && AV3) || (n === 4 && ready) || (n === 5 && ready && pairMode()); }
 function TOURTXT(w) { return ['',
@@ -1033,14 +1069,14 @@ function wz() {
   $('wzn').hidden = n === 5 || (n === 4 && !pairMode()); $('wzn').textContent = n < 5 ? `下一步：${WZN[n]} →` : ''; $('wzn').disabled = n < 5 && !av[n];
   $('wzm').textContent = TOUR ? (n === 4 ? '也點點看其他小分頁' : '') : !av[n] && n < 5 ? ['', '先整理需求，再按「確認」', '查好、下載好，按「下一步」', '放好檔案後，按「找出語料現象」', ''][n] : '';
 }
-const step = (n) => { WS[TOUR ? 't' : 'm'] = n; wz(); $('wz').scrollIntoView({ block: 'nearest' }); };
+const step = (n) => { WS[TOUR ? 't' : 'm'] = n; wz(); pushHist(); $('wz').scrollIntoView({ block: 'nearest' }); };
 $('wz').onclick = (e) => { const b = e.target.closest('[data-w]'); if (b && !b.disabled) step(+b.dataset.w); };
 $('wzp').onclick = () => step(WS[TOUR ? 't' : 'm'] - 1);
 $('wzn').onclick = () => step(WS[TOUR ? 't' : 'm'] + 1);
 $('hero-tour').onclick = () => $('wz').scrollIntoView({ behavior: 'smooth' });
 $('hero-mine').onclick = () => toMine();
 $('res').addEventListener('click', (e) => { const b = e.target.closest('[data-sub]'); if (!b) return; SUB = +b.dataset.sub;
-  $('res').querySelectorAll('[data-subp]').forEach((x) => { x.hidden = +x.dataset.subp !== SUB; }); $('res').querySelectorAll('[data-sub]').forEach((x) => x.setAttribute('aria-pressed', +x.dataset.sub === SUB)); wz(); });
+  $('res').querySelectorAll('[data-subp]').forEach((x) => { x.hidden = +x.dataset.subp !== SUB; }); $('res').querySelectorAll('[data-sub]').forEach((x) => x.setAttribute('aria-pressed', +x.dataset.sub === SUB)); wz(); pushHist(); });
 /* 切換模式：開始查詢的進度先存起來，回來時還原 */
 const KEEP = ['req', 'plan', 'msg', 'qs', 'hot', 'l1', 'l2'];
 function toTour() {

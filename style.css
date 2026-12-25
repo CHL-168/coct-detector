@@ -658,3 +658,27 @@ table.look select{font-size:15px}
 .w5how>summary{cursor:pointer;font-weight:700}
 .w5how #ddlplan-box{margin:12px 0 0}
 @media (max-width:720px){.tvsteps{grid-template-columns:1fr 1fr}.tvsteps li:first-child{grid-column:1 / -1}}
+/* 上一步 */
+.back{margin:0 0 10px}
+.backb{background:none;border:0;padding:4px 0;color:var(--brand);font-weight:700;cursor:pointer;font-size:17px}
+.backb:hover{text-decoration:underline}
+#student>.back,#answers>.back{margin:16px max(16px,calc((100vw - 1120px)/2)) 0}
+/* 核對完成的摘要 */
+.tvdone{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:18px 24px;margin:12px 0 16px}
+.tvdone h3{margin:0 0 10px}
+.tvdone>ol{margin:0;padding-left:24px;display:grid;gap:10px}
+.tvdone>ol>li{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
+.tvdone>ol>li.no{opacity:.6}
+.tvdone>ol>li ul{margin:4px 0 0;padding-left:20px;color:var(--mute)}
+.tvdone>ol>li button{flex:none}
+.editbar{background:var(--soft);border-radius:8px;padding:10px 14px}
+.prevnote button{margin:0 6px}
+/* 投影學習單 */
+.projs{display:block;padding:56px 4vw 40px}
+.projs .pjh{text-align:center;margin:0 0 12px}
+.projs .pjs{max-width:1300px;margin:0 auto;font-size:clamp(20px,1.9vw,30px)}
+.projs .pjs *{font-size:inherit}
+.projs .pjs h3,.projs .pjs h2{font-size:1.4em}
+.projs .pjs button{font-size:.9em;padding:.4em .9em}
+.projs .ws{max-width:none;width:100%;box-shadow:none}
+.projs .pjs small,.projs .pjs .reg{font-size:.65em}
