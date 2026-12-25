@@ -632,3 +632,29 @@ table.look select{font-size:15px}
 .proj ol{font-size:clamp(20px,2.2vw,34px);line-height:1.6;padding-left:1.4em;margin:0}
 .pjd{font-size:clamp(18px,1.8vw,28px);margin-top:.6em;font-weight:700}
 @media (max-width:800px){.pjb{grid-template-columns:1fr}.pipe{grid-template-columns:1fr 1fr}}
+/* 核對頁進度列：確認 → 預覽 → 發給學生 → 收回答案 */
+.tvsteps{list-style:none;margin:0 0 4px;padding:0;display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:8px}
+.tvsteps li{display:flex}
+.tvsteps li>b,.tvsteps li>button{flex:1}
+.tvsteps li.now,.tvsteps li.done{flex-direction:column;justify-content:center;border:2px solid var(--brand);border-radius:8px;padding:8px 12px;background:var(--panel)}
+.tvsteps li.done{background:var(--soft)}
+.tvsteps li span{color:var(--mute);font-size:15px}
+.tvsteps button{margin:0!important;width:100%;min-height:52px}
+.tvsteps button:disabled{opacity:.45;cursor:not-allowed}
+.linkb{background:none!important;border:0!important;padding:0 2px!important;color:var(--brand);text-decoration:underline;font:inherit;cursor:pointer;min-height:0}
+.tvlab{margin:6px 0 0;font-weight:700}
+.tvchk{margin:12px 0 0;padding:10px 14px 10px 34px;background:var(--bg);border-radius:6px;display:grid;gap:4px}
+/* 決定列貼在畫面底部，不用捲到最下面找按鈕 */
+.tvd{position:sticky;bottom:0;z-index:5;background:var(--panel);border-top:2px solid var(--brand);padding:12px 0;margin:16px 0 0}
+.tvdn{font-weight:700;margin-right:4px}
+.tvprev{max-height:75vh;overflow:auto}
+/* 設計 DDL 頁：單一入口 */
+.w5go{background:var(--panel);border:2px solid var(--brand);border-radius:var(--r);padding:20px 24px;margin:28px 0 12px}
+.w5go h3{margin:0 0 8px}
+.w5st{font-size:19px;font-weight:700}
+.w5pk{display:inline-block;margin:2px 8px 2px 0;padding:2px 10px;border-radius:999px;background:var(--soft)}
+.go.big{font-size:19px;padding:10px 24px}
+.w5how{margin:12px 0 28px}
+.w5how>summary{cursor:pointer;font-weight:700}
+.w5how #ddlplan-box{margin:12px 0 0}
+@media (max-width:720px){.tvsteps{grid-template-columns:1fr 1fr}.tvsteps li:first-child{grid-column:1 / -1}}
