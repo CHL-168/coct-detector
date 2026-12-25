@@ -28,4 +28,27 @@ ok(L.confidence({ label: { n: 12, top: 0.9 } }) === '資料不足', 'AI 標籤�
 /* 措辭 */
 ok(!/不能用|不合語法/.test(L.soften('「快樂」不能用在這裡，不合語法')) && /本次樣本未見/.test(L.soften('不能用')), '改寫不能用、不合語法');
 
+/* ── Task 3：實詞面向 ── */
+const S = [mk([['我', 'Nh'], ['很', 'Dfa']], [['高興', 'VH']], [['的', 'DE'], ['事', 'Na']]), mk([['他', 'Nh'], ['不', 'D']], [['高興', 'VH']], [['了', 'T']])];
+ok(L.rightEnv(S, '高興').ev.stats.some((x) => x.w === '的') && L.rightEnv(S, '高興').dim === 'A1', 'A1 右側環境有「的」');
+ok(L.leftEnv(S, '高興').ev.stats.some((x) => x.w === '很'), 'A2 左側環境有「很」');
+const F = L.frames(S, '高興');
+ok(F.ev.stats.find((x) => x.w === 'X的N').n === 1 && F.ev.stats.find((x) => x.w === '不X').n === 1 && F.tagDep === true, 'A4 可觀察格式');
+ok(F.ev.stats.some((x) => x.w === '其他／無法判定'), 'A4 回報無法判定比例');
+ok(L.subtype(S, '高興', '狀態動詞').ev.stats.some((x) => x.w === '很'), 'A5 狀態動詞看程度修飾');
+ok(L.subtype([mk([['一', 'Neu'], ['本', 'Nf']], [['書', 'Na']], [])], '書', '名詞').ev.stats[0].w === '本', 'A5 名詞看量詞');
+ok(L.subtype([mk([], [['看', 'VC']], [['完', 'VH'], ['書', 'Na']])], '看', '動作動詞').ev.stats.some((x) => x.w === '結果補語'), 'A5 動作動詞看補語');
+ok(L.rightEnv([], '高興').conf === '資料不足' && /需要例句檔/.test(L.rightEnv([], '高興').seen), '沒有例句時資料不足');
+ok(/沒有詞類標記/.test(L.frames([{ t: '我很高興。', tok: null }], '高興').seen), '沒有標記時說明');
+const TY = L.typical([mk([], [['高興', 'VH']], [['見到', 'VC']]), mk([['大家', 'Nh'], ['很', 'Dfa']], [['高興', 'VH']], [['。', 'PERIODCATEGORY']])], '高興', ['見到']);
+ok(TY.ev.edge && TY.ev.edge.length >= 1, 'A8 有邊緣例（不含觀察詞的句子）');
+ok(L.evalOne(S, '高興').conf === '資料不足' && L.evalOne(S, '高興').ai.labels.includes('中性'), 'A7 未標前資料不足');
+ok(L.usageGroups(S, '高興').ai.kind === 'note-then-label' && L.usageGroups(S, '高興').must === false, 'A6 選看、先命名再標記');
+const D1 = { mode: 'single', words: ['漂亮'], corpus: { code: '書面語2026', name: '書面語', size: 1e8 }, result: { hits: 5000, rows: [{ w: '女孩', freq: 196 }, { w: '衣服', freq: 126 }] } };
+ok(L.colloc(D1, 0).ev.stats[0].w === '女孩' && L.colloc(D1, 0).ai.kind === 'note', 'A3 搭配詞（單詞）');
+const HD = L.header(D1, [{ rows: S }], { tbcl: new Map([['漂亮', 2]]), grammar: {} });
+ok(HD.words[0].level === 2 && HD.words[0].hits[0] === 5000 && HD.words[0].n === 2, '詞卡標頭');
+
+ok(L.classify([mk([], [['漂亮', 'VH'], ['女人', 'Na']], [])], '漂亮').sub === '狀態動詞', '查詢含兩個詞時，用目標詞的標記分類');
+ok(L.rightEnv([mk([], [['漂亮', 'VH'], ['女人', 'Na']], [['了', 'T']])], '漂亮').ev.stats[0].w === '女人', '查詢裡目標詞後面的詞算右側環境');
 if (bad) { console.log(bad + ' 項失敗'); process.exit(1); } console.log('全部通過');
