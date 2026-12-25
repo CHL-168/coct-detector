@@ -146,6 +146,56 @@
     return { ...base, n: rows.length, ev: { stats: [], lines, edge }, conf: lines.length >= 3 ? '中' : '資料不足', seen: lines.length ? `挑出 ${lines.length} 句典型句、${edge.length} 句邊緣例` : '本次樣本沒有合適的短句' };
   }
 
+  /* ── B 虛詞 ── */
+  const isP = (x) => PUNCT.test(Tg(x));
+  const clauseL = (r) => { const b = r.tok.b; let i = b.length - 1; while (i >= 0 && !isP(b[i])) i--; return b.slice(i + 1); };
+  const clauseR = (r) => { const a = r.tok.a, j = a.findIndex(isP); return j < 0 ? a : a.slice(0, j); };
+  /* B1 分句內位置（以標點切分句；動詞＝V 開頭的標記） */
+  function clausePos(rows, word) {
+    const base = mkRow('B1', '分句內位置', true, '算', { tagDep: true }), no = lack(base, rows, true); if (no) return no;
+    const T = focus(rows, word), key = (r) => { const L = clauseL(r), R = clauseR(r); if (!L.length) return '分句首'; if (/^V/.test(Tg(R[0]))) return '動詞前'; if (/^V/.test(Tg(L[L.length - 1]))) return '動詞後'; if (!R.length) return '分句尾'; return '其他'; };
+    const st = tally(T, key);
+    return { ...base, n: T.length, ev: { stats: st, lines: [] }, conf: confTop(st, T.length, { tagDep: true }), seen: `「${word}」最常在：${fmt(st)}`, limits: ['以標點切分句，動詞依詞類標記判斷'] };
+  }
+  /* B2 前後詞類與關鍵共現（前後三詞內的否定、體貌與情態） */
+  function coOccur(rows, word) {
+    const base = mkRow('B2', '前後詞類與否定、體貌、情態的共現', true, '算', { tagDep: true }), no = lack(base, rows, true); if (no) return no;
+    const T = focus(rows, word), key = (r) => { const near = [...r.tok.b.slice(-3), ...r.tok.a.slice(0, 3)].map(W); return [...new Set(near.filter((w) => LB.NEG.includes(w) || LB.ASPECT.includes(w)))]; };
+    const co = tally(T, key).slice(0, 6), pos = tally(T, (r) => [r.tok.b.length ? '前：' + Tg(r.tok.b[r.tok.b.length - 1]) : null, r.tok.a.length ? '後：' + Tg(r.tok.a[0]) : null].filter(Boolean)).slice(0, 5);
+    return { ...base, n: T.length, ev: { stats: [...co, ...pos], lines: [] }, words: co.slice(0, 3).map((x) => x.w), conf: confTop(co.length ? co : pos, T.length, { tagDep: true }),
+      seen: co.length ? `常一起出現：${fmt(co)}` : `前後最常見的詞類：${fmt(pos)}`, limits: ['只看前後三個詞'] };
+  }
+  /* B3 常見句型：預先定義的模式比對整句；名稱由 AI 補充（註） */
+  function patterns(rows, word) {
+    const base = mkRow('B3', '常見句型', true, '註', { ai: { kind: 'note' } });
+    if (!rows || !rows.length) return { ...base, seen: '需要例句檔（concordance.txt）' };
+    const P = [...(LB.PATTERNS[word] || []), ...LB.PATTERNS._].map(([n, re]) => [n, new RegExp(re)]);
+    const st = tally(rows, (r) => P.filter(([, re]) => re.test(r.t)).map(([n]) => n));
+    return { ...base, n: rows.length, ev: { stats: st, lines: [] }, conf: confTop(st, rows.length), seen: st.length ? `出現的句型：${fmt(st)}` : '本次樣本沒有預先定義的句型' };
+  }
+  /* B4 功能：程式先算線索，再請 AI 逐句選功能標籤 */
+  function funcClues(rows, word) {
+    const labels = LB.FUNC[word] || LB.FUNC_GENERIC, base = mkRow('B4', '功能（線索＋AI 標記）', true, '標', { tagDep: true, ai: { kind: 'label', labels } });
+    const no = lack(base, rows, true); if (no) return no;
+    const T = focus(rows, word), key = (r) => [r.tok.a.slice(0, 3).some((x) => /^Neu/.test(Tg(x))) ? '後面有數量詞' : null, r.tok.b.slice(-3).some((x) => /^Neu/.test(Tg(x))) ? '前面有數量詞' : null, r.tok.b.slice(-3).some((x) => Tg(x) === 'Nd') ? '前面有時間詞' : null, clauseR(r).some((x) => W(x) === '了') ? '同一分句有「了」' : null].filter(Boolean);
+    const st = tally(T, key);
+    return { ...base, n: T.length, ev: { stats: st, lines: [] }, seen: `線索：${st.length ? fmt(st) : '沒有明顯線索'}；尚未請 AI 標記功能` };
+  }
+  /* B6 句類分布（依句末標點與句首詞） */
+  function sentType(rows) {
+    const base = mkRow('B6', '句類分布', false, '算'); if (!rows || !rows.length) return { ...base, seen: '需要例句檔（concordance.txt）' };
+    const key = (r) => { const t = r.t.replace(/〔…〕$/, ''); if (/[？?]$|嗎[。！]?$/.test(t)) return '疑問'; if (/^(請|別|不要|快|讓我們)/.test(t)) return '祈使'; if (/[！!]$/.test(t)) return '感嘆'; return '陳述'; };
+    const st = tally(rows, key);
+    return { ...base, n: rows.length, ev: { stats: st, lines: [] }, conf: confTop(st, rows.length), seen: fmt(st, 4) };
+  }
+  /* B7 多詞連用：和緊鄰的副詞連在一起（如「才剛」「就要」） */
+  function chains(rows, word) {
+    const base = mkRow('B7', '多詞連用', false, '算', { tagDep: true }), no = lack(base, rows, true); if (no) return no;
+    const T = focus(rows, word), key = (r) => { const l = r.tok.b[r.tok.b.length - 1], x = r.tok.a[0]; return [l && /^D/.test(Tg(l)) ? W(l) + word : null, x && /^D/.test(Tg(x)) ? word + W(x) : null].filter(Boolean); };
+    const st = tally(T, key).slice(0, 5);
+    return { ...base, n: T.length, ev: { stats: st, lines: [] }, conf: confTop(st, T.length, { tagDep: true }), seen: st.length ? `常連用：${fmt(st)}` : '本次樣本沒有常見的連用' };
+  }
+
   /* 詞卡標頭：次數、每百萬詞、詞類分布、等級、候選語法點、樣本數 */
   function header(D, concs, opt = {}) {
     const tb = opt.tbcl || new Map(), gr = opt.grammar || {};
@@ -159,6 +209,6 @@
     return { words, note: '例句每詞隨機最多 1,000 句；統計只代表本次下載的樣本。' };
   }
 
-  const api = { classify, confidence, soften, subOf, mkRow, tally, rightEnv, leftEnv, colloc, frames, subtype, usageGroups, evalOne, typical, header };
+  const api = { classify, confidence, soften, subOf, mkRow, tally, rightEnv, leftEnv, colloc, frames, subtype, usageGroups, evalOne, typical, header, clausePos, coOccur, patterns, funcClues, sentType, chains };
   g.Look = api; if (typeof module !== 'undefined') module.exports = api;
 })(globalThis);

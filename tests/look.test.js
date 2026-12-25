@@ -51,4 +51,15 @@ ok(HD.words[0].level === 2 && HD.words[0].hits[0] === 5000 && HD.words[0].n === 
 
 ok(L.classify([mk([], [['漂亮', 'VH'], ['女人', 'Na']], [])], '漂亮').sub === '狀態動詞', '查詢含兩個詞時，用目標詞的標記分類');
 ok(L.rightEnv([mk([], [['漂亮', 'VH'], ['女人', 'Na']], [['了', 'T']])], '漂亮').ev.stats[0].w === '女人', '查詢裡目標詞後面的詞算右側環境');
+/* ── Task 4：虛詞面向 ── */
+const T4 = [mk([['他', 'Nh']], [['才', 'Da']], [['來', 'VA'], ['。', 'PERIODCATEGORY']]), mk([['三', 'Neu'], ['點', 'Nf']], [['才', 'Da']], [['到', 'VCL']])];
+ok(L.clausePos(T4, '才').ev.stats.find((x) => x.w === '動詞前').n === 2 && L.clausePos(T4, '才').dim === 'B1', 'B1 動詞前');
+ok(L.coOccur([mk([], [['才', 'Da']], [['來', 'VA'], ['了', 'T']])], '才').ev.stats.some((x) => x.w === '了'), 'B2 共現「了」');
+ok(L.patterns([{ ...T4[0], t: '他十點才起床，八點就走了。' }], '才').ev.stats.some((x) => x.w === '才…就'), 'B3 才…就');
+ok(L.funcClues(T4, '才').ai.labels.includes('時間晚') && L.funcClues(T4, '才').ev.stats.some((x) => /數量詞/.test(x.w)), 'B4 用「才」的標籤表，先算線索');
+ok(L.funcClues(T4, '居然').ai.labels.includes('語氣'), 'B4 沒有標籤表時用通用標籤');
+ok(L.sentType([{ t: '你才來嗎？', tok: null }]).ev.stats[0].w === '疑問', 'B6 疑問句');
+ok(L.chains([mk([['他', 'Nh']], [['才', 'Da']], [['剛', 'D'], ['來', 'VA']])], '才').ev.stats[0].w === '才剛', 'B7 連用');
+ok(L.typical(T4, '才', [], 'B5').must === true, 'B5 必看');
+
 if (bad) { console.log(bad + ' 項失敗'); process.exit(1); } console.log('全部通過');
