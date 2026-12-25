@@ -499,3 +499,34 @@ button,input,textarea,select{border-radius:4px;border-width:1px}
 #query #res:not([hidden]){background:var(--panel);border:1px solid var(--line);padding:clamp(16px,2.6vw,26px);margin-top:16px}
 #face button[aria-pressed=true]:hover{background:var(--bg)}
 @media (max-width:640px){.brand-logo{width:44px}#top h1{font-size:22px}#face button{padding:8px 11px;font-size:16px}#face button[aria-pressed=true]{padding-bottom:11px}}
+
+/* ── 觀察清單（分析摘要） ── */
+#look .lkcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin:12px 0}
+#look .lkcard{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px}
+#look .lkcard h4{margin:0 0 6px;font-size:21px}
+#look .lkcard p{margin:4px 0;font-size:16px}
+#look .lksub select{font-size:16px;margin-left:6px}
+#look .lkwrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:var(--r)}
+table.look{border-collapse:collapse;table-layout:fixed;width:100%;min-width:1164px;font-size:16px;background:var(--panel)}
+table.look th,table.look td{border-bottom:1px solid var(--line);padding:10px 8px;text-align:left;vertical-align:top}
+table.look thead th{font-size:15px;color:var(--mute);background:var(--soft);position:sticky;top:0}
+table.look tbody th{font-weight:600}
+table.look td,table.look th{overflow-wrap:anywhere}
+table.look tr.lk-o{background:var(--bg)}
+table.look .lkt{display:inline-block;font-size:15px;padding:1px 7px;border-radius:999px;border:1px solid var(--line);margin-right:4px}
+table.look .lkt.lk-m{background:var(--a);color:#fff;border-color:var(--a)}
+table.look .lkt.lk-o{color:var(--mute)}
+.cf{display:inline-block;font-size:15px;padding:1px 8px;border-radius:999px;white-space:nowrap}
+.cf.hi{background:var(--a);color:#fff}
+.cf.mid{background:var(--gold);color:#1b1b1b}
+.cf.lo,.cf.na{background:var(--soft);color:var(--mute);border:1px solid var(--line)}
+table.look details summary{cursor:pointer}
+table.look .lkst,table.look .lkex{margin:6px 0 0;padding-left:20px}
+table.look .lkex li{margin:3px 0}
+table.look .lkq code{font-size:15px;word-break:break-all}
+table.look .lkai{margin:8px 0 0}
+table.look .lkai button{font-size:15px}
+table.look .infer{margin:6px 0 0;font-size:15px}
+table.look input[type=checkbox]{width:22px;height:22px}
+table.look select{font-size:15px}
+.lkfrom button{margin-left:8px}

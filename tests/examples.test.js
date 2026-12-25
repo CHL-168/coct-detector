@@ -19,4 +19,9 @@ const ct = O.parseConcordance(HT).rows[0];
 ok(ct.tok && JSON.stringify(ct.tok.q) === '[["高興","VH"]]' && ct.tok.b.length === 2 && ct.tok.b[1][1] === 'Dfa' && ct.tok.a.length === 3 && ct.tok.a[0][0] === '見到', '保留詞類標記，只取同一句');
 ok(O.parseConcordance(C).rows[0].tok === null, '沒有標記欄時 tok 為 null');
 ok(Math.abs(O.G2(30, 1000, 5, 1000) - 20.13) < 0.05 && O.log2ratio(20, 1000, 10, 1000) === 1 && O.log2ratio(5, 100, 0, 100) > 3, '匯出 G2 與對數比（0 次用 0.5 平滑）');
+/* 觀察清單的發現點：30 字以內的句子排前面 */
+{ const long = '今天大家聚在一起吃飯聊天，我覺得非常高興的事情就是能和老朋友見面。', short = '我很高興的事情是見面了。';
+  const rows = [long, short].map((t) => ({ t, text: 'X' })), pt = [{ id: 'look-C2', words: [{ w: '的' }] }];
+  const lk = O.exampleCandidates({ words: ['高興', '快樂'] }, pt, [{ rows }, null], { per: 1 });
+  ok(lk.length === 1 && lk[0].t === short, 'look-* 發現點：30 字以內的句子優先'); }
 if (bad) { console.log(bad + ' 項失敗'); process.exit(1); } console.log('全部通過');

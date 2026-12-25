@@ -582,7 +582,7 @@
         const c = concs[i]; if (!c || !c.rows.length) return;
         const other = d.words[1 - i];
         c.rows.filter((r) => r.t.split(w).length === 2 && !(other && r.t.includes(other)) && kw.some((k) => r.t.replace(w, '').includes(k)) && core(r.t, w) >= 6 && r.t.length <= 60)
-          .map((r) => ({ r, s: Math.abs(r.t.length - 24) + 8 * hard(r.t) + (r.t.includes('〔…〕') ? 6 : 0) }))
+          .map((r) => ({ r, s: Math.abs(r.t.length - 24) + 8 * hard(r.t) + (r.t.includes('〔…〕') ? 6 : 0) + (String(p.id).startsWith('look-') ? 3 * Math.max(0, r.t.length - 30) : 0) }))
           .sort((x, y) => x.s - y.s).filter((x) => !used.has(x.r.t.replace(/[\p{P}\s]/gu, '')) && used.add(x.r.t.replace(/[\p{P}\s]/gu, ''))).slice(0, perOf(p))
           .forEach((x) => out.push({ id: 's' + out.length, point: p.id, word: w, t: x.r.t, reg: x.r.reg || '' }));
       });
@@ -677,7 +677,7 @@
   /* 每一題要學生找的詞（觀察詞），各偏向哪一個目標詞：0＝第一個詞，1＝第二個詞，2＝兩個都常見 */
   function cues(d, p) {
     if (p.groups) return p.groups.flatMap((g, i) => g.items.map((x) => ({ w: x.w, side: i })));
-    if (p.words && p.words.length && p.bars) return [...new Set(p.words.map((x) => x.w))].map((w) => { const b = p.bars.filter((x) => x.label.split('｜')[1] === w), v = [0, 1].map((i) => b.reduce((a, x) => a + x.v[i], 0)); return { w, side: p.type === '相同之處' ? 2 : v[0] >= v[1] ? 0 : 1 }; });
+    if (p.words && p.words.length && p.bars && p.bars.length) return [...new Set(p.words.map((x) => x.w))].map((w) => { const b = p.bars.filter((x) => x.label.split('｜')[1] === w), v = [0, 1].map((i) => b.reduce((a, x) => a + x.v[i], 0)); return { w, side: p.type === '相同之處' ? 2 : v[0] >= v[1] ? 0 : 1 }; });
     if (p.words && p.words.length) return p.words.map((x) => ({ w: x.w, side: x.side == null ? 2 : x.side }));
     return [];
   }

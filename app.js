@@ -80,6 +80,90 @@ const keep = (g) => { (S.dig ||= {})[key()] = g; save(); };
 const known = () => { const g = digest(); return g ? g.points.filter((x) => x.st === 'ok') : []; };
 const FLD = [['res', '語料結果'], ['read', '可能的解釋'], ['teach', '教學建議']];
 function reportNow() { return Obs.analysisReport(D, opt(), digest()); }
+/* ── 觀察清單（分析摘要的主表）：依詞類列出固定的觀察面向，教師勾選最多 3 項成為學習單的發現點 ── */
+const lk = () => { const L = ((S.look ||= {})[key()] ||= {}); if (!Array.isArray(L.picked)) L.picked = null; L.judge ||= {}; L.pick ||= {}; L.ai ||= {}; L.note ||= {}; return L; };
+const lkConcs = () => (CONC.k === D.words.join('/') ? CONC.c : [null, null]).slice(0, D.words.length);
+const lkStamp = () => lkConcs().map((c) => (c ? c.rows.length : 0)).join('+');
+const lkTagged = () => lkConcs().some((c) => c && c.rows.some((r) => r.tok));
+let LKC = { sig: '', list: null }, P0 = [], LKUSED = false;
+function lkList() {
+  const L = lk(), sig = [key(), lkStamp(), JSON.stringify(L.pick), JSON.stringify(L.ai), stamp()].join('|');
+  if (LKC.sig === sig) return LKC.list;
+  const list = Look.checklist(D, lkConcs(), { tbcl: TBCL, grammar: GRAMMAR, pick: L.pick });
+  list.rows = list.rows.map((r) => { const a = L.ai[r.dim]; return a && a.src === lkStamp() ? { ...r, ...a } : r; });
+  LKC = { sig, list }; return list;
+}
+const lkPicked = (list) => { const L = lk(); return L.picked ? L.picked.filter((d) => list.rows.some((r) => r.dim === d)) : Look.preselect(list); };
+/* 學習單的發現點：教師勾過，或放了帶詞類標記的例句檔時，改用清單；示範資料與只有搭配詞檔時沿用原本的發現點 */
+function lookPoints(base) {
+  const L = lk(); LKUSED = false; if (!L.picked && !lkTagged()) return base;
+  const list = lkList(), seen = new Set(), pts = lkPicked(list).map((d) => list.rows.find((r) => r.dim === d)).filter(Boolean)
+    .map((r) => Look.toPoint(r, D, base, { tbcl: TBCL, level: +$('lv').value })).filter((p) => !seen.has(p.id) && seen.add(p.id));
+  if (!pts.length) return base; LKUSED = true; return pts;
+}
+const CFC = { 高: 'hi', 中: 'mid', 無明顯差異: 'lo', 資料不足: 'na' }, SUBN = ['名詞', '動作動詞', '狀態動詞', '量詞', '副詞', '介詞', '連詞', '助詞'], JUDGE = ['可用', '可用但少見', '不自然', '不可用'];
+/* 證據：統計項目和例句原文（例句只取原句，不改字） */
+function lkEvidence(r) {
+  const cs = lkConcs(), rowsOf = (i) => (cs[i] ? cs[i].rows : []), ws = D.words, out = [];
+  const st = (r.ev.stats || []).slice(0, 8);
+  if (st.length) out.push(`<ul class="lkst">${st.map((x) => `<li>${E(x.w)}${x.note ? `<small>（${E(x.note)}）</small>` : ''}：${x.a != null ? ws.map((w, i) => `${E(w)} ${[x.a, x.b][i]}`).join('，') : `${x.n} 次${x.pct != null ? `（${x.pct}%）` : ''}`}${x.conf ? ` <span class="cf ${CFC[x.conf]}">${E(x.conf)}</span>` : ''}</li>`).join('')}</ul>`);
+  const lines = [];
+  if (r.dim === 'C4') (r.ev.lines || []).forEach(([i, j]) => { const a = rowsOf(0)[i], b = rowsOf(1)[j]; if (a && b) lines.push(a.t, b.t); });
+  else if ((r.ev.lines || []).length && typeof r.ev.lines[0] === 'string') r.ev.lines.slice(0, 4).forEach((id) => { const [i, k] = id.split('-').map(Number), x = rowsOf(i)[k]; if (x) lines.push(x.t); });
+  else if ((r.ev.lines || []).length) [...r.ev.lines, ...(r.ev.edge || [])].slice(0, 6).forEach((k) => { const x = rowsOf(0)[k]; if (x) lines.push(x.t); });
+  else st.slice(0, 3).forEach((x) => { const c = String(x.w).replace(/^[前後]：/, '').replace(/[XNV\s]/g, ''); if (!c || c.length > 4) return; ws.forEach((w, i) => { const y = rowsOf(i).find((z) => z.t.split(w).length === 2 && z.t.replace(w, '').includes(c) && z.t.length <= 40); if (y) lines.push(y.t); }); });
+  if (lines.length) out.push(`<ol class="lkex">${[...new Set(lines)].slice(0, 6).map((t) => `<li>${E(t)}</li>`).join('')}</ol>`);
+  /* 本次樣本未見或很少見的，附全語料查詢式，讓教師自己到 COCT 確認 */
+  if (ws.length === 2) st.filter((x) => x.a != null && Math.min(x.a, x.b) <= 1 && Math.max(x.a, x.b) >= 5 && /^[\u3400-\u9fff]{1,4}$/.test(x.w)).slice(0, 2).forEach((x) => { const w = ws[x.a <= 1 ? 0 : 1], q = Obs.slotQuery(w, x.w, 'both'); out.push(`<p class="lkq">「${E(w)}」配「${E(x.w)}」${x.a + x.b ? '少見' : '本次樣本未見'}，可到 COCT 查全語料：<code>${E(q)}</code> <button type="button" data-lk-q="${E(q)}">複製</button></p>`); });
+  return out.join('') || '<p class="mute">沒有可列的證據。</p>';
+}
+function lookHTML() {
+  const L = lk(), list = lkList(), picked = lkPicked(list), login = !!cloud(), hd = list.header;
+  const card = (w, i) => { const c = list.cls[i] || {}, cross = c.cls === '跨類' || c.picked; return `<div class="lkcard"><h4>${E(w.w)}</h4><p>${w.hits.map((h, k) => (h ? `${E(w.names[k] || '')} ${n0(h)} 次${w.perM[k] ? `（每 100 萬詞 ${w.perM[k]}）` : ''}` : '')).filter(Boolean).join('；') || '<span class="mute">沒有次數資料</span>'}</p>
+    <p>詞類：${c.sub ? E(c.sub) : c.cls === '跨類' ? '跨類' : '<span class="mute">例句沒有詞類標記</span>'}${c.dist && c.dist.length ? `<small class="mute">（${c.dist.map((x) => `${E(x.tag)} ${x.pct}%`).join('、')}）</small>` : ''}${w.level ? `｜TBCL 第 ${w.level} 級` : ''}｜例句 ${n0(w.n)} 句</p>
+    ${cross ? `<label class="lksub">這次當作：<select data-lk-sub="${E(w.w)}"><option value="">請選一類</option>${SUBN.map((x) => `<option ${L.pick[w.w] === x ? 'selected' : ''}>${x}</option>`).join('')}</select></label>` : ''}</div>`; };
+  const aiBtn = (r) => { if (!r.ai || (r.method === '標' && r.conf !== '資料不足' && r.ai.kind === 'label')) return ''; const lab = r.ai.kind === 'label' ? '請 AI 標記這些句子' : r.ai.kind === 'note-then-label' ? '請 AI 分群命名' : '請 AI 命名／註解'; return `<p class="lkai"><button type="button" data-lk-ai="${r.dim}" ${login ? '' : 'disabled title="登入後才能使用"'}>${lab}</button>${login ? '' : '<small class="mute">登入後才能使用</small>'}<span data-lk-st role="status"></span></p>`; };
+  const row = (r) => `<tr data-dim="${r.dim}" class="${r.must ? 'lk-m' : 'lk-o'}"><th scope="row"><span class="lkt ${r.must ? 'lk-m' : 'lk-o'}">${r.must ? (r.upgraded ? '升為必看' : '必看') : '選看'}</span> ${E(r.dim)} ${E(r.name)}</th>
+    <td>${E(Look.soften(r.seen))}${L.note[r.dim] ? `<p class="infer"><span class="lkt">推論</span>${E(L.note[r.dim])}</p>` : ''}${aiBtn(r)}</td>
+    <td><details><summary>證據</summary>${lkEvidence(r)}</details></td><td>${n0(r.n)}</td><td><span class="cf ${CFC[r.conf]}">${E(r.conf)}</span></td><td>${r.tagDep ? '高' : '低'}</td><td>${(r.limits || []).map(E).join('；') || '—'}</td>
+    <td><select data-lk-judge="${r.dim}" aria-label="${E(r.dim)} 教師語感"><option value="">—</option>${JUDGE.map((x) => `<option ${L.judge[r.dim] === x ? 'selected' : ''}>${x}</option>`).join('')}</select></td>
+    <td><input type="checkbox" data-lk-pick="${r.dim}" aria-label="把 ${E(r.dim)} 放進學習單" ${picked.includes(r.dim) ? 'checked' : ''}></td></tr>`;
+  return `<section id="look" aria-label="觀察清單"><h3>觀察清單</h3><p class="mute">依詞類列出固定要看的面向。「必看」每一項都看過；勾選最多 3 項放進學習單。${E(hd.note)}</p>
+  <div class="lkcards">${hd.words.map(card).join('')}</div>${list.note ? `<p class="band lknote">${E(list.note)}</p>` : ''}
+  ${list.rows.length ? `<div class="lkwrap"><table class="look"><colgroup><col style="width:150px"><col style="width:230px"><col style="width:240px"><col style="width:60px"><col style="width:92px"><col style="width:66px"><col style="width:150px"><col style="width:112px"><col style="width:64px"></colgroup><thead><tr><th>面向</th><th>語料看到什麼</th><th>證據</th><th>樣本</th><th>可信度</th><th>標記依賴度</th><th>限制</th><th>教師語感</th><th>放進學習單</th></tr></thead><tbody>${list.rows.map(row).join('')}</tbody></table></div>` : ''}
+  <p id="lkmsg" role="status" class="mute">已勾 ${picked.length}／3 項${L.picked ? '' : '（系統預設，可以改）'}。</p></section>`;
+}
+async function lkAI(dim, b) {
+  const L = lk(), row = lkList().rows.find((r) => r.dim === dim), st = b.parentNode.querySelector('[data-lk-st]'), sb = cloud();
+  if (!row || !row.ai) return; if (!sb) { st.textContent = '這項 AI 功能要登入後才能使用。'; return; }
+  b.disabled = true; st.textContent = 'AI 正在看這些句子……';
+  try {
+    if (row.ai.kind === 'label') {
+      const AB = lkConcs().map((c) => (c ? c.rows : [])), rq = Look.labelRequest(row, AB, D.words);
+      if (!rq || !rq.sentences.length) throw new Error('沒有可以標記的句子，請先放入例句檔。');
+      const { data, error } = await sb.functions.invoke('label-sentences', { body: rq }); if (error) throw new Error('目前無法標記，請稍後再試。');
+      const got = Look.applyLabels(row, data, AB, D.words); L.ai[dim] = { src: lkStamp(), ev: got.ev, conf: got.conf, seen: got.seen, n: got.n, nAB: got.nAB, limits: got.limits };
+    } else {
+      if (!cap.sample) throw new Error('這項 AI 功能要登入後才能使用。');
+      const r = await cap.sample(Look.notePrompt(row, D)), t = String((r && r.text) || '').trim().slice(0, 200);
+      if (!t) throw new Error('AI 沒有回覆，請再試一次。');
+      if (row.ai.kind === 'note-then-label') { const g = Look.setGroups(row, t); L.ai[dim] = { src: lkStamp(), ai: g.ai, seen: g.seen }; } else L.note[dim] = Look.soften(t);
+    }
+    save(); draw();
+  } catch (x) { st.textContent = (x && x.message) || '目前無法使用 AI，請稍後再試。'; b.disabled = false; }
+}
+$('res').addEventListener('change', (e) => {
+  const t = e.target, L = lk();
+  if (t.dataset.lkPick) {
+    const list = lkList(); if (!L.picked) L.picked = lkPicked(list);
+    if (t.checked) { if (L.picked.includes(t.dataset.lkPick)) return; if (L.picked.length >= 3) { t.checked = false; $('lkmsg').textContent = '最多 3 項。請先取消一項，再勾這一項。'; return; } L.picked.push(t.dataset.lkPick); }
+    else L.picked = L.picked.filter((d) => d !== t.dataset.lkPick);
+    save(); P = lookPoints(P0); $('lkmsg').textContent = `已勾 ${L.picked.length}／3 項。`; return;
+  }
+  if (t.dataset.lkJudge) { L.judge[t.dataset.lkJudge] = t.value; save(); return; }
+  if ('lkSub' in t.dataset) { if (t.value) L.pick[t.dataset.lkSub] = t.value; else delete L.pick[t.dataset.lkSub]; L.picked = null; save(); draw(); }
+});
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-lk-back]'); if (!b) return; SUB = 3; go('query'); const w = document.querySelector('#wz [data-w="4"]'); if (w && !w.disabled) w.click(); const t = document.querySelector('[data-sub="3"]'); if (t) t.click(); $('look')?.scrollIntoView(); });
 function analysisHTML() {
   const r = reportNow(), demo = guestDemo();
   const pos = r.collocations.pos.length ? `<table class="sg"><thead><tr><th>詞在句子裡的用法</th><th class="wa">${E(D.words[0])}</th><th class="wb">${E(D.words[1])}</th></tr></thead><tbody>${r.collocations.pos.map((x) => `<tr><td>${E(x.name)}<br><small>${E(x.plain)}</small></td><td>${x.pct[0]}%</td><td>${x.pct[1]}%</td></tr>`).join('')}</tbody></table>` : '<p class="mute">這組資料沒有詞類統計。</p>';
@@ -118,7 +202,7 @@ function result() {
   ${FD ? `<details class="how" style="margin-top:18px"><summary>後面緊接的詞（頻率分析檔）</summary>${frameHTML(FD, '詞')}</details>` : ''}
   <details style="margin-top:18px"><summary>看附近最常見的詞和次數</summary><p class="mute">左右 3 詞內的共同出現次數，已略去「我、這、了」等功能詞。</p>${sm.map((c) => `<div class="sum"><h4>${E(c.name)}</h4><div class="two" style="margin:0">${[0, 1].map((i) => `<div><b class="w${'ab'[i]}">${E(D.words[i])}</b><p style="font-size:16px">${c.top[i].map(([w, k]) => `${E(w)} <small>${n0(k)}</small>`).join('　')}</p></div>`).join('')}</div></div>`).join('')}</details>`)}
   ${pan(2, `<p class="mute">把常見的夥伴放回句子裡看，才知道它們怎麼用。</p>${ctxBox(D.words.map((w, i) => ({ word: w, rows: CONC.k === D.words.join('/') && CONC.c[i] ? CONC.c[i].rows : null, ws: [...new Set([...o.side[i].flatMap((x) => x.ws), ...o.both])].slice(0, 12) })), true)}`)}
-  ${pan(3, analysisHTML())}
+  ${pan(3, `${lookHTML()}<details class="how" style="margin-top:18px"><summary>看文字摘要（依統計整理）</summary>${analysisHTML()}</details>`)}
   ${pan(4, `<p class="mute">教師逐點看過分析，採用、修改或不用。採用的內容才會放進學習單。</p>${digestHTML()}`)}</div>
   <div id="w5">${ddlPlanHTML()}<p class="pair" style="margin-top:16px"><button id="mk" class="go" style="font-size:19px;padding:10px 24px">到「DDL 學習」逐題核對</button><button id="mkprev" type="button">預覽學生學習單</button></p></div>`; segAll();
 }
@@ -127,6 +211,8 @@ const putDigest = (t, by) => { const n = Obs.readDigest(t, D, EV), o = digest(),
 $('res').oninput = (e) => { const t = e.target, g = digest(); if (!g || !(t.dataset.f || 'core' in t.dataset)) return; if (t.dataset.f) { const c = t.closest('[data-p]'), x = g.points[c.dataset.p]; x[t.dataset.f] = t.value; x.ed = true; const w = Obs.verify(D, x), b = c.querySelector('[data-w]'); b.hidden = !w.length; b.textContent = '請核對：' + w.join('；'); } else { g.core = t.value; g.ced = true; } keep(g); };
 $('res').onclick = async (e) => {
   const b = e.target;
+  if (b.dataset.lkQ) return copy(b, b.dataset.lkQ);
+  if (b.dataset.lkAi) return lkAI(b.dataset.lkAi, b);
   if (b.dataset.pt !== undefined && b.closest('.ptnav') && !b.disabled) { PT = +b.dataset.pt; result(); $('res').querySelector('.ptdots [aria-current=step]')?.focus(); return; }
   if (b.dataset.dg) { const g = digest(), c = b.closest('[data-p]'), x = g.points[c.dataset.p]; x.st = x.st === b.dataset.dg ? undefined : b.dataset.dg; keep(g); c.className = `pt ${x.st || ''}`; c.querySelectorAll('[data-dg]').forEach((y) => y.setAttribute('aria-pressed', y.dataset.dg === x.st)); $('dgn').textContent = `已核對 ${g.points.filter((y) => y.st).length}／${g.points.length} 點`; const dot = $('res').querySelector(`.ptdots [data-pt="${c.dataset.p}"]`); if (dot) { dot.className = `dot ${x.st || ''}`; dot.setAttribute('aria-label', `第 ${+c.dataset.p + 1} 點${x.st === 'ok' ? '，已採用' : x.st === 'no' ? '，已決定不用' : '，尚未決定'}`); } }
   if (b.id === 'mk') { setPipe(3); return go('ddl'); }
@@ -536,7 +622,7 @@ function draw0() {
   $('f-ddl').disabled = D.mode === 'single' || D.mode === 'frame';
   if (D.mode === 'single') return drawSingle();
   if (D.mode === 'frame') return drawFrame();
-  const [a, b] = D.words; P = Obs.analyse(D, opt());
+  const [a, b] = D.words; P0 = Obs.analyse(D, opt()); P = lookPoints(P0);
   seedDemo();
   FACES.forEach((f) => { $(f).hidden = f !== face; $('f-' + f).setAttribute('aria-pressed', f === face); }); TABS.forEach((t) => { $(t).hidden = t !== tab; $('t-' + t).setAttribute('aria-pressed', t === tab); });
   $('xl1').textContent = `「${a}」的例句檔`; $('xl2').textContent = `「${b}」的例句檔`;
@@ -544,7 +630,7 @@ function draw0() {
   if ($('ddlplan')) $('ddlplan').innerHTML = ddlPlanHTML();
   if (face === 'query' && ready) setPipe(digest() ? 2 : 1);
   if (face === 'ddl') setPipe(tab === 'student' || tab === 'record' ? 4 : 3);
-  if (face === 'ddl' && tab === 'teacher') $('tl').innerHTML = P.length ? P.map(tCard).join('') : '<p class="band empty">這組結果沒有足夠明顯的差異。可以換一個語料庫，或換一組詞。</p>';
+  if (face === 'ddl' && tab === 'teacher') $('tl').innerHTML = (LKUSED ? `<p class="band lkfrom">這份學習單的發現點來自分析摘要的勾選（${P.length}／3）。<button type="button" data-lk-back>回分析摘要修改</button></p>` : '') + (P.length ? P.map(tCard).join('') : '<p class="band empty">這組結果沒有足夠明顯的差異。可以換一個語料庫，或換一組詞。</p>');
   if (face === 'ddl' && tab === 'student') { const d = sheet(), k = key(); if (d.items.length) { if (guestDemo() && !Obs.adopted(P, rev()).length) $('student').innerHTML = '<p class="guest" style="margin:16px max(16px,calc((100vw - 1120px)/2))"><strong>示範預覽</strong>：這是依分析結果排好的學生學習單，方便評審直接體驗。正式上課前，仍須教師逐組核對並按「採用」。句子是教師自編示例，不是 COCT 語料原句。</p><div id="sheetmount"></div>'; else $('student').innerHTML = '<div id="sheetmount"></div>'; mountSheet($('sheetmount') || $('student'), d, { get: () => S.ans[k], set: (v) => { S.ans[k] = v; save(); } }); } else { $('student').onclick = (e) => { if (e.target.dataset.go) { tab = 'teacher'; draw(); } }; $('student').innerHTML = '<div class="band empty"><p>還沒有可以使用的內容。教師核對並採用後，學習單才會出現在這裡。' + (rev()._seeded ? '示範時，請到「教師核對」在提問旁按「採用」，再回來看學生畫面。' : '') + '</p><p style="margin-top:16px"><button class="go" data-go="1">前往教師核對</button></p></div>'; } }
   if (tab === 'record') $('rec').textContent = fullRecord(); $('cr').textContent = Obs.credit(D); $('cr').parentNode.hidden = face === 'ddl' && tab === 'student';
 }

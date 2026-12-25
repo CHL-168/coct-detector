@@ -108,11 +108,18 @@ ok(got.ev.stats.reduce((a, x) => a + x.n, 0) === 1, '丟掉不存在的句號與
 ok(!/不能用/.test(L.applyLabels(row7, { labels: [] }, [A, B]).seen), '套用後措辭仍經過改寫');
 const many = rq.sentences.map((x) => ({ id: x.id, label: x.w === '高興' ? '正面' : '中性' }));
 const g2 = L.applyLabels(row7, { labels: many }, [A, B]);
-ok(g2.conf === '中' && g2.ev.stats.some((x) => x.w === '正面' && x.a === 20 && x.b === 0), '兩詞標籤：各 20 句、多數 ≥ 70% → 中，並排次數');
+ok(/「高興」大多標為「正面」/.test(g2.seen) && g2.conf === '中' && g2.ev.stats.some((x) => x.w === '正面' && x.a === 20 && x.b === 0), '兩詞標籤：各 20 句、多數 ≥ 70% → 中，並排次數');
 ok(L.labelRequest(L.funcClues(T4, '才'), [T4], ['才']).labels.slice(-1)[0] === '其他', '沒有「其他」時補上');
 const np = L.notePrompt(L.patterns(T4, '才'), { words: ['才'] });
 ok(/60 字/.test(np) && np.indexOf('臺灣華語') < np.indexOf('資料：') && !/HSK/.test(np.replace('不要引用 HSK', '')), '註解提示：固定說明在前、限 60 字、不引用 HSK');
 const ug = L.setGroups(L.usageGroups(S, '高興'), '表示心情、當作定語、其他');
 ok(ug.ai.kind === 'label' && ug.ai.labels.join() === '表示心情,當作定語,其他', 'A6 命名後變成可標記的標籤');
 
+/* ── Task 8：發現點要能接上既有 DDL（找例句的觀察詞、預測題的長條） ── */
+const c2 = L.toPoint(k1.rows.find((r) => r.dim === 'C2'), D2, []);
+ok(c2.words.some((x) => x.w === '的') && c2.bars && c2.bars.every((b) => b.pct && b.label.includes('｜') && b.v.length === 2), 'C2 發現點：格式轉成觀察詞「的」，附長條');
+ok(c2.words.find((x) => x.w === '的').side === 1, 'C2 發現點：「的」偏向第二個詞');
+
+ok(Array.isArray(c2.look) && c2.look.length === 2 && c2.look.every((x) => x.word && /\[/.test(x.q)), 'C2 發現點：附兩詞的 COCT 查詢式');
+ok(Array.isArray(L.toPoint(k1.rows.find((r) => r.dim === 'C4'), D2, []).bars), '發現點一定有 bars 陣列（可為空）');
 if (bad) { console.log(bad + ' 項失敗'); process.exit(1); } console.log('全部通過');

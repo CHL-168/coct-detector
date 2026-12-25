@@ -225,7 +225,7 @@
     for (const x of items) { if (strong(x)) cols[x.lr > 0 ? 'a' : 'b'].push(x); else if (x.a && x.b && x.a + x.b >= 10) cols.both.push(x); }
     for (const k in cols) cols[k].sort((p, q) => q.a + q.b - (p.a + p.b)).splice(8);
     const nm = (l) => l.slice(0, 4).map((x) => `「${x.w}」`).join('、') || '（無）';
-    return { ...base, n: N[0] + N[1], ev: { stats: items, cols, lines: [] }, words: [...cols.a.slice(0, 2), ...cols.b.slice(0, 2)].map((x) => x.w), conf: best(items.filter((x) => strong(x)).map((x) => x.conf).concat(items.length ? ['無明顯差異'] : [])),
+    return { ...base, n: N[0] + N[1], nAB: [N[0], N[1]], ev: { stats: items, cols, lines: [] }, words: [...cols.a.slice(0, 2), ...cols.b.slice(0, 2)].map((x) => x.w), conf: best(items.filter((x) => strong(x)).map((x) => x.conf).concat(items.length ? ['無明顯差異'] : [])),
       seen: soften(`「${words[0]}」明顯偏好：${nm(cols.a)}；兩詞共有：${nm(cols.both)}；「${words[1]}」明顯偏好：${nm(cols.b)}`),
       limits: ['只看前後兩個詞', '「偏好」指本批語料較常見，不表示另一個詞不能這樣用'].concat(flips.length ? [`「${flips.slice(0, 3).join('」「')}」兩語體方向相反`] : []) };
   }
@@ -236,7 +236,7 @@
     const keys = new Set(pair.flatMap((x) => x.ev.stats.map((y) => y.w))), get = (x, k) => (x.ev.stats.find((y) => y.w === k) || { n: 0, texts: 0 });
     const stats = [...keys].map((k) => { const a = get(pair[0], k), b = get(pair[1], k); return { w: k, a: a.n, b: b.n, conf: confidence({ a: a.n, na: pair[0].n, b: b.n, nb: pair[1].n, textsMax: Math.max(a.texts || 0, b.texts || 0), tagDep: base.tagDep }) }; }).sort((x, y) => y.a + y.b - (x.a + x.b));
     const diff = stats.filter((x) => x.conf === '高' || x.conf === '中');
-    return { ...base, n: pair[0].n + pair[1].n, ev: { stats, pair, lines: [] }, words: diff.slice(0, 3).map((x) => x.w).filter((w) => !/[XNV]|無法判定|首|尾|前|後/.test(w)), conf: best(diff.map((x) => x.conf).concat(stats.length ? ['無明顯差異'] : [])),
+    return { ...base, n: pair[0].n + pair[1].n, nAB: [pair[0].n, pair[1].n], ev: { stats, pair, lines: [] }, words: diff.slice(0, 3).map((x) => x.w).filter((w) => !/[XNV]|無法判定|首|尾|前|後/.test(w)), conf: best(diff.map((x) => x.conf).concat(stats.length ? ['無明顯差異'] : [])),
       seen: soften(diff.length ? diff.slice(0, 3).map((x) => `「${x.w}」：「${x.a >= x.b ? words[0] : words[1]}」較常見（${x.a} 比 ${x.b}）`).join('；') : '本批語料兩詞在這一面向沒有明顯差異'), limits: pair[0].limits };
   }
   /* C3 用的單詞面向：前後兩詞內的功能詞（否定、體貌、程度、的地得） */
@@ -306,17 +306,27 @@
   const DESC = { A1: '後面常接什麼詞', A2: '前面常有什麼詞', A3: '常和哪些詞一起出現', A4: '常出現在什麼格式裡', A5: '常和哪些詞搭配', A6: '有哪幾種用法', A7: '用在好事還是壞事', A8: '用在什麼樣的句子裡',
     B1: '常放在句子的哪裡', B2: '前後常有什麼詞', B3: '常出現在什麼句型裡', B4: '表示什麼意思', B5: '用在什麼樣的句子裡', B6: '常用在哪種句子', B7: '常和哪些詞連在一起用',
     C1: '前後常有什麼詞', C2: '常出現在什麼格式裡', C3: '前後常有哪些小詞', C4: '換成另一個詞，句子有什麼不同', C5: '用在好事還是壞事', C6: '常和哪些詞搭配', C7: '容易用錯在哪裡' };
+  /* 統計項目轉成學生找得到的觀察詞：「X的N」→「的」、「前：一」→「一」；「結果補語」這類名稱不是詞，不轉 */
+  const cueOf = (name) => { const t = String(name).replace(/^[前後]：/, ''); if (/[XNV]/.test(t)) { const h = t.replace(/[XNV\s]/g, ''); return h && h.length <= 3 ? h.replace(/…/g, '') : null; } return /^[\u3400-\u9fff]{1,3}$/.test(t) && !/補語|賓語|子句|重疊|疑問|陳述|祈使|感嘆|正面|負面|中性|其他/.test(t) ? t : null; };
   function toPoint(row, D, P = [], opt = {}) {
     if (row.src) { const hit = (P || []).find((p) => String(p.id).split('-')[0] === row.src); if (hit) return hit; }
-    const words = D.words, two = words.length === 2, tb = opt.tbcl || new Map(), max = opt.level || 7;
-    const sideOf = (w) => { const c = row.ev.cols; if (c) return c.b.some((x) => x.w === w) ? 1 : 0; const x = (row.ev.stats || []).find((y) => y.w === w); return x && x.b > x.a ? 1 : 0; };
+    const words = D.words, two = words.length === 2, tb = opt.tbcl || new Map(), max = opt.level || 7, nAB = row.nAB || [0, 0];
+    const strong = (x) => x.conf === '高' || x.conf === '中';
+    /* 觀察詞：先用列上的詞，再從差異明顯（或最常見）的統計項目轉 */
+    const st = (row.ev.stats || []).filter((x) => x.w && x.w !== '其他／無法判定'), pool = [...st.filter(strong), ...st.filter((x) => !strong(x))];
+    const cue = new Map(); for (const w of row.words || []) if (w && !words.includes(w)) cue.set(w, null);
+    for (const x of pool) { if (cue.size >= 4) break; const c = cueOf(x.w); if (c && !words.includes(c) && !cue.has(c)) cue.set(c, x); }
+    const sideOf = (w, x) => { const c = row.ev.cols; if (c) return c.b.some((y) => y.w === w) ? 1 : c.a.some((y) => y.w === w) ? 0 : 2; const y = x || st.find((z) => z.w === w); return y && y.a != null ? (y.b > y.a ? 1 : y.a > y.b ? 0 : 2) : 0; };
+    const rate = (k, i) => (nAB[i] ? 100 * k / nAB[i] : 0);
+    const bars = two ? [...cue].map(([w, x]) => { const y = x || st.find((z) => z.w === w); return y && y.a != null ? { label: `本批例句｜${w}`, v: [rate(y.a, 0), rate(y.b, 1)], less: [false, false], pct: true } : null; }).filter(Boolean) : [];
     const X = two ? `「${words[0]}」和「${words[1]}」` : `「${words[0]}」`, d = DESC[row.dim] || row.name;
     return { id: 'look-' + row.dim, type: row.name, title: row.name, stitle: row.name.replace(/（.*）/, ''),
-      words: (row.words || []).map((w) => { const l = tb.get(w) || null; return { w, level: l, tier: O.tierOf ? O.tierOf(l, max) : 'ask', side: two ? sideOf(w) : 0 }; }),
-      grammar: [], skip: [], unit: null, bars: null,
+      words: [...cue].map(([w, x]) => { const l = tb.get(w) || null; return { w, level: l, tier: O.tierOf ? O.tierOf(l, max) : 'ask', side: two ? sideOf(w, x) : 0 }; }),
+      grammar: [], skip: [], unit: '本批例句裡，每 100 句有幾句', bars, look: cue.size && O.slotQuery ? words.map((x) => ({ word: x, q: O.slotQuery(x, [...cue.keys()][0], 'both') })) : [],
       ask: { see: `看一看句子。${X}${d}？把它們找出來。`, compare: two ? '兩個詞一樣嗎？哪裡不一樣？' : '哪些地方常出現？哪些地方很少出現？', infer: '你覺得為什麼會這樣？', test: '找一個和你的想法不一樣的句子。你的想法要改嗎？' },
       teach: [soften(row.seen)], care: row.limits || [] };
   }
+
 
   /* ── AI 逐句標籤（label-sentences）與命名註解（ai-sample） ── */
   const PER = 20;
@@ -354,8 +364,8 @@
       conf = confidence({ label: lab(0) });
     }
     const top = (s) => { const m = [...cnt(s)].sort((a, b) => b[1] - a[1])[0]; return m && m[1] ? `「${m[0]}」（${m[1]}/${n[s]} 句）` : '（無）'; };
-    const seen = !all ? 'AI 沒有回傳可用的標記' : two ? `大多標為：甲 ${top(0)}；乙 ${top(1)}` : `大多標為：${top(0)}`;
-    return { ...row, n: all, ev: { ...row.ev, stats, lines: [...byId.keys()] }, conf, seen: soften(seen), limits: [...(row.limits || []), 'AI 逐句標記，請教師抽查'] };
+    const seen = !all ? 'AI 沒有回傳可用的標記' : two ? `「${(words || row.of || [])[0] || '甲'}」大多標為${top(0)}；「${(words || row.of || [])[1] || '乙'}」大多標為${top(1)}` : `大多標為：${top(0)}`;
+    return { ...row, n: all, nAB: n, ev: { ...row.ev, stats, lines: [...byId.keys()] }, conf, seen: soften(seen), limits: [...(row.limits || []), 'AI 逐句標記，請教師抽查'] };
   }
   /* A6：AI 先命名 2–4 群，教師確認後變成固定標籤 */
   function setGroups(row, text) {
