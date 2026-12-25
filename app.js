@@ -3,7 +3,7 @@
 const $ = (i) => document.getElementById(i), E = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 /* 內建詞組也把書面語與口語合併分析 */
 const merge1 = (d) => (d.corpora.length > 1 ? { ...d, parts: d.corpora.map((c) => ({ ...(Object.values(Obs.CORPORA).find((k) => k.slug === c.id) || {}), id: c.id, name: c.name })), corpora: Obs.mergeCorpora(d.corpora) } : d);
-const SETS = [DEMO, ...MORE].map(merge1), KEY = 'obs-v2', FACES = ['query', 'ddl', 'help'], TABS = ['teacher', 'student', 'record'], F = ['req', 'w1', 'w2', 't1', 't2', 'cn', 'lv', 'sf'];
+const SETS = [DEMO, ...MORE].map(merge1), KEY = 'obs-v2', FACES = ['query', 'ddl', 'help'], TABS = ['teacher', 'student', 'answers', 'record'], F = ['req', 'w1', 'w2', 't1', 't2', 'cn', 'lv', 'sf'];
 let WORDS = ['', ''], D = SETS[0], P = [], face = 'query', tab = 'teacher', ready = true, cap = {}, S = { rev: {}, ans: {} };
 /* 兩種模式、五個步驟的狀態（說明見檔尾） */
 let TOUR = true, TD = 0, SUB = 1, CONF = false, AV2 = false, AV3 = false, WASREADY = false, MINE = null;
@@ -706,6 +706,86 @@ function tvClick(e) {
   }
   return false;
 }
+/* ── 線上學習單：發給學生（班級代碼）與收回答案 ── */
+let CLS = { k: '', list: [], counts: {}, busy: false, msg: '', pick: '' };
+const qrSVG = (text) => { try { const q = qrcode(0, 'M'); q.addData(text); q.make(); return q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); } catch { return ''; } };
+async function loadClasses(force) {
+  const sb = cloud(), k = key(); if (!sb) return; if (CLS.k === k && !force) return; CLS = { ...CLS, k, busy: true };
+  try {
+    const { data, error } = await sb.from('class_sheets').select('id,code,title,created_at,expires_at').eq('key', k).order('created_at', { ascending: false }); if (error) throw error;
+    const ids = (data || []).map((x) => x.id), counts = {};
+    if (ids.length) { const r = await sb.from('class_answers').select('sheet_id').in('sheet_id', ids); for (const x of r.data || []) counts[x.sheet_id] = (counts[x.sheet_id] || 0) + 1; }
+    CLS = { ...CLS, k, list: data || [], counts, busy: false }; if (!CLS.list.some((x) => x.id === CLS.pick)) CLS.pick = (CLS.list[0] || {}).id || '';
+  } catch (x) { CLS = { ...CLS, k, busy: false, msg: '讀不到線上學習單，請稍後再試。' }; }
+  if (key() === k && face === 'ddl' && (tab === 'student' || tab === 'answers')) draw();
+}
+const liveCls = () => CLS.k === key() ? CLS.list.filter((x) => new Date(x.expires_at) > new Date()) : [];
+function classPanelHTML() {
+  if (!cloud()) return `<div class="band clsp"><h3>發給學生</h3><p class="mute">登入後，可以把這份學習單發給學生：學生用班級代碼線上作答，做完按「交給老師」，您在「學生作答」看全班的歸納。沒有登入時，可以用上面的「下載互動學習單」。</p></div>`;
+  if (CLS.k !== key()) loadClasses();
+  const row = (c) => { const link = ClassNet.link(c.code), n = CLS.counts[c.id] || 0, live = new Date(c.expires_at) > new Date(); return `<li class="clsi ${live ? '' : 'off'}" data-cid="${E(c.id)}"><div class="qr" aria-hidden="true">${live ? qrSVG(link) : ''}</div><div><p class="code">${E(c.code)}</p><p><a href="${E(link)}" target="_blank" rel="noopener">${E(link)}</a> <button type="button" data-ccopy="${E(link)}">複製網址</button></p>
+    <p><label>截止日 <input type="date" data-cdue value="${E(String(c.expires_at).slice(0, 10))}" min="${ClassView.dueIn(0)}" max="${ClassView.dueIn(365, new Date(c.created_at))}"></label> ${live ? '' : '<b class="wa">已截止</b>'} <span class="mute">發出：${E(new Date(c.created_at).toLocaleDateString('zh-TW'))}</span></p>
+    <p><b>${n}</b> 人已交 <button type="button" data-cans>看學生作答</button> <button type="button" data-cdel>停止並刪除</button></p></div></li>`; };
+  return `<div class="band clsp"><h3>發給學生（線上作答）</h3><p class="mute">按下後會產生 6 碼班級代碼和網址，學生不用登入。發出去的是<b>現在這份</b>學習單；之後再修改，請重新發一次。資料在截止日後自動刪除。</p>
+    <p class="act"><label>截止日 <input type="date" id="clsdue" value="${ClassView.dueIn(30)}" min="${ClassView.dueIn(1)}" max="${ClassView.dueIn(365)}"></label><button type="button" class="go" id="clsnew">發給學生</button><span id="clsm" class="mute" role="status">${E(CLS.msg || '')}</span></p>
+    ${CLS.busy ? '<p class="mute">讀取中……</p>' : CLS.list.length ? `<ul class="clsl">${CLS.list.map(row).join('')}</ul>` : ''}
+    ${liveCls().length ? `<p class="mute">下載的互動學習單也會有「交給老師」按鈕，答案交到最新的代碼 ${E(liveCls()[0].code)}。</p>` : ''}</div>`;
+}
+async function newClass() {
+  const sb = cloud(); if (!sb) return; const m = (t) => { CLS.msg = t; if ($('clsm')) $('clsm').textContent = t; };
+  if (!Obs.adopted(P, rev()).length) return m('請先在「教師核對」採用至少一個發現點。');
+  const due = $('clsdue').value; if (!due) return m('請選截止日。');
+  $('clsnew').disabled = true; m('正在產生班級代碼……');
+  try {
+    const d = sheet(), title = (D.words[1] ? `${D.words[0]}和${D.words[1]}有什麼不同` : `${D.words[0]}怎麼用`);
+    const { data, error } = await sb.from('class_sheets').insert({ key: key(), title, data: d, expires_at: new Date(due + 'T23:59:59').toISOString() }).select('id,code').single(); if (error) throw error;
+    CLS.pick = data.id; m(`已發出，班級代碼 ${data.code}。請把代碼、網址或 QR code 給學生。`); await loadClasses(true);
+  } catch (x) { m(/50 份/.test(x && x.message) ? x.message : '沒有發出去，請稍後再試。'); if ($('clsnew')) $('clsnew').disabled = false; }
+}
+async function classAct(e) {
+  const b = e.target.closest('button'), li = e.target.closest('[data-cid]'), sb = cloud(); if (!b || !li || !sb) return false; const id = li.dataset.cid, d = b.dataset;
+  if (d.ccopy) { copy(b, d.ccopy); return true; }
+  if ('cans' in d) { CLS.pick = id; tab = 'answers'; draw(); return true; }
+  if ('cdel' in d) { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = '再按一次確定（學生答案一併刪除）'; setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = '停止並刪除'; } }, 4000); return true; }
+    const { error } = await sb.from('class_sheets').delete().eq('id', id); CLS.msg = error ? '沒有刪除，請稍後再試。' : '已停止並刪除這個班級代碼和學生答案。'; await loadClasses(true); return true; }
+  return false;
+}
+async function classDue(e) {
+  const t = e.target; if (!('cdue' in t.dataset)) return; const li = t.closest('[data-cid]'), sb = cloud(); if (!sb || !t.value) return;
+  const { error } = await sb.from('class_sheets').update({ expires_at: new Date(t.value + 'T23:59:59').toISOString() }).eq('id', li.dataset.cid); CLS.msg = error ? '截止日沒有改成功（最多發出後一年）。' : `截止日改為 ${t.value}。`; loadClasses(true);
+}
+/* 學生作答：依發現點彙整 */
+let ANS = { id: '', rows: null, busy: false, ai: '', aiBusy: false };
+async function loadAnswers(id) {
+  const sb = cloud(); if (!sb || !id) return; ANS = { ...ANS, id, busy: true, rows: null, ai: ANS.id === id ? ANS.ai : '' };
+  const { data, error } = await sb.from('class_answers').select('name,summary,text,submitted_at').eq('sheet_id', id).order('name'); ANS = { ...ANS, busy: false, rows: error ? [] : data, err: error ? '讀不到學生答案，請稍後再試。' : '' };
+  if (face === 'ddl' && tab === 'answers') draw();
+}
+function answersHTML() {
+  if (!cloud()) return '<p class="mute">登入並把學習單發給學生後，學生交的答案會出現在這裡。</p>';
+  if (CLS.k !== key()) { loadClasses(); return '<p class="mute">讀取中……</p>'; }
+  if (!CLS.list.length) return '<p class="mute">這組詞還沒有發給學生。到「學生學習單」按「發給學生」。</p>';
+  const c = CLS.list.find((x) => x.id === CLS.pick) || CLS.list[0]; if (ANS.id !== c.id && !ANS.busy) { loadAnswers(c.id); return '<p class="mute">讀取中……</p>'; }
+  const sel = `<p class="act"><label>班級代碼 <select id="anspick">${CLS.list.map((x) => `<option value="${E(x.id)}" ${x.id === c.id ? 'selected' : ''}>${E(x.code)}（${E(String(x.expires_at).slice(0, 10))} 截止）</option>`).join('')}</select></label><button type="button" id="ansre">重新整理</button>${ANS.rows && ANS.rows.length ? '<button type="button" id="anscp">複製全部答案</button>' : ''}</p>`;
+  if (ANS.busy || !ANS.rows) return sel + '<p class="mute">讀取中……</p>';
+  if (ANS.err) return sel + `<p class="wa">${E(ANS.err)}</p>`;
+  if (!ANS.rows.length) return sel + `<p class="mute">還沒有學生交。學生的網址：${E(ClassNet.link(c.code))}</p>`;
+  const g = ClassView.aggregate(ANS.rows), [A, B] = D.words, cell = (x) => (x ? E(x) : '<span class="mute">（沒寫）</span>');
+  return `${sel}<p><b>${g.n}</b> 人已交：${ANS.rows.map((r) => E(r.name)).join('、')}</p>
+    <div class="ansai"><button type="button" class="go" id="ansai" ${cap.sample && !ANS.aiBusy ? '' : 'disabled'}>請 AI 歸納全班</button> <small class="mute">只送座號／暱稱和學生寫的文字。</small>${ANS.ai ? `<div class="aiout">${E(ANS.ai)}</div>` : ''}<p id="ansaim" class="mute" role="status"></p></div>
+    ${g.items.map((it) => `<section class="ansp"><h4>發現 ${it.n}：${E(it.title)}</h4><p class="mute">驗一驗全班答對率：${it.acc == null ? '還沒有人做' : it.acc + '%'}</p><table class="anst"><thead><tr><th>座號／暱稱</th><th>學生的規則</th><th>驗一驗後的修改</th><th>驗一驗</th></tr></thead><tbody>${it.rows.map((r) => `<tr><td>${E(r.name)}</td><td>${cell(r.rule)}</td><td>${r.fix ? E(r.fix) : ''}</td><td>${r.done ? `${r.ok}／${r.total}` : '<span class="mute">未做</span>'}</td></tr>`).join('')}</tbody></table></section>`).join('')}
+    <section class="ansp"><h4>最後的規則</h4><table class="anst"><thead><tr><th>座號／暱稱</th><th>我會用「${E(A)}」，如果……</th>${B ? `<th>我會用「${E(B)}」，如果……</th>` : ''}<th>我還不清楚的是……</th></tr></thead><tbody>${ANS.rows.map((r) => { const s2 = r.summary || {}; return `<tr><td>${E(r.name)}</td><td>${cell(s2.r1)}</td>${B ? `<td>${cell(s2.r2)}</td>` : ''}<td>${s2.r3 ? E(s2.r3) : ''}</td></tr>`; }).join('')}</tbody></table></section>`;
+}
+async function classAI() {
+  const g = ClassView.aggregate(ANS.rows || []), k = ANS.id; ANS.aiBusy = true; draw(); if ($('ansaim')) $('ansaim').textContent = `${AIN()} 正在歸納全班……`;
+  try { const r = await cap.sample(ClassView.prompt(D.words, Obs.adopted(P, rev()), g)); if (ANS.id === k) ANS.ai = r.truncated ? '回覆太長，沒有完整收到。請再試一次。' : r.text; }
+  catch (x) { ANS.ai = x && x.code === 'not_granted' ? '沒有取得同意。' : '目前無法歸納，請稍後再試。'; }
+  ANS.aiBusy = false; draw();
+}
+$('answers').addEventListener('click', (e) => { const id = e.target.id; if (id === 'ansre') { ANS.id = ''; loadClasses(true); } else if (id === 'ansai') classAI(); else if (id === 'anscp') copy(e.target, (ANS.rows || []).map((r) => `【${r.name}】\n${r.text}`).join('\n\n')); });
+$('answers').addEventListener('change', (e) => { if (e.target.id === 'anspick') { CLS.pick = e.target.value; ANS.id = ''; draw(); } });
+$('student').addEventListener('click', (e) => { if (e.target.id === 'clsnew') newClass(); else classAct(e); });
+$('student').addEventListener('change', classDue);
 function draw0() {
   $('f-ddl').disabled = D.mode === 'frame' || (D.mode === 'single' && !lkConcs()[0]);
   if (D.mode === 'frame') return drawFrame();
@@ -720,7 +800,8 @@ function draw0() {
   if (face === 'query' && ready) setPipe(digest() ? 2 : 1);
   if (face === 'ddl') setPipe(tab === 'student' || tab === 'record' ? 4 : 3);
   if (face === 'ddl' && tab === 'teacher') { $('ddlplan').hidden = true; $('tl').innerHTML = flowHTML() + (P.length ? tView(P[CUR]) : '<p class="band empty">這組結果沒有足夠明顯的差異。可以換一個語料庫，或換一組詞。</p>'); if (P.length) tvPrev(P[CUR]); }
-  if (face === 'ddl' && tab === 'student') { const d = sheet(), k = key(); if (d.items.length) { if (guestDemo() && !Obs.adopted(P, rev()).length) $('student').innerHTML = '<p class="guest" style="margin:16px max(16px,calc((100vw - 1120px)/2))"><strong>示範預覽</strong>：這是依分析結果排好的學生學習單，方便評審直接體驗。正式上課前，仍須教師逐組核對並按「採用」。句子是教師自編示例，不是 COCT 語料原句。</p><div id="sheetmount"></div>'; else $('student').innerHTML = '<div id="sheetmount"></div>'; mountSheet($('sheetmount') || $('student'), d, { get: () => S.ans[k], set: (v) => { S.ans[k] = v; save(); } }); } else { $('student').onclick = (e) => { if (e.target.dataset.go) { tab = 'teacher'; draw(); } }; $('student').innerHTML = '<div class="band empty"><p>還沒有可以使用的內容。教師核對並採用後，學習單才會出現在這裡。' + (rev()._seeded ? '示範時，請到「教師核對」在提問旁按「採用」，再回來看學生畫面。' : '') + '</p><p style="margin-top:16px"><button class="go" data-go="1">前往教師核對</button></p></div>'; } }
+  if (face === 'ddl' && tab === 'student') { const d = sheet(), k = key(); if (d.items.length) { if (guestDemo() && !Obs.adopted(P, rev()).length) $('student').innerHTML = '<p class="guest" style="margin:16px max(16px,calc((100vw - 1120px)/2))"><strong>示範預覽</strong>：這是依分析結果排好的學生學習單，方便評審直接體驗。正式上課前，仍須教師逐組核對並按「採用」。句子是教師自編示例，不是 COCT 語料原句。</p><div id="sheetmount"></div>'; else $('student').innerHTML = classPanelHTML() + '<div id="sheetmount"></div>'; mountSheet($('sheetmount') || $('student'), d, { get: () => S.ans[k], set: (v) => { S.ans[k] = v; save(); } }); } else { $('student').onclick = (e) => { if (e.target.dataset.go) { tab = 'teacher'; draw(); } }; $('student').innerHTML = '<div class="band empty"><p>還沒有可以使用的內容。教師核對並採用後，學習單才會出現在這裡。' + (rev()._seeded ? '示範時，請到「教師核對」在提問旁按「採用」，再回來看學生畫面。' : '') + '</p><p style="margin-top:16px"><button class="go" data-go="1">前往教師核對</button></p></div>'; } }
+  if (face === 'ddl' && tab === 'answers') $('answers').innerHTML = '<h2>學生作答</h2>' + answersHTML();
   if (tab === 'record') $('rec').textContent = fullRecord(); $('cr').textContent = Obs.credit(D); $('cr').parentNode.hidden = face === 'ddl' && tab === 'student';
 }
 /* 示範資料（高興／快樂）預先放入自編例句，讓沒有 COCT 下載檔的人也能看到完整學習單；每組詞只放一次，教師刪改後不再覆蓋 */
@@ -817,8 +898,8 @@ $('clr').onclick = (e) => { const b = e.target; if (b.dataset.sure) { S.rev[key(
 async function build() {
   const c = window.SHEET_CSS;
   await new Promise((ok) => loadDict(ok));
-  const d = guestDemo() && !Obs.adopted(P, rev()).length ? withGloss(Obs.sheetData(D, P, previewRev(), opt(), $('sf').value)) : sheet(), K = 'ddl-' + D.words.join('-') + '-' + Date.now(), t = `${D.words.join('和')}有什麼不同`;
-  return `<!DOCTYPE html>\n<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${E(t)}</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap"><style>${c.replace(/<\//g, '<\\/')}</style></head><body><main id="app"></main><script>const DATA=${JSON.stringify(d).replace(/</g, '\\u003c')};\n${mountSheet.toString().replace(/<\/script/gi, '<\\/script')}\nconst K=${JSON.stringify(K)};mountSheet(document.getElementById('app'),DATA,{get(){try{return JSON.parse(localStorage.getItem(K))}catch{return null}},set(v){try{localStorage.setItem(K,JSON.stringify(v))}catch{}}});<\/script></body></html>`;
+  const d = guestDemo() && !Obs.adopted(P, rev()).length ? withGloss(Obs.sheetData(D, P, previewRev(), opt(), $('sf').value)) : sheet(), K = 'ddl-' + D.words.join('-') + '-' + Date.now(), t = `${D.words.join('和')}有什麼不同`; const cls = cloud() ? liveCls()[0] : null;
+  return `<!DOCTYPE html>\n<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${E(t)}</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap"><style>${c.replace(/<\//g, '<\\/')}</style></head><body><main id="app"></main><script>const DATA=${JSON.stringify(d).replace(/</g, '\\u003c')};\n${mountSheet.toString().replace(/<\/script/gi, '<\\/script')}\n${cls ? ClassNet.inline(cls.code) + '\n' : ''}const K=${JSON.stringify(K)};mountSheet(document.getElementById('app'),DATA,{get(){try{return JSON.parse(localStorage.getItem(K))}catch{return null}},set(v){try{localStorage.setItem(K,JSON.stringify(v))}catch{}}${cls ? ',submit:classSubmit' : ''}});<\/script></body></html>`;
 }
 $('exp').onclick = async () => { $('exs').textContent = ''; try { if (!guestDemo() && !Obs.adopted(P, rev()).length) { $('exs').textContent = '請先核對並採用至少一組提問，才能匯出學生學習單。'; return; } await cap.save(`DDL學習_${D.words.join('_')}.html`, await build()); $('exs').textContent = guestDemo() && !Obs.adopted(P, rev()).length ? '已產生示範學習單。正式使用前仍須教師核對。' : '已產生檔案。'; } catch { $('exs').textContent = '這次沒有存檔，可以再按一次。'; } };
 const chk = () => { const r = Obs.checkQuery($('cq').value); $('cqr').textContent = r.ok ? '可以使用。' : [...r.errors, ...r.load].join('；'); $('cqr').className = r.ok ? '' : 'wa'; }; $('cq').oninput = chk; chk();

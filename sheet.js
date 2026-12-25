@@ -114,7 +114,7 @@ function mountSheet(root, data, store) {
       ${fs.length ? `<h4>選一選</h4>${fs.map((x, i) => cloze(x.l, 'u:' + i, U.v[i])).join('')}` : ''}
       <h4>寫一寫</h4>${own('a', A)}${ONE ? '' : own('b', B)}
       <h4>我的規則</h4>${[[`我會用「${A}」，如果……`, 'r1'], ...(ONE ? [] : [[`我會用「${B}」，如果……`, 'r2']]), ['我還不清楚的是……', 'r3']].map(([t, k]) => `<div class="write"><label class="ask" for="${k}">${E(t)}</label><textarea id="${k}" data-rule="${k}">${E(S[k] || '')}</textarea></div>`).join('')}
-      <div class="act"><button data-copy class="go">複製我的答案</button><span data-cs role="status" class="mute"></span></div>
+      ${store.submit ? `<div class="hand"><h4>交給老師</h4><label class="ask" for="s-name">座號或暱稱（不要寫真實姓名）</label><input id="s-name" type="text" maxlength="20" data-name value="${E(S.$name || '')}" autocomplete="off"><div class="act"><button data-submit class="go">交給老師</button><span data-ss role="status" class="mute">${S.$sent ? `已在 ${E(S.$sent)} 交給老師。修改後可以再交一次。` : ''}</span></div></div>` : ''}<div class="act"><button data-copy ${store.submit ? '' : 'class="go"'}>複製我的答案</button><span data-cs role="status" class="mute"></span></div>
       <h4 style="margin-top:26px">回到某一個發現</h4><ol class="jump">${items.map((p, i) => `<li><button data-go-item="${i}">${p.n}. ${E(p.title)}</button></li>`).join('')}</ol>`;
   };
   const body = (pg) => {
@@ -143,6 +143,17 @@ function mountSheet(root, data, store) {
   }
   const text = () => [ONE ? '「' + A + '」我的答案' : '「' + A + '」和「' + B + '」我的答案', ...items.flatMap((x) => { const s = st(x.id); return ['', `發現 ${x.n}：${x.title}`, `我的規則：${s.a.in || '（沒有寫）'}`, ...(s.a.no ? [`我看到的：${s.a.no}`] : []), ...(s.a.fix ? [`驗一驗後的修改：${s.a.fix}`] : []), ONE ? `驗一驗：${checks(x).filter((l, i) => s.v[i] === 0).length}／${checks(x).length} 句和我的規則一樣` : `驗一驗：${checks(x).filter((l, i) => s.v[i] === (l.t.includes(A) ? 0 : 1)).length}／${checks(x).length} 句和原句一樣`]; }),
     '', `用「${A}」寫的句子：${(S.use || {}).a || ''}`, ...(ONE ? [] : [`用「${B}」寫的句子：${(S.use || {}).b || ''}`]), '', `我會用「${A}」，如果：${S.r1 || ''}`, ...(ONE ? [] : [`我會用「${B}」，如果：${S.r2 || ''}`]), `我還不清楚的是：${S.r3 || ''}`].join('\n');
+  /* 交給老師的摘要：每個發現的規則、修改與驗一驗答對數，老師端用來彙整 */
+  const summary = () => ({ items: items.map((x) => { const s = st(x.id), ls = checks(x); return { n: x.n, title: x.title, rule: s.a.in || '', seen: s.a.no || '', fix: s.a.fix || '', ok: ls.filter((l, i) => s.v[i] === (ONE ? 0 : l.t.includes(A) ? 0 : 1)).length, done: ls.filter((l, i) => s.v[i] != null).length, total: ls.length }; }), r1: S.r1 || '', r2: S.r2 || '', r3: S.r3 || '', use: { a: (S.use || {}).a || '', b: (S.use || {}).b || '' } });
+  async function handIn(b) {
+    const m = root.querySelector('[data-ss]'), name = String(S.$name || '').trim();
+    if (!name) { m.textContent = '請先寫座號或暱稱。'; root.querySelector('[data-name]').focus(); return; }
+    if (!S.$tok) { S.$tok = Array.from(crypto.getRandomValues(new Uint8Array(12)), (x) => x.toString(16).padStart(2, '0')).join(''); save(); }
+    b.disabled = true; m.textContent = '正在交給老師……';
+    try { const ans = Object.fromEntries(Object.entries(S).filter(([k]) => !k.startsWith('$'))); await store.submit({ token: S.$tok, name, answers: ans, summary: summary(), text: text() }); S.$sent = new Date().toLocaleString('zh-TW', { hour12: false }); save(); m.textContent = `已在 ${S.$sent} 交給老師。修改後可以再交一次。`; }
+    catch (x) { m.textContent = x && x.message ? x.message : '沒有交出去，請檢查網路後再按一次，或改用「複製我的答案」。'; }
+    b.disabled = false;
+  }
   const flash = async (b, t) => { const o = b.dataset.o || (b.dataset.o = b.textContent); try { await navigator.clipboard.writeText(t); b.textContent = '已複製'; } catch { b.textContent = '無法複製，請手動選取'; } setTimeout(() => (b.textContent = o), 1600); };
   const curItem = () => (pages[pos].i >= 0 ? items[pages[pos].i] : null);
 
@@ -175,6 +186,7 @@ function mountSheet(root, data, store) {
     if ('pos' in d) return goto(+d.pos);
     if ('goItem' in d) return goto(pages.findIndex((x) => x.i === +d.goItem));
     if ('copy' in d) return flash(t, text());
+    if ('submit' in d) return handIn(t);
     if ('s' in d) { S.$sort = +d.s; save(); return render(); }
     if ('cz' in d) { const [id, i] = d.cz.split(':'); if (id === 'u') (S.use ||= { v: {} }).v[i] = +d.v; else st(id).v[i] = +d.v; save(); return render(); }
     if (!p) return;
@@ -188,7 +200,8 @@ function mountSheet(root, data, store) {
   };
   root.oninput = (e) => {
     const t = e.target, d = t.dataset, p = curItem();
-    if ('rule' in d) S[d.rule] = t.value;
+    if ('name' in d) S.$name = t.value.slice(0, 20);
+    else if ('rule' in d) S[d.rule] = t.value;
     else if ('u' in d) (S.use ||= { v: {} })[d.u] = t.value;
     else if (p && 'n' in d) { const s = st(p.id), set = new Set(s.n[d.n] || []); if (t.checked) set.add(t.value); else set.delete(t.value); s.n[d.n] = [...set]; const b = root.querySelector(`[data-chk="${d.n}"]`); if (b) b.disabled = !set.size; }
     else if (p && 'a' in d) {

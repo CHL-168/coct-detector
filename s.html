@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>學生學習單 · 華語 COCT 偵探社</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap">
+<link rel="stylesheet" href="style.css">
+</head><body>
+<header id="top" class="band"><div class="brand"><img src="logo.svg" alt="" class="brand-logo"><div><h1>華語 COCT 偵探社</h1><p>學生學習單</p></div></div></header>
+<main>
+<section id="join" class="band join" aria-label="輸入班級代碼">
+  <h2>輸入老師給的班級代碼</h2>
+  <form id="jf"><label for="code">班級代碼（6 個字）</label><div class="act"><input id="code" type="text" inputmode="latin" autocomplete="off" autocapitalize="characters" maxlength="8" placeholder="例如 K7P2QX"><button class="go" type="submit">開始</button></div></form>
+  <p id="jm" role="status" class="mute"></p>
+  <p class="mute small">作答會自動存在這台裝置。做完在最後一頁寫座號或暱稱（不要寫真實姓名），按「交給老師」。</p>
+</section>
+<p id="due" class="band mute" hidden></p>
+<div id="app"></div>
+</main>
+<footer class="band mute small"><a href="privacy.html">隱私權聲明</a></footer>
+<script src="sheet.js"></script>
+<script src="classnet.js"></script>
+<script>
+(function () {
+  const $ = (i) => document.getElementById(i), q = new URLSearchParams(location.search).get('c');
+  async function start(raw) {
+    const code = ClassNet.norm(raw); if (code.length !== 6) { $('jm').textContent = '代碼是 6 個英文字母或數字。'; return; }
+    $('jm').textContent = '正在打開學習單……';
+    try {
+      const r = await ClassNet.get(code);
+      if (!r) { $('jm').textContent = '找不到這份學習單。請確認代碼，或學習單已經截止。'; return; }
+      history.replaceState(null, '', '?c=' + code); $('join').hidden = true; document.title = r.title + ' · 學生學習單';
+      $('due').hidden = false; $('due').textContent = `班級代碼 ${code}｜截止：${new Date(r.expires_at).toLocaleDateString('zh-TW')}`;
+      const K = 'cls-' + code;
+      mountSheet($('app'), r.data, { get() { try { return JSON.parse(localStorage.getItem(K)); } catch { return null; } }, set(v) { try { localStorage.setItem(K, JSON.stringify(v)); } catch { /* 無法存取儲存空間時只保留本次作答 */ } }, submit: (p) => ClassNet.submit(code, p) });
+    } catch (x) { $('jm').textContent = x.message; }
+  }
+  $('jf').onsubmit = (e) => { e.preventDefault(); start($('code').value); };
+  if (q) { $('code').value = q; start(q); }
+})();
+</script>
+</body></html>
