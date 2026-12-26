@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>操作說明 · 華語 COCT 偵探社</title>
+<meta name="claude:search" content="Illustrated user guide for a Chinese corpus-observation website. Real screens with numbered markers walk a first-time user through five steps: describe a request, search the corpus, import the files, read the results and design a student worksheet. It also shows what students see on a phone, how teachers collect answers, a troubleshooting list and a glossary.">
+<meta name="description" content="第一次使用華語 COCT 偵探社的圖文操作說明：五個步驟、學生怎麼做、怎麼收回答案、遇到問題怎麼辦。">
+<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="icon" href="favicon.ico" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Iansui&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@500;700;900&display=swap">
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="doc.css">
+</head><body>
+<header id="top"><div class="brand"><a href="index.html"><img src="logo.svg" alt="" class="brand-logo"><b>華語 COCT 偵探社</b></a></div>
+<nav id="dnav" aria-label="網站"><a href="index.html">回到網站</a><a href="guide.html" aria-current="page">操作說明</a><a href="design.html">設計理念</a></nav></header>
+
+<div class="dh"><div class="hcol" aria-hidden="true"><span></span><span class="gold"></span><span></span></div>
+<h1><span>第一次用，照著</span><b>圖</b><span>做就好。</span></h1>
+<div class="d-r"><span>打一句話，說想查什麼詞</span><a href="#s1">提出需求</a><span>系統排好查詢式</span></div>
+<div class="d-r"><span>把查詢式貼到 COCT</span><a href="#s2">檢索語料</a><span>下載兩種檔案</span></div>
+<div class="d-r"><span>把檔案全部拖進網頁</span><a href="#s3">匯入檔案</a><span>自動認出是哪個詞</span></div>
+<div class="d-r"><span>看兩個詞差在哪裡</span><a href="#s4">檢視結果</a><span>勾選要教的差異</span></div>
+<div class="d-r"><span>確認例句和提問</span><a href="#s5">設計任務</a><span>發給學生，收回答案</span></div>
+<p class="sub">這份說明用「高興」和「快樂」當例子，從查詞一路做到收回學生的答案。圖上的例句都是自編示例，不是語料庫原句。</p></div>
+<nav class="toc" aria-label="其他段落"><a href="#who">您是哪一種使用者</a><a href="#prep">開始之前</a><a href="#screen">認識畫面</a><a href="#learner">學生怎麼做</a><a href="#collect">收回答案</a><a href="#trouble">遇到問題</a><a href="#words">名詞解釋</a></nav>
+
+<main class="doc">
+<section id="who"><h2>您是哪一種使用者？</h2>
+<div class="ways">
+<div><h3>想先看看</h3><p>打開網站，按「從示範開始」。用「高興／快樂」走完五個步驟，看到學生的學習單為止。</p><p><b>不用帳號。</b></p></div>
+<div><h3>老師：查自己的詞</h3><p>按「開始查詢」，登入後照下面五個步驟做。做完可以把學習單發給學生。</p><p><b>要本站帳號，也要 COCT 帳號。</b></p></div>
+<div><h3>學生：做學習單</h3><p>打開老師給的網址、掃 QR code，或在學生頁輸入六碼班級代碼。</p><p><b>不用帳號，也不用寫真實姓名。</b></p></div>
+</div></section>
+
+<section id="prep"><h2>開始之前：兩個帳號不一樣</h2>
+<p class="d-lead">查自己的詞會用到兩個網站。它們的帳號分開，密碼也不相通。</p>
+<table class="dt"><thead><tr><th>網站</th><th>用來做什麼</th><th>帳號從哪裡來</th></tr></thead><tbody>
+<tr><th>華語 COCT 偵探社（本站）</th><td data-l="用來做什麼">排查詢式、讀檔案、看結果、做學習單</td><td data-l="帳號從哪裡來">由本站管理者設定</td></tr>
+<tr><th>COCT 語料庫（國家教育研究院）</th><td data-l="用來做什麼">查語料、下載檔案</td><td data-l="帳號從哪裡來">您自己在 COCT 網站申請、登入。本站不會代您登入，也不會記下您的 COCT 密碼</td></tr>
+</tbody></table>
+<p>建議用電腦做五個步驟，因為要在兩個網站之間下載和拖曳檔案。學生用手機或平板就能做學習單。</p></section>
+
+<section id="screen"><h2>認識畫面</h2>
+<figure class="shot" data-shot="home"><div class="fr"><div class="pic"><img src="guide/home.webp" alt="網站首頁：上方是主選單，中間是對齊的例句和放大鏡，下方是五個步驟"></div></div><figcaption>首頁。<span class="hintx">左右滑動可以看整張圖。</span></figcaption></figure>
+<ol class="nl">
+<li><b>示範導覽</b>：不用登入，用現成的例子走一遍。</li>
+<li><b>開始查詢</b>：查自己的詞。要先登入。</li>
+<li><b>DDL 學習</b>：確認學習單、發給學生、收回答案。</li>
+<li><b>說明</b>：流程圖、觀察清單和 TBCL 級別的簡短說明。</li>
+<li><b>登入</b>：老師從這裡登入。</li>
+<li><b>五個步驟</b>：綠色底線是現在的位置。做完一步，下一步才能按；想回頭修改，按前面的步驟就可以。</li>
+</ol>
+<h3>登入</h3>
+<div class="side"><figure class="shot" data-shot="login"><div class="fr"><div class="pic"><img src="guide/login.webp" alt="登入畫面，有電子郵件、密碼兩格和登入按鈕"></div></div></figure>
+<ol class="nl"><li>輸入管理者給您的電子郵件帳號。</li><li>輸入密碼。</li><li>按「登入」。完成後會回到網站，可以開始查詢。</li></ol></div></section>
+
+<section class="d-step" id="s1"><h2 data-n="1">提出需求：用一句話說想查什麼</h2>
+<p class="d-lead">不必懂語料庫的語法，用平常說話的方式寫就好。</p>
+<figure class="shot" data-shot="ask"><div class="fr"><div class="pic"><img src="guide/ask.webp" alt="提出需求的畫面：輸入框裡寫著我想比較高興和快樂有什麼不同，下面顯示系統的理解，還有確認按鈕"></div></div><figcaption><span class="hintx">左右滑動可以看整張圖。</span></figcaption></figure>
+<ol class="nl">
+<li>在這裡打一句話，例如「我想比較『高興』和『快樂』有什麼不同」。</li>
+<li>也可以按「用說的」，對著麥克風說。瀏覽器不支援時，請改用打字。</li>
+<li>按「整理需求」。</li>
+<li>看系統的理解對不對。</li>
+<li>對了就按「確認」。不對就按「重新描述」，再說一次。</li>
+</ol>
+<table class="dt" style="margin-top:28px"><thead><tr><th>想知道的事</th><th>可以這樣寫</th></tr></thead><tbody>
+<tr><td>兩個詞差在哪裡</td><td>我想比較「愛惜」和「珍惜」的用法差異</td></tr>
+<tr><td>一個詞怎麼用</td><td>「尊重」怎麼用？</td></tr>
+<tr><td>常和哪些詞一起出現</td><td>「漂亮」的搭配詞有哪些？</td></tr>
+<tr><td>後面常接什麼名詞</td><td>「可愛」後面常接什麼名詞？</td></tr>
+</tbody></table></section>
+
+<section class="d-step" id="s2"><h2 data-n="2">檢索語料：到 COCT 查詢並下載</h2>
+<p class="d-lead">這一步在 COCT 網站上做，也是手續最多的一步。先在本站複製查詢式：</p>
+<figure class="shot" data-shot="cqp"><div class="fr"><div class="pic"><img src="guide/cqp.webp" alt="檢索語料的畫面：高興和快樂各有一個查詢式和複製按鈕，下面說明要下載的兩種檔案，還有前往 COCT 的按鈕"></div></div><figcaption><span class="hintx">左右滑動可以看整張圖。</span></figcaption></figure>
+<ol class="nl">
+<li>按「複製查詢式」。兩個詞要<strong>分開查</strong>，先複製第一個。</li>
+<li>看這次要下載哪些檔案。網站會依您的需求列出來。</li>
+<li>按「前往 COCT」，會開一個新分頁。本站的分頁先留著，不要關。</li>
+</ol>
+<h3>在 COCT 網站上，照這個順序做</h3>
+<ol class="coct">
+<li><p class="d-act"><b>登入</b>→ <span class="d-k d-on">Standard query</span></p><p>用您自己的 COCT 帳號登入，再選 Standard query。</p></li>
+<li><p class="d-act"><span class="d-k">Simple query</span>→ 改成 <span class="d-k d-on">CQP syntax</span></p><p><strong>這裡最容易漏掉。</strong>預設常是 Simple query，沒有改就會出現「Syntax error」。</p></li>
+<li><p class="d-act">貼上查詢式 → <span class="d-k d-on">開始查詢</span></p><p>會看到結果頁。COCT 每天最多查 100 次。</p></li>
+<li><p class="d-act"><span class="d-k">選擇動作…</span>→ <span class="d-k d-on">搭配詞…</span>→ <span class="d-k">執行！</span></p><p>觀察範圍先選 4，進到結果頁再改成左 3、右 3；兩個「至少」都填 5。其他設定不用動。</p></li>
+<li><p class="d-act">下載第一個檔案 <span class="d-k fl">collocations.txt</span></p><p>這是搭配詞檔：這個詞的前後常出現哪些詞。</p></li>
+<li><p class="d-act">回到查詢結果頁 → <span class="d-k d-on">篩選…</span>→ <span class="d-k">執行！</span></p><p>選「隨機」、填 1000 筆，按「篩選此查詢」。例句太多時檔案會很大，留 1000 句就夠用。</p></li>
+<li><p class="d-act"><span class="d-k">選擇動作…</span>→ <span class="d-k d-on">下載…</span>→ <span class="d-k">執行！</span></p><p>下載第二個檔案 <span class="d-k fl">concordance.txt</span>。這是例句檔，學生要看的句子從這裡挑。</p></li>
+<li><p class="d-act">回本站複製<b>第二個詞</b>的查詢式</p><p>把第 3 到第 7 項再做一次。兩個詞都做完，一共有 4 個檔案。</p></li>
+</ol>
+<div class="note"><p><strong>先下載搭配詞，最後才篩選。</strong>順序反過來的話，搭配詞只會算到那 1000 句，次數就不準了。</p></div>
+<p>檔名不必修改。想比較寫和說的差別，可以再到「口語2026」語料庫用同樣的查詢式各做一次；只有書面語的檔案也能分析。只有查「後面接什麼名詞」時，網站才會請您多下載「頻率分析」檔。</p></section>
+
+<section class="d-step" id="s3"><h2 data-n="3">匯入檔案：全部拖進來</h2>
+<figure class="shot" data-shot="files"><div class="fr"><div class="pic"><img src="guide/files.webp" alt="匯入檔案的畫面：檔案放置區、檢查表顯示高興和快樂的搭配詞與例句都已放好，還有找出語料現象按鈕"></div></div><figcaption>檢查表打勾，表示檔案認出來了。圖中的例句檔是示範用的小檔案。<span class="hintx">左右滑動可以看整張圖。</span></figcaption></figure>
+<ol class="nl">
+<li>還沒下載完，可以從這裡再到 COCT。</li>
+<li>把剛才下載的檔案<strong>一次全部</strong>拖進虛線框，或按「選擇檔案」。</li>
+<li>看檢查表。網站會自己認出是哪個詞、哪一種檔案、書面語還是口語。少了哪一個，表裡會寫出來。</li>
+<li>按「找出語料現象」。</li>
+</ol>
+<div class="note"><p><strong>整份檔案只在您的瀏覽器裡讀取，不會上傳。</strong>所以重新整理或關掉分頁後，要再匯入一次同樣的檔案；之前的勾選、例句和提問會接著出現。</p></div></section>
+
+<section class="d-step" id="s4"><h2 data-n="4">檢視結果：看兩個詞差在哪裡</h2>
+<p class="d-lead">左邊是第一個詞，右邊是第二個詞，中間的金色欄寫著差在哪裡。</p>
+<figure class="shot" data-shot="diff"><div class="fr"><div class="pic"><img src="guide/diff.webp" alt="詞彙差異說明：左邊是高興，右邊是快樂，中間金色欄寫著搭配對照，下面各有支持的例句"></div></div><figcaption><span class="hintx">左右滑動可以看整張圖。</span></figcaption></figure>
+<ol class="nl">
+<li><b>放進學習單</b>：勾選您想教的差異。不想教的取消勾選。</li>
+<li><b>支持的例句</b>：這個說法有哪些句子可以證明。塗色的詞是線索。</li>
+<li>右邊是另一個詞的例句，可以左右對著看。</li>
+</ol>
+<div class="note"><p><strong>差異說明由 AI 依統計寫成，屬於推論。</strong>請先看下面的例句，再決定要不要採用。</p></div>
+<figure class="shot" data-shot="diffgo"><div class="fr"><div class="pic" style="--min:420px"><img src="guide/diffgo.webp" alt="學生的級別選單和用勾選的差異設計 DDL 學習單按鈕"></div></div></figure>
+<ol class="nl"><li>選<b>學生的級別</b>（TBCL）。網站會依這個級別，優先挑學生看得懂的句子。</li><li>按「用勾選的差異設計 DDL 學習單」，進到第 5 步。</li></ol>
+<h3>想看更多證據：打開「詳細分析」</h3>
+<figure class="shot" data-shot="more"><div class="fr"><div class="pic"><img src="guide/more.webp" alt="詳細分析的四個小分頁，現在打開的是次數與常見夥伴"></div></div><figcaption><span class="hintx">左右滑動可以看整張圖。</span></figcaption></figure>
+<ol class="nl">
+<li><b>次數與常見夥伴</b>：哪個詞比較常見，旁邊常有哪些詞。</li>
+<li><b>放回句子看</b>：看完整的上下文。</li>
+<li><b>觀察清單</b>：語言學家會逐項檢查的面向。只查一個詞時，從這裡選要教的重點。</li>
+<li><b>AI 歸納重點</b>：請 AI 整理成幾句話，一樣要用例句核對。</li>
+</ol></section>
+
+<section class="d-step" id="s5"><h2 data-n="5">設計任務：確認後發給學生</h2>
+<p class="d-lead">登入後，AI 會先挑好例句、寫好提問。您要做的是一個一個看過，再決定用不用。</p>
+<figure class="shot" data-shot="check"><div class="fr"><div class="pic"><img src="guide/check.webp" alt="設計任務的上半頁：四個階段的按鈕、學生的級別，以及三個發現點"></div></div><figcaption>一個「發現點」就是一個要讓學生自己找出來的差異。<span class="hintx">左右滑動可以看整張圖。</span></figcaption></figure>
+<ol class="nl">
+<li>最上面一排是四個階段：確認發現點、預覽學習單、發給學生、收回答案。</li>
+<li>學生的級別在這裡也能改。改了以後，可以請網站照新的級別重挑例句。</li>
+<li>這次有三個發現點，一次看一個。</li>
+</ol>
+<figure class="shot" data-shot="pick"><div class="fr"><div class="pic"><img src="guide/pick.webp" alt="左邊是學生觀察用的例句，有的句子下面標出較難的詞；右邊是學生會看到的畫面"></div></div><figcaption><span class="hintx">左右滑動可以看整張圖。</span></figcaption></figure>
+<ol class="nl">
+<li>左邊是學生會看到的例句。</li>
+<li>「較難」提醒您：這個詞超過學生的 TBCL 級別。這行字只有老師看得到。</li>
+<li>句子不合適就按「換一句」或「刪」。</li>
+<li>右邊是學生的畫面，可以直接點點看。</li>
+</ol>
+<figure class="shot" data-shot="decide"><div class="fr"><div class="pic"><img src="guide/decide.webp" alt="採用，下一點和不用這一點兩個按鈕"></div></div></figure>
+<ol class="nl"><li>可以用，就按「採用，下一點」。</li><li>不想教，就按「不用這一點」。</li></ol>
+<h3>全部看完，接著選一種方式給學生</h3>
+<figure class="shot" data-shot="done"><div class="fr"><div class="pic"><img src="guide/done.webp" alt="確認完成後的畫面，列出預覽、投影、線上發給學生、下載和看學生作答"></div></div><figcaption><span class="hintx">左右滑動可以看整張圖。</span></figcaption></figure>
+<ol class="nl">
+<li><b>預覽學習單</b>：從頭到尾看一次學生會看到的內容。</li>
+<li><b>投影學習單</b>：上課時放大在螢幕上，帶全班一起做。</li>
+<li><b>發給學生（線上）</b>：產生班級代碼。建議用這一種，學生的答案會自動回到您這裡。</li>
+<li><b>下載互動學習單</b>：存成一個檔案，放到班級平台。</li>
+</ol>
+<h3>線上發給學生</h3>
+<figure class="shot" data-shot="send"><div class="fr"><div class="pic"><img src="guide/send.webp" alt="班級代碼的畫面：QR code、網址、截止日、看學生作答、投影給全班、複製給學生的通知"></div></div><figcaption>圖中的代碼和 QR code 是示意，打不開。<span class="hintx">左右滑動可以看整張圖。</span></figcaption></figure>
+<ol class="nl">
+<li>學生用手機掃 QR code。</li>
+<li>或把網址傳給學生。</li>
+<li>截止日預設是 30 天後，可以改，最長一年。截止後，學習單和答案會自動刪除。</li>
+<li>看有誰交了、寫了什麼。</li>
+<li>把代碼和 QR code 放大投影，全班一起掃。</li>
+<li>複製一段寫好的通知，貼到班級群組。</li>
+</ol>
+<h3>投影，帶全班一起做</h3>
+<figure class="shot"><div class="fr"><div class="pic"><img src="guide/proj.webp" alt="投影學習單的畫面，字放大，例句的目標詞對齊在中間金色欄"></div></div><figcaption>用鍵盤的 ← → 翻頁，按 Esc 關閉。投影時點的答案不會存起來。<span class="hintx">左右滑動可以看整張圖。</span></figcaption></figure></section>
+
+<section id="learner"><h2>學生怎麼做</h2>
+<p class="d-lead">每個發現點都走同樣的四步。全部做完，再一起「用一用」，最後交給老師。</p>
+<ol class="phones" tabindex="0" aria-label="學生畫面，可以左右捲動">
+<li><img src="guide/s1.webp" alt="手機畫面：猜一猜" loading="lazy"><h3>猜一猜</h3><p>還沒看句子，先憑感覺選。猜錯沒關係。</p></li>
+<li><img src="guide/s2.webp" alt="手機畫面：看例句，目標詞對齊在中間" loading="lazy"><h3>看例句</h3><p>要看的詞都排在中間，比較左右有什麼詞。不懂的詞點一下，會出現拼音和英文。</p></li>
+<li><img src="guide/s3.webp" alt="手機畫面：逐步提問" loading="lazy"><h3>逐步提問</h3><p>先點選、再比較，最後用自己的話寫出規則。寫完才看得到參考說法。</p></li>
+<li><img src="guide/s4.webp" alt="手機畫面：驗一驗" loading="lazy"><h3>驗一驗</h3><p>用沒看過的新句子，試試自己的規則對不對。</p></li>
+<li><img src="guide/s5.webp" alt="手機畫面：交給老師" loading="lazy"><h3>用一用，再交出</h3><p>自己造句，寫座號或暱稱，按「交給老師」。截止前可以修改後再交。</p></li>
+</ol>
+<p>作答進度會存在學生自己的裝置裡，關掉再打開同一個網址，可以接著做。</p></section>
+
+<section id="collect"><h2>收回答案</h2>
+<figure class="shot"><div class="fr"><div class="pic"><img src="guide/answers.webp" alt="學生作答的畫面：依發現點列出每位學生寫的規則、驗一驗後的修改和答對題數"></div></div><figcaption>圖中的學生和答案都是自編示例。<span class="hintx">左右滑動可以看整張圖。</span></figcaption></figure>
+<ul><li>答案<b>依發現點</b>排在一起，很快就能看出全班對哪一個差異還不清楚。</li><li>「請 AI 歸納全班」會整理共同的說法和常見的問題。只送座號或暱稱，以及學生寫的文字。</li><li>「複製全部答案」可以貼到試算表或文件。</li></ul></section>
+
+<section id="trouble"><h2>遇到問題怎麼辦</h2>
+<dl class="dl">
+<dt>COCT 出現「Syntax error」</dt><dd>查詢方式還是 Simple query。改成 <span class="d-k">CQP syntax</span>，再貼一次查詢式。</dd>
+<dt>例句檔太大，下載很久</dt><dd>先用「篩選…」隨機留 1000 筆，再下載。</dd>
+<dt>網站認不出檔案</dt><dd>確認下載的是 collocations.txt 或 concordance.txt，而且沒有用 Word 或 Excel 打開後另存。還是不行，就在 COCT 重新下載一次。</dd>
+<dt>搭配詞檔案裡的次數很少</dt><dd>可能是先篩選才做搭配詞。回到 COCT 重新查一次，先下載搭配詞，再篩選。</dd>
+<dt>AI 沒有回應</dt><dd>先看右上角是不是還在登入。AI 功能每分鐘、每天都有使用次數上限，出現上限的訊息時，請稍後再試。統計和例句不靠 AI，還是可以看。</dd>
+<dt>重新整理後，檔案不見了</dt><dd>檔案只留在瀏覽器的這個分頁。再匯入同樣的檔案，就能接著做。</dd>
+<dt>發現點沒有例句</dt><dd>通常是例句檔沒有放，或 1000 句裡剛好沒有合適的句子。補上例句檔，或請 COCT 重新隨機篩選一次。</dd>
+<dt>學生打不開學習單</dt><dd>檢查六碼代碼有沒有打錯，再看是不是過了截止日。</dd>
+<dt>「用說的」沒有反應</dt><dd>瀏覽器要先允許使用麥克風。仍然不行，就用打字。</dd>
+</dl></section>
+
+<section id="words"><h2>名詞解釋</h2>
+<dl class="dl">
+<dt>語料庫</dt><dd>收集大量真實文章和談話的資料庫，可以查一個詞在真實情況下怎麼用。</dd>
+<dt>COCT</dt><dd>國家教育研究院的「臺灣華語文語料庫」。</dd>
+<dt>TBCL</dt><dd>「臺灣華語文能力基準」，把華語能力分成三等七級，也列出每一級的詞和語法點。本站用它判斷句子對學生難不難。</dd>
+<dt>DDL</dt><dd>「資料驅動學習」。學生不先聽規則，而是看許多例句，自己找出規則。</dd>
+<dt>查詢式（CQP）</dt><dd>語料庫看得懂的搜尋寫法，例如 [word="高興"]。本站會替您寫好。</dd>
+<dt>搭配詞</dt><dd>常常一起出現的詞，例如「快樂」和「時光」。</dd>
+<dt>發現點</dt><dd>要讓學生自己找出來的一個差異或用法。</dd>
+<dt>書面語／口語</dt><dd>寫下來的文章／說出來的話。例句後面會標出來。</dd>
+</dl></section>
+
+<section id="mind"><h2>使用時，請記得這三件事</h2>
+<ul>
+<li><b>統計只說明常不常見，不能判斷對錯。</b>語料裡少見的說法，不一定是錯的。</li>
+<li><b>AI 寫的是初稿。</b>差異說明、例句和提問，都要由老師看過才給學生。</li>
+<li><b>學生不要寫真實姓名。</b>用座號或暱稱就可以。</li>
+</ul>
+<p class="pair" style="margin-top:28px"><a class="go big" href="index.html">打開網站，從示範開始</a> <a href="design.html">為什麼這樣設計？看設計理念</a></p></section>
+</main>
+<footer class="band foot"><span class="mute"><a href="terms.html">使用條款</a> · <a href="privacy.html">隱私權聲明</a> · 說明文字與圖片授權 <a href="https://creativecommons.org/licenses/by-nc/4.0/deed.zh-hant" rel="license noopener" target="_blank">CC BY-NC 4.0</a></span></footer>
+<script src="guide/marks.js"></script>
+<script>
+/* 依 guide/marks.js 的位置，在畫面圖上放編號：小按鈕放在左上角，大區塊另外畫框 */
+document.querySelectorAll('[data-shot]').forEach((f) => {
+  const s = (window.GUIDE_SHOTS || {})[f.dataset.shot], pic = f.querySelector('.pic'); if (!s) return;
+  /* 同一排相鄰的按鈕：編號放在下緣，免得蓋到隔壁的字 */
+  const near = (a, b) => a !== b && Math.abs(a[1] + a[3] / 2 - b[1] - b[3] / 2) * s.h < 1200 && Math.max(a[0] - b[0] - b[2], b[0] - a[0] - a[2]) * s.w < 3400;
+  s.marks.forEach((m, i) => {
+    const [x, y, w, h] = m, tall = h * s.h / 100 > 76, row = !tall && s.marks.some((o) => near(m, o) && o[3] * s.h / 100 <= 76);
+    const b = document.createElement('span'); b.className = 'bx'; b.style.cssText = `left:${x - .4}%;top:${y - .6}%;width:${w + .8}%;height:${h + 1.2}%`;
+    const n = document.createElement('span'); n.className = row ? 'd-n dn2' : 'd-n'; n.textContent = i + 1; n.style.cssText = row ? `left:${x + w / 2}%;top:${y + h}%` : `left:${x}%;top:${tall ? `calc(${y}% + 16px)` : `${y + h / 2}%`}`; n.setAttribute('aria-hidden', 'true');
+    pic.append(b, n);
+  });
+});
+</script>
+</body></html>

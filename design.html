@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>設計理念 · 華語 COCT 偵探社</title>
+<meta name="claude:search" content="Design rationale of a Chinese corpus-observation website for language teachers. It explains how corpus evidence, the TBCL proficiency levels, AI drafts and teacher decisions work together, with an interactive picker that re-ranks sample sentences by learner level. Also covers the data-driven learning sequence, division of work, observation checklist, privacy, visual design, limits and references.">
+<meta name="description" content="華語 COCT 偵探社為什麼這樣設計：COCT 提供證據，TBCL 控制難度，AI 寫初稿，教師做決定，學生自己發現規則。">
+<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="icon" href="favicon.ico" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Iansui&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@500;700;900&display=swap">
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="doc.css">
+</head><body>
+<header id="top"><div class="brand"><a href="index.html"><img src="logo.svg" alt="" class="brand-logo"><b>華語 COCT 偵探社</b></a></div>
+<nav id="dnav" aria-label="網站"><a href="index.html">回到網站</a><a href="guide.html">操作說明</a><a href="design.html" aria-current="page">設計理念</a></nav></header>
+
+<div class="dh"><div class="hcol" aria-hidden="true"><span></span><span class="gold"></span><span></span></div>
+<h1><span>讓學生從</span><b>例句</b><span>找到規則。</span></h1>
+<div class="d-r"><span>真實的語料</span><b>COCT</b><span>提供證據</span></div>
+<div class="d-r"><span>學生看得懂的</span><b>TBCL</b><span>控制難度</span></div>
+<div class="d-r"><span>先整理好的</span><b>AI</b><span>寫出初稿</span></div>
+<div class="d-r"><span>最後決定的</span><b>教師</b><span>逐項確認</span></div>
+<p class="sub">「高興」和「快樂」差在哪裡？老師說得出感覺，卻不容易拿出證據。這個網站把語料變成學生看得懂、能自己推理的線索。</p></div>
+<nav class="toc" aria-label="段落"><a href="#why">為什麼做</a><a href="#roles">四個角色</a><a href="#tbcl">TBCL 的角色</a><a href="#ddl">學習流程</a><a href="#duty">誰負責什麼</a><a href="#aspects">觀察清單</a><a href="#data">資料與隱私</a><a href="#visual">視覺設計</a><a href="#limit">限制</a><a href="#ref">參考文獻</a></nav>
+
+<main class="doc">
+<section id="why"><h2>為什麼做：語料很好，但離教室很遠</h2>
+<table class="dt"><thead><tr><th>老師會遇到的困難</th><th>網站怎麼回應</th></tr></thead><tbody>
+<tr><td><b>查詢語法難。</b>要先學會寫查詢式，才查得到想看的用法。</td><td data-l="網站怎麼回應">老師用一句話說需求，網站排好查詢式，並說明要下載哪些檔案。</td></tr>
+<tr><td><b>結果太多。</b>一個常用詞有好幾萬筆，看不出重點。</td><td data-l="網站怎麼回應">先用統計找出兩個詞差異明顯的地方，再配上看得出這個差異的句子。</td></tr>
+<tr><td><b>句子太難。</b>真實語料常有學生沒學過的詞，不能直接拿到課堂用。</td><td data-l="網站怎麼回應">用 TBCL 詞表估計每一句的難度，優先挑學生看得懂的句子。</td></tr>
+</tbody></table></section>
+
+<section id="roles"><h2>四個角色幫忙，規則由學生發現</h2>
+<div class="d-who">
+<div><h3>COCT：證據</h3><p>國家教育研究院的臺灣華語文語料庫。次數、搭配詞和例句都來自這裡，由老師自己查詢、下載。</p></div>
+<div class="key"><h3>TBCL：難度</h3><p>臺灣華語文能力基準。決定先看哪些句子、題目可以用哪些詞、哪些是新詞。</p></div>
+<div><h3>AI：初稿</h3><p>寫差異說明、從候選句裡挑句子、寫提問。不改寫例句，也不做最後決定。</p></div>
+<p class="dn">↓ 三方的結果都先給老師看</p>
+<div class="wide"><h3>教師：決定</h3><p>逐點確認差異、例句和提問。可以換句子、刪掉、修改，也可以整點不用。</p></div>
+<p class="dn">↓ 確認後才發給學生</p>
+<div class="wide"><h3>學生：發現</h3><p>看對齊的例句，自己說出規則，再用新的句子檢查。</p></div>
+</div></section>
+
+<section id="tbcl"><h2>TBCL 的角色：讓真實的句子變得看得懂</h2>
+<p class="d-lead">語料庫告訴我們一個詞「真的怎麼用」，但不會告訴我們「學生看不看得懂」。TBCL 補上的就是這一塊：網站用它的詞表和語法點表，把學生看到的例句、題目和新詞調整到合適的難度。</p>
+<h3>試試看：換一個級別，先看到的句子就不一樣</h3>
+<div class="lvp"><div class="d-bar"><b id="lvl">學生的級別</b><div role="group" aria-labelledby="lvl" class="pair" id="lvb"></div></div><ol id="lvo"></ol><p class="d-sum" id="lvs" role="status"></p></div>
+<p class="mute">這七句是自編示例，級別查自《TBCL 華語文詞表 2026 修訂版》，排序用的是網站實際的計分方式。</p>
+
+<h3>例句經過哪些關卡</h3>
+<ol class="fun">
+<li><span class="d-b" style="--w:100%">例句檔：每個詞隨機留 1,000 句</span><span>老師從 COCT 下載。更大的檔案，網站也只隨機留 1,000 句。</span></li>
+<li><span class="d-b" style="--w:82%">符合條件的句子</span><span>目標詞只出現一次、沒有另一個目標詞、含有要觀察的詞、不超過 60 字（找不到時放寬到 90 字）。</span></li>
+<li class="tb"><span class="d-b" style="--w:66%">依 TBCL 和句長排序</span><span>每個超過學生級別的詞加 8 分，句長離 24 字越遠，分數也越高。<b>分數低的先選。</b></span></li>
+<li><span class="d-b" style="--w:52%">最多 160 句候選</span><span>AI 只看這些候選句，而且會收到學生的級別，用詞盡量在級別以內。AI 只能選，不能改句子。</span></li>
+<li><span class="d-b" style="--w:40%">每個詞 5 句或 9 句</span><span>目標詞較難（第 4 級以上）或用法複雜時給 9 句。另外留新句子給「驗一驗」。</span></li>
+<li><span class="d-b" style="--w:30%">教師確認</span><span>較難的詞會標在句子下面，例如「較難：時光（第 5 級）」。老師可以換一句或刪掉。</span></li>
+</ol>
+
+<h3>新詞分成三種</h3>
+<p>以第 3 級的學生為例，例句裡和目標詞一起出現的詞，會照級別分開處理：</p>
+<div class="tier"><div><b>已經學過</b><span>第 1～3 級，例如「健康」「心情」。可以直接用來出題。</span></div><div class="d-now"><b>這次要學</b><span>高一級，例如第 4 級的「幸福」「追求」。附上簡單解釋。</span></div><div><b>太難</b><span>更高的級別，例如第 5 級的「時光」。是重要證據才留下，並附解釋。</span></div></div>
+
+<h3>不只例句：TBCL 還用在這些地方</h3>
+<table class="dt"><thead><tr><th>用在哪裡</th><th>怎麼用</th></tr></thead><tbody>
+<tr><td><b>題目的用詞</b></td><td data-l="怎麼用">請 AI 寫提問和解釋時，要求用詞在學生的級別以內，免得句子看懂了，題目卻看不懂。</td></tr>
+<tr><td><b>寫作的句型提示</b></td><td data-l="怎麼用">只提供學生級別以內的語法點句型，對應到臺灣華語文能力基準語法點表。</td></tr>
+<tr><td><b>例句的數量</b></td><td data-l="怎麼用">目標詞的級別越高，給越多例句，讓學生有足夠的線索。</td></tr>
+<tr><td><b>拼音</b></td><td data-l="怎麼用">以 TBCL 詞表的拼音為準，學生點一下就看得到。</td></tr>
+</tbody></table>
+
+<h3>TBCL 不做的事</h3>
+<ul>
+<li><b>不刪掉證據。</b>級別只影響先後順序。「快樂的時光」是很好的線索，即使「時光」是第 5 級，也可以留下來加上解釋。</li>
+<li><b>不顯示給學生。</b>級別只給老師看，學生不會看到「這句太難」這類標籤。</li>
+<li><b>不代表學生真的學過。</b>詞表說的是建議的級別，班上實際教過什麼，還是老師最清楚。</li>
+</ul></section>
+
+<section id="ddl"><h2>學習流程：先看句子，規則最後才出現</h2>
+<p class="d-lead">網站採用資料驅動學習（data-driven learning, DDL）：學生像研究者一樣看語料，自己歸納規則（Johns, 1991）。一項統合分析整理了 64 篇研究，發現這種學法整體效果良好（Boulton &amp; Cobb, 2017）。</p>
+<table class="dt"><thead><tr><th>學生做什麼</th><th>為什麼這樣排</th></tr></thead><tbody>
+<tr><td><b>猜一猜</b><br>還沒看句子，先憑感覺選</td><td data-l="為什麼這樣排">先說出自己原來的想法，之後才看得出哪裡不一樣。</td></tr>
+<tr><td><b>看例句</b><br>目標詞對齊在中間，可以照前面或後面的字排</td><td data-l="為什麼這樣排">學習者要先注意到語言形式，才有機會學起來（Schmidt, 1990）。對齊以後，左右重複的詞自然會被看見。</td></tr>
+<tr><td><b>逐步提問</b><br>點選、比較，最後自己寫規則</td><td data-l="為什麼這樣排">一次只回答一個小問題，把「歸納」拆開。寫完才能看參考說法，避免直接抄答案。</td></tr>
+<tr><td><b>驗一驗</b><br>用沒看過的句子檢查</td><td data-l="為什麼這樣排">規則要能用在新句子上才算數。做完還可以回頭修改自己的規則。</td></tr>
+<tr><td><b>用一用</b><br>自己造句，說出什麼時候用哪個詞</td><td data-l="為什麼這樣排">從看懂走到會用。</td></tr>
+</tbody></table>
+<h3>三個刻意的決定</h3>
+<ul>
+<li><b>學生頁不放統計數字。</b>數字是老師分析用的。學生要看的是句子，不是「313 次比 60 次」。</li>
+<li><b>書面語和口語放在一起歸納。</b>只在句子後面標示來源，不拆成兩份學習單。</li>
+<li><b>不只給中高級學生。</b>過去的 DDL 多半以中級以上的學習者為對象，近年有研究主張依程度挑選語料，讓各級學生都能使用（O'Keeffe &amp; Mark, 2022）。TBCL 正好提供挑選的依據。</li>
+</ul></section>
+
+<section id="duty"><h2>誰負責什麼：算的歸程式，判斷歸老師</h2>
+<table class="dt"><thead><tr><th>工作</th><th>由誰做</th><th>理由</th></tr></thead><tbody>
+<tr><td>次數、比率、搭配強度</td><td data-l="由誰做"><b>程式</b></td><td data-l="理由">同樣的檔案，每次結果都一樣，也能回頭檢查。</td></tr>
+<tr><td>篩選和排序候選句</td><td data-l="由誰做"><b>程式</b>（依 TBCL）</td><td data-l="理由">規則公開，不會每次挑得不一樣。</td></tr>
+<tr><td>差異說明、挑句子、寫提問</td><td data-l="由誰做"><b>AI</b> 寫初稿</td><td data-l="理由">省下老師備課的時間。畫面上會標明是 AI 或推論。</td></tr>
+<tr><td>採用、修改、不用</td><td data-l="由誰做"><b>老師</b></td><td data-l="理由">只有老師知道班上學過什麼、需要什麼。</td></tr>
+<tr><td>說出規則</td><td data-l="由誰做"><b>學生</b></td><td data-l="理由">自己找到的規則，才是這份學習單的目的。</td></tr>
+</tbody></table></section>
+
+<section id="aspects"><h2>觀察清單：像語言學家一樣逐項檢查</h2>
+<p>一個詞可以從哪些地方觀察？網站依詞的類別列出固定的面向，免得只看到最明顯的那一項。每一項都標示可信度，資料不足就寫「資料不足」。</p>
+<div class="cols">
+<div><h3>看一個詞的意思和搭配</h3><ul><li><b>A1</b>右側環境</li><li><b>A2</b>左側環境</li><li><b>A3</b>搭配語義</li><li><b>A4</b>句法分佈</li><li><b>A5</b>子類面向</li><li><b>A6</b>用法分群</li><li><b>A7</b>評價傾向</li><li><b>A8</b>典型邊緣</li></ul></div>
+<div><h3>看副詞等功能較強的詞</h3><ul><li><b>B1</b>句法位置</li><li><b>B2</b>詞類共現</li><li><b>B3</b>常見句型</li><li><b>B4</b>語法功能</li><li><b>B5</b>例句反例</li><li><b>B6</b>句類分佈</li><li><b>B7</b>多詞連用</li></ul></div>
+<div><h3>比較兩個詞</h3><ul><li><b>C1</b>搭配對照</li><li><b>C2</b>環境對比</li><li><b>C3</b>虛詞對比</li><li><b>C4</b>同框例句</li><li><b>C5</b>評價對比</li><li><b>C6</b>子類對比</li><li><b>C7</b>混淆分析</li></ul></div>
+</div></section>
+
+<section id="data"><h2>資料與隱私</h2>
+<ul>
+<li><b>下載的檔案不上傳。</b>整份檔案只在老師的瀏覽器裡讀取。</li>
+<li><b>AI 只收到需要的部分。</b>統計數字和篩過的候選句，不送整份檔案。</li>
+<li><b>學習單有期限。</b>線上學習單（含挑選的例句）和學生答案存到截止日，預設 30 天，之後自動刪除。只有拿到代碼或網址的人能打開。</li>
+<li><b>學生不留真實姓名。</b>只寫座號或暱稱。</li>
+<li><b>公開頁面不放語料原句。</b>示範、操作說明和這一頁的例句都是自編的。</li>
+</ul>
+<p>完整內容請看<a href="privacy.html">隱私權聲明</a>。</p></section>
+
+<section id="visual"><h2>視覺設計：一眼看到線索</h2>
+<div class="vis">
+<div><svg viewBox="0 0 320 150" role="img" aria-label="三行例句，目標詞對齊在中間的金色欄"><rect x="128" width="64" height="150" fill="#e0a956"/><g font-family="Noto Serif TC,serif" font-size="17"><g fill="#c9dbd2" text-anchor="end"><text x="118" y="40">一起過了很</text><text x="118" y="81">他希望過幸福</text><text x="118" y="122">大家都很</text></g><g fill="#1b2f27" font-weight="900" text-anchor="middle"><text x="160" y="40">快樂</text><text x="160" y="81">快樂</text><text x="160" y="122">高興</text></g><g fill="#c9dbd2"><text x="202" y="40">的時光。</text><text x="202" y="81">的生活。</text><text x="202" y="122">。</text></g></g></svg><h3>對齊的例句</h3><p>語料庫研究者常用這種排法看搭配。從首頁到學習單，都用同一個畫面。</p></div>
+<div><svg viewBox="0 0 320 150" role="img" aria-label="放大鏡對準一個詞"><rect x="128" width="64" height="150" fill="#e0a956"/><path d="M186 100l44 38" stroke="#10271f" stroke-width="13" stroke-linecap="round"/><circle cx="160" cy="72" r="42" fill="#fff" stroke="#10271f" stroke-width="9"/><text x="160" y="81" text-anchor="middle" font-family="Noto Serif TC,serif" font-weight="900" font-size="26" fill="#1f4e3d">高興</text></svg><h3>放大鏡與偵探</h3><p>學習的過程像辦案：看現象、找線索、推論，再用新的證據檢查。</p></div>
+<div><svg viewBox="0 0 320 150" role="img" aria-label="森林綠、白、焦糖金三個顏色"><rect width="320" height="150" fill="#1f4e3d"/><rect x="150" width="110" height="150" fill="#fff"/><rect x="260" width="60" height="150" fill="#e0a956"/></svg><h3>三個顏色</h3><p>森林綠是操作，白色是閱讀。焦糖金只給「要看的地方」，免得到處都是重點。</p></div>
+</div></section>
+
+<section id="limit"><h2>限制</h2>
+<ul>
+<li>統計只說明常不常見，不能單獨判斷一句話對不對。</li>
+<li>斷詞和詞類是自動標記，可能有錯。</li>
+<li>TBCL 詞表標的是「詞」，不分意思。同一個詞的難義和易義，級別相同。</li>
+<li>難度目前只看詞的級別和句子長短，還沒有計算句子的語法難度。</li>
+<li>網站還沒有做過正式的教學成效研究。本頁引用的研究支持的是學習方法，不是這個網站的成效。</li>
+</ul></section>
+
+<section id="ref"><h2>參考文獻與資料來源</h2>
+<ul class="refs" lang="en">
+<li>Boulton, A., &amp; Cobb, T. (2017). Corpus use in language learning: A meta-analysis. <i>Language Learning, 67</i>(2), 348–393. <a href="https://doi.org/10.1111/lang.12224">https://doi.org/10.1111/lang.12224</a></li>
+<li>Johns, T. (1991). Should you be persuaded: Two samples of data-driven learning materials. <i>English Language Research Journal, 4</i>, 1–16.</li>
+<li>O'Keeffe, A., &amp; Mark, G. (2022). Principled pattern curation to guide data-driven learning design. <i>Applied Corpus Linguistics, 2</i>(3), Article 100028. <a href="https://doi.org/10.1016/j.acorp.2022.100028">https://doi.org/10.1016/j.acorp.2022.100028</a></li>
+<li>Schmidt, R. W. (1990). The role of consciousness in second language learning. <i>Applied Linguistics, 11</i>(2), 129–158. <a href="https://doi.org/10.1093/applin/11.2.129">https://doi.org/10.1093/applin/11.2.129</a></li>
+</ul>
+<ul class="refs">
+<li>國家教育研究院。《TBCL 華語文詞表 2026 修訂版》、《臺灣華語文能力基準語法點表》。創用 CC 姓名標示 4.0。本站詞表收 13,571 個詞，分七級。</li>
+<li>國家教育研究院。臺灣華語文語料庫（COCT）。<a href="https://bcoct.naer.edu.tw/cqpweb/">https://bcoct.naer.edu.tw/cqpweb/</a></li>
+<li>CC-CEDICT 漢英詞典（英文簡譯）。創用 CC 姓名標示－相同方式分享 4.0。</li>
+</ul>
+<p class="pair" style="margin-top:28px"><a class="go big" href="index.html">打開網站，從示範開始</a> <a href="guide.html">怎麼操作？看操作說明</a></p></section>
+</main>
+<footer class="band foot"><span class="mute"><a href="terms.html">使用條款</a> · <a href="privacy.html">隱私權聲明</a> · 說明文字與圖片授權 <a href="https://creativecommons.org/licenses/by-nc/4.0/deed.zh-hant" rel="license noopener" target="_blank">CC BY-NC 4.0</a></span></footer>
+<script>
+{ /* 級別示範：句子自編；h 是第 3 級以上的詞和級別（查自 tbcl.js，由 tests/docs.test.js 核對） */
+const S = [['跟朋友在一起的時候最', '快樂', '。', {}], ['孩子們在公園裡玩得很', '快樂', '。', {}], ['聽到這個消息，老師非常', '高興', '。', { 消息: 3 }], ['他希望過幸福', '快樂', '的生活。', { 生活: 3, 幸福: 4 }], ['每個人都在追求', '快樂', '的人生。', { 追求: 4, 人生: 4 }], ['看到孩子平安回家，媽媽終於', '高興', '了。', { 平安: 4, 終於: 4 }], ['我們一起過了很', '快樂', '的時光。', { 時光: 5 }]];
+const $ = (i) => document.getElementById(i), show = (L) => {
+  const R = S.map((s) => { const h = Object.keys(s[3]).filter((w) => s[3][w] > L); return { s, h, p: Math.abs(s[0].length + s[1].length + s[2].length - 24) + 8 * h.length }; }).sort((a, b) => a.p - b.p);
+  const mk = (t, h) => h.reduce((x, w) => x.replace(w, `<u>${w}</u>`), t), row = (r, i) => `<li><span class="d-no">${i + 1}</span><span class="d-l">${mk(r.s[0], r.h)}</span><span class="d-t">${r.s[1]}</span><span class="d-r">${mk(r.s[2], r.h)}</span><span class="why">${r.h.length ? '較難：' + r.h.map((w) => `${w}（${r.s[3][w]}）`).join('、') : '都在級別以內'}</span></li>`;
+  const n = R.filter((r) => !r.h.length).length;
+  $('lvo').innerHTML = R.map(row).join('');
+  $('lvs').innerHTML = `選<b>第 ${L} 級</b>時，七句裡有 <b>${n}</b> 句完全在級別以內。${n < 7 ? '有較難的詞（波浪線）的句子會往後排，但不會刪掉。' : '這時只剩句子長短會影響順序。'}`;
+  $('lvb').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', +b.dataset.l === L));
+};
+$('lvb').innerHTML = [2, 3, 4, 5].map((l) => `<button type="button" data-l="${l}">第 ${l} 級</button>`).join('');
+$('lvb').onclick = (e) => { const b = e.target.closest('button'); if (b) show(+b.dataset.l); };
+show(3);
+}
+</script>
+</body></html>
