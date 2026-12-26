@@ -1102,13 +1102,12 @@ if (C && C.use) {
   C.use('downloads').then((d) => { if (d) { cap.save = (filename, data) => d.save({ filename, data }); count(); } }).catch(() => {});
 } else {
   /* GitHub Pages 版：登入後經本站後台（ai-sample）請 OpenAI 寫歸納與提問 */
-  cap.ai = 'AI'; cap.sample = async (prompt) => { const sb = cloud(); if (!sb) throw new Error('這項 AI 功能要登入後才能使用，請按頁面上方或頁尾的「登入」'); const text = String(prompt || ''); if (text.length > 12000) throw new Error('這次要送出的分析內容太長，請減少例句後再試。'); const { data, error } = await sb.functions.invoke('ai-sample', { body: { prompt: text } }); if (error || !data || typeof data.text !== 'string') throw new Error((await fnErr(error, data)) || 'AI 暫時無法回應'); return data; };
+  cap.ai = 'AI'; cap.sample = async (prompt) => { const sb = cloud(); if (!sb) throw new Error('這項 AI 功能要登入後才能使用，請按頁面右上方的「登入」'); const text = String(prompt || ''); if (text.length > 12000) throw new Error('這次要送出的分析內容太長，請減少例句後再試。'); const { data, error } = await sb.functions.invoke('ai-sample', { body: { prompt: text } }); if (error || !data || typeof data.text !== 'string') throw new Error((await fnErr(error, data)) || 'AI 暫時無法回應'); return data; };
   $('aic').hidden = false; $('aic').textContent = '請 AI 依語料設計提問'; if (ready && D.words && D.words.length === 2) draw();
   if (window.SpeechRecognition || window.webkitSpeechRecognition) voice(null);
   cap.save = async (n, t) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t], { type: 'text/html' })); a.download = n; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }; count();
 }
 if (window.SB_SESSION) pull();
-/* 未登入：顯示示範模式說明。claude.ai 版不需要登入，不顯示 */
 /* 訊息出現時，如果不在畫面內，捲過去並短暫標示，避免長頁面裡錯過 */
 ['msg', 'err', 'plan', 'xst', 'dgs', 'aie', 'st1', 'st2', 'chk'].forEach((id) => {
   const el = $(id); if (!el || !window.MutationObserver) return;
@@ -1118,8 +1117,14 @@ if (window.SB_SESSION) pull();
     if (TOUR) return; el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1500);
   }).observe(el, { childList: true, characterData: true, subtree: true });
 });
-const guest = () => { if (window.claude || window.SB_SESSION) return; $('guest').hidden = false; };
-window.addEventListener('sb-guest', guest); if (window.SB_GUEST) guest();
+/* 查自己的詞要先登入；示範導覽和說明不用。claude.ai 版沒有這個帳號系統，不擋。
+   這只控制畫面；AI 與雲端紀錄由後台函式和資料庫權限各自驗證登入 */
+const GO = 'coct-go';
+['signin', 'gate-in'].forEach((id) => $(id).addEventListener('click', () => { try { sessionStorage.setItem(GO, 'query'); } catch { /* 略過 */ } }));
+$('gate-tour').onclick = () => toTour();
+/* 登入回來，直接接到「開始查詢」 */
+const backIn = () => { let g; try { g = sessionStorage.getItem(GO); sessionStorage.removeItem(GO); } catch { /* 略過 */ } if (g === 'query') toMine(); else wz(); };
+window.addEventListener('sb-ready', backIn);
 
 /* ===== 兩種模式、五個步驟 =====
    示範導覽（TOUR）：用已有資料的詞組走完五步，每步上方有說明；不能上傳。
@@ -1163,7 +1168,7 @@ function sceneSVG(n, ws, lens) {
 }
 function scene() {
   const q = face === 'query', n = q ? WS[TOUR ? 't' : 'm'] : face === 'help' ? 'help' : 5, ws = (TOUR || !q && ready ? D.words : WORDS || []).filter(Boolean);
-  const [t, s] = n === 4 && ws.length === 1 ? ['從例句看出用法', '先看這個詞怎麼用，再回到例句核對。'] : SCT[n];
+  const [t, s] = n === 4 && ws.length === 1 ? ['從例句看出用法', '先看這個詞怎麼用，再回到例句核對。'] : locked() ? ['開始查詢', '想查的詞，用一句話說出來就好。'] : SCT[n];
   $('sct').textContent = t; $('scs').textContent = s;
   $('scsvg').innerHTML = sceneSVG(n === 'help' ? 1 : n, ws, n === 1 || n === 'help' || !ws.length ? '？' : ws[0]);
   if (!$('hero').hidden) { const L = sceneLines(ws), one = [L[0], L[1], L[3], null, L[2]].filter(Boolean); const big = [...ws[0]].length;
@@ -1174,7 +1179,9 @@ function steps(n, av) {
   $('wz').innerHTML = WZN.map((t, i) => `<li class="${i + 1 < n ? 'done' : i + 1 === n ? 'cur' : ''}"><button type="button" data-w="${i + 1}" ${av[i] ? '' : 'disabled'} ${i + 1 === n ? 'aria-current="step"' : ''}><b>${i + 1 === n ? LENS : ''}<span>${i + 1}</span>. ${t}</b></button></li>`).join('');
   { const c = $('wz').querySelector('.cur'); if (c) $('wz').scrollLeft = c.offsetLeft - ($('wz').clientWidth - c.offsetWidth) / 2; }
 }
+function locked() { return !TOUR && face === 'query' && !window.claude && !window.SB_SESSION; }
 function wz() {
+  document.body.classList.toggle('locked', locked()); $('gate').hidden = !locked();
   const q = face === 'query'; $('hero').hidden = true;
   document.body.classList.toggle('is-tour', TOUR);
   $('f-tour').setAttribute('aria-pressed', q && TOUR); $('f-query').setAttribute('aria-pressed', q && !TOUR);
@@ -1194,7 +1201,6 @@ function wz() {
   $('case').hidden = !cw.length; $('case').innerHTML = cw.length ? `${TOUR ? '示範' : '這次查的詞'}：${cw.map(E).join('、')}` : '';
   if (TOUR) $('tourtxt').innerHTML = n === 4 ? `<b>導覽 4／5　檢視結果</b>先看「詞彙差異說明」：每一點附了支持的句子，勾選要教的差異。想看依據，再打開「詳細分析」${W4O ? `。現在是「${['', '次數與常見夥伴', '放回句子看', '觀察清單', 'AI 歸納重點'][SUB]}」：${SUBTXT(SUB)}` : '。'}` : TOURTXT(D.words || ['', ''])[n];
   $('last').hidden = TOUR || ready || CONF || !S.last; if (S.last) $('lastw').textContent = S.last.words.filter(Boolean).join('、');
-  $('needin').hidden = !!cloud() || !!window.claude;
   $('pre').hidden = !(TOUR && n === 1);
   $('req').readOnly = TOUR;
   $('wzp').hidden = n === 1; $('wzp').textContent = n > 1 ? `← ${WZN[n - 2]}` : '';
@@ -1225,8 +1231,8 @@ function toMine() {
     else { ready = false; FD = null; FX = null; FRAME = null; MODE = null; FORM = null; CONF = false; WORDS = ['', '']; KEEP.forEach((x) => { if ($(x).tagName === 'INPUT') $(x).value = ''; else $(x).innerHTML = ''; }); $('hot').hidden = true; setOk(false); WS.m = 1; }
     WASREADY = ready;
   }
-  face = 'query'; draw(); scrollTo(0, 0); if (WS.m === 1) $('req').focus();
+  face = 'query'; draw(); scrollTo(0, 0); if (locked()) $('gate-in').focus({ preventScroll: true }); else if (WS.m === 1) $('req').focus();
 }
 $('f-tour').onclick = toTour; $('f-query').onclick = toMine; $('totour').onclick = toTour; $('tomine').onclick = toMine;
-toTour();
+toTour(); if (window.SB_SESSION) backIn();
 }

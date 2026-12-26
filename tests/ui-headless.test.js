@@ -58,7 +58,7 @@ async function visit(dbgPort, width, height, url) {
   await page.send('Page.navigate', { url });
   await new Promise((r) => setTimeout(r, 2800));
   const ev = await page.send('Runtime.evaluate', {
-    expression: `({sw:document.documentElement.scrollWidth,cw:document.documentElement.clientWidth,href:location.href,guest:!!document.getElementById('guest')&&!document.getElementById('guest').hidden,pipe:!!document.getElementById('wz'),analysis:!!document.getElementById('airep'),text:document.body.innerText.slice(0,4000)})`,
+    expression: `({sw:document.documentElement.scrollWidth,cw:document.documentElement.clientWidth,href:location.href,guest:(()=>{const g=document.getElementById('gate'),q=document.getElementById('query');if(!g)return null;const a=g.hidden;document.getElementById('f-query').click();const b=!g.hidden&&!q.offsetParent&&!!document.getElementById('gate-in').offsetParent;document.getElementById('f-tour').click();return !!(a&&b&&g.hidden)})(),pipe:!!document.getElementById('wz'),analysis:!!document.getElementById('airep'),text:document.body.innerText.slice(0,4000)})`,
     returnByValue: true,
   });
   page.ws.close();
@@ -91,7 +91,7 @@ function freePort() {
     for (const [w, h, name] of [[1280, 800, 'desktop'], [390, 844, 'mobile']]) {
       const info = await visit(dbg, w, h, `http://127.0.0.1:${httpPort}/index.html`);
       A(!/login\.html/.test(info.href), name + ' 不應跳轉登入頁');
-      A(info.guest, name + ' 應顯示示範橫幅');
+      A(info.guest, name + ' 示範不擋，開始查詢要先登入');
       A(info.pipe && info.analysis, name + ' 應顯示步驟與分析結果');
       A(/高興/.test(info.text), name + ' 應看得到高興示範');
       A(/示範導覽/.test(info.text) && /設計任務/.test(info.text) && /導覽 1／5/.test(info.text), name + ' 應顯示示範導覽與五個步驟');

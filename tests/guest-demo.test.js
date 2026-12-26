@@ -7,13 +7,13 @@ let n = 0; const t = (m, f) => { f(); n++; console.log('ok', m); };
 t('首頁不強制登入，並提供示範說明與登入入口', () => {
   const html = read('index.html');
   A(html.includes('data-auth="optional"'));
-  A(html.includes('id="guest"'));
+  A(html.includes('id="gate"') && html.includes('id="gate-in"') && html.includes('id="signin"'), '開始查詢與頁首都有登入按鈕');
   A(html.includes('login.html?next=index.html'));
   const app = read('app.js');
   A(html.includes('id="wz"') && ['提出需求', '檢索語料', '匯入檔案', '檢視結果', '設計任務'].every((x) => app.includes(`'${x}'`)), '全站共用一條五步驟進度列');
   A(!/location\.replace\(['"]login/.test(html));
   A(html.includes('name="claude:search"'), 'claude.ai 版需要這個說明，GitHub Pages 不受影響');
-  A(/不必登入[^<]*瀏覽器/.test(html), '訪客說明要講清楚：上傳自己的檔不必登入');
+  A(/示範導覽和說明不用登入/.test(html), '登入關卡要講清楚：示範和說明不用登入');
 });
 
 t('登入頁提供先免登入體驗 Demo', () => {

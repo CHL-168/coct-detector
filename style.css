@@ -773,3 +773,11 @@ body.is-tour .keepn,body.is-tour .lastn{display:none}
 #sub button[aria-pressed=true] small{color:inherit;opacity:1}
 summary::before{content:'＋';flex:none;width:1.4em;font-family:var(--sans);font-weight:700}
 details[open]>summary::before{content:'－'}
+/* ── 登入 ── */
+.locked #query,.locked #res,.locked #wz{display:none!important}
+#gate{padding-block:40px 56px}
+#gate .go{display:inline-flex;align-items:center;min-height:52px;padding:0 34px;font-size:20px;text-decoration:none}
+#face .acct,#face .acct:hover{display:inline-flex;align-items:center;min-height:44px;margin:2px 0;padding:0 18px;border:1.5px solid var(--brand);border-radius:4px;background:none;color:var(--brand);font-size:17px;font-weight:700;text-decoration:none}
+#face .acct:hover{background:var(--soft)}
+#face .acct[hidden]{display:none}
+@media (max-width:640px){#top{position:relative}#face{position:static}#face .acct,#face .acct:hover{position:absolute;top:16px;right:var(--side);margin:0}}
