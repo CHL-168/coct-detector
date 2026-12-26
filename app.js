@@ -14,7 +14,9 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch
 const guestDemo = () => !window.SB_SESSION && !window.claude && D && D.words && D.words.join('/') === '高興/快樂' && !isUser();
 /* 訪客示範：只放有示範例句的發現點，讓評審走完整個流程 */
 const previewRev = () => { const R = { ...rev() }, L = (globalThis.DEMO_LINES || {})[D.words.join('/')]; P.forEach((p) => { const o = R[p.id] || {}; if (Obs.status(p, R) !== 'ok' && (!L || L[p.id])) R[p.id] = { ...o, st: 'ok', src: Obs.sign(p), lines: o.lines || '' }; }); return R; };
-const sheet = () => withGloss(Obs.sheetData(D, P, guestDemo() && tab === 'student' && !Obs.adopted(P, rev()).length ? previewRev() : rev(), opt(), $('sf').value));
+/* 沒有例句的發現點不放進學生頁（否則學生會看到空的「看例句」） */
+const noEmpty = (d) => ({ ...d, items: d.items.filter((x) => x.lines.length) });
+const sheet = () => noEmpty(withGloss(Obs.sheetData(D, P, guestDemo() && tab === 'student' && !Obs.adopted(P, rev()).length ? previewRev() : rev(), opt(), $('sf').value)));
 /* 學習單的英文簡譯：只收這份學習單句子裡用到的詞（拼音以 TBCL 為準），匯出的單一 HTML 不必帶整本詞典。
    詞典還沒載入時先不放，載入後重畫。 */
 function withGloss(data) {
@@ -726,19 +728,19 @@ function nextHTML(ok) {
     <p class="mute">要重新挑例句和提問，按 <button type="button" class="linkb" data-flow>請 AI 重做初稿</button></p></section>`;
 }
 function tView(p) {
-  const st = Obs.status(p, rev());
+  const st = Obs.status(p, rev()), empty = !splitL(Obs.merged(p, rev(), opt().gloss).lines).length;
   return `<nav class="tvn" aria-label="發現點">${P.map((q, j) => { const s2 = Obs.status(q, rev()); return `<button type="button" data-pt="${j}" aria-pressed="${j === CUR}"><span>${j + 1}</span> ${E(q.stitle || q.title)} <small class="s-${s2}">${s2 === 'ok' ? '已採用' : s2 === 'no' ? '不用' : '待確認'}</small></button>`; }).join('')}</nav>
   <section class="tv ${st}" data-tv="${E(p.id)}"><header><span class="mute">發現點 ${CUR + 1}／${P.length}</span><h3>${E(p.title)}</h3><p class="tvlab">要讓學生發現的差異：</p><ul class="tvteach">${p.teach.map((t) => `<li>${E(t)}</li>`).join('')}</ul>
   <ol class="tvchk" aria-label="這一點要看的三件事"><li><b>看例句</b>：左邊的句子看得出這個差異嗎？不合適就按「換一句」或「刪」。</li><li><b>看學生畫面</b>：右邊是學生會看到的提問，可以直接點點看。</li><li><b>決定</b>：按最下面的「採用，下一點」或「不用這一點」。</li></ol></header>
   <div class="tvcols"><div class="tvl"><h4>學生觀察用的例句</h4>${tvLines(p, 'lines')}<h4>驗一驗用的新句子</h4>${tvLines(p, 'test')}<p id="tvmsg" class="mute" role="status"></p></div>
   <div class="tvr"><h4>學生會看到</h4><div id="tvprev" class="tvprev"></div></div></div>
-  <div class="tvd"><span class="tvdn">發現點 ${CUR + 1}／${P.length}${st === 'ok' ? '：已採用' : st === 'no' ? '：不用' : ''}</span><button type="button" class="go" data-okn>${st === 'ok' ? '維持採用，下一點' : '採用，下一點'}</button><button type="button" data-non>不用這一點</button></div>
+  <div class="tvd"><span class="tvdn">發現點 ${CUR + 1}／${P.length}${st === 'ok' ? '：已採用' : st === 'no' ? '：不用' : ''}</span><button type="button" class="go" data-okn ${empty ? 'disabled title="這一點還沒有例句，學生沒有東西可以觀察"' : ''}>${st === 'ok' ? '維持採用，下一點' : '採用，下一點'}</button>${empty ? '<span class="wa">這一點還沒有例句，不能採用。請按上面的「請 AI 重做初稿」、到「進階」自己貼句子，或選「不用這一點」。</span>' : ''}<button type="button" data-non>不用這一點</button></div>
   <details class="adv"><summary>進階：修改提問、新詞、語法點，看語料證據</summary>${tCard(p)}</details></section>`;
 }
 function tvPrev(p) {
   const el = $('tvprev'); if (!el) return; const R = { ...rev() }; R[p.id] = { ...(R[p.id] || {}), st: 'ok', src: Obs.sign(p) };
   const L = guestDemo() ? previewRev()[p.id] : null; if (L && !splitL(R[p.id].lines).length) R[p.id].lines = L.lines;
-  try { const d = withGloss(Obs.sheetData(D, [p], R, opt(), $('sf').value)); if (!d.items.length) { el.innerHTML = '<p class="mute">放入例句後，這裡會顯示學生的畫面。</p>'; return; } el.innerHTML = ''; mountSheet(el, d, { get: () => null, set: () => {} }); } catch (x) { el.innerHTML = `<p class="mute">預覽暫時無法顯示（${E(x.message)}）。</p>`; }
+  try { const d = noEmpty(withGloss(Obs.sheetData(D, [p], R, opt(), $('sf').value))); if (!d.items.length) { el.innerHTML = '<p class="mute">放入例句後，這裡會顯示學生的畫面。</p>'; return; } el.innerHTML = ''; mountSheet(el, d, { get: () => null, set: () => {} }); } catch (x) { el.innerHTML = `<p class="mute">預覽暫時無法顯示（${E(x.message)}）。</p>`; }
 }
 let tvT = 0; const tvSync = (p) => { clearTimeout(tvT); tvT = setTimeout(() => { const v = document.querySelector('.tvl'); if (!v) return; const msg = $('tvmsg') ? $('tvmsg').textContent : ''; v.innerHTML = `<h4>學生觀察用的例句</h4>${tvLines(p, 'lines')}<h4>驗一驗用的新句子</h4>${tvLines(p, 'test')}<p id="tvmsg" class="mute" role="status">${E(msg)}</p>`; tvPrev(p); }, 300); };
 function toDiff() { face = 'query'; WS.m = 4; draw(); const w = document.querySelector('#wz [data-w="4"]'); if (w && !w.disabled) w.click(); const x = $('wdiff'); if (x) x.scrollIntoView({ block: 'start' }); }
@@ -935,7 +937,9 @@ async function pickExamples0(auto) {
   if (!cand.length) { st('例句檔裡找不到含各題觀察詞的句子。'); if (auto) flowSay('例句檔裡找不到含各發現點觀察詞的句子（目標詞和搭配詞要在同一句）。可以到「進階」自己貼句子。'); return; }
   const pts = P.filter((p) => cand.some((c) => c.point === p.id)), k = key(), b = $('xgo'), sb = cloud();
   const put = (picks, by) => {
-    const ids = picks.map((x) => (typeof x === 'string' ? x : x.id)), why = new Map(picks.filter((x) => x && x.reason).map((x) => [x.id, x.reason])), byId = new Map(cand.map((c) => [c.id, c])); let n = 0;
+    const ids0 = picks.map((x) => (typeof x === 'string' ? x : x.id)), got0 = new Set(cand.filter((c) => ids0.includes(c.id)).map((c) => c.point));
+    /* AI 沒替某個發現點挑句子時，該點改用本機挑的句子，不讓發現點空著 */
+    const ids = [...ids0, ...local().filter((id) => { const c = cand.find((x) => x.id === id); return c && !got0.has(c.point); })], why = new Map(picks.filter((x) => x && x.reason).map((x) => [x.id, x.reason])), byId = new Map(cand.map((c) => [c.id, c])); let n = 0;
     pts.forEach((p) => {
       const got = ids.map((x) => byId.get(x)).filter((c) => c && c.point === p.id); if (!got.length) return;
       /* 每個詞：前面的句子給學生觀察，接著 3 句留給「驗一驗」和最後的「用一用」 */

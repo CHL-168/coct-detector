@@ -122,4 +122,19 @@ t('找例句：60 字內找不到時，放寬到 90 字', () => {
   A.equal(c.length, 1);
 });
 
+t('觀察詞找不到時，改用只含目標詞的句子（不讓發現點沒有例句）', () => {
+  const d = { words: ['尊重', '尊敬'] };
+  const rows = (w) => ['我們要' + w + '每一個人的選擇和想法', '大家都很' + w + '這位老師的為人處事'].map((t) => ({ t }));
+  const c = O.exampleCandidates(d, [{ id: 'dif-2', words: [{ w: '長輩' }] }], [{ rows: rows('尊重') }, { rows: rows('尊敬') }], { per: 3 });
+  A.ok(c.some((x) => x.word === '尊重') && c.some((x) => x.word === '尊敬'), JSON.stringify(c));
+  A.ok(c.every((x) => x.loose), '標記為放寬挑選');
+});
+
+t('候選句超過上限時，每個發現點都分得到', () => {
+  const d = { words: ['尊重', '尊敬'] }, rows = (w) => Array.from({ length: 30 }, (_, i) => ({ t: `第${i}個同學都很${w}班上的每一位老師` }));
+  const P = [1, 2, 3].map((i) => ({ id: 'p' + i, any: true }));
+  const c = O.exampleCandidates(d, P, [{ rows: rows('尊重') }, { rows: rows('尊敬') }], { per: 20, max: 12 });
+  A.equal(c.length, 12); A.ok(['p1', 'p2', 'p3'].every((id) => c.some((x) => x.point === id)), JSON.stringify(c.map((x) => x.point)));
+});
+
 console.log(n, 'tests passed');

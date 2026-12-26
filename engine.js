@@ -579,20 +579,40 @@
     /* per 可以是數字或依題目決定的函式；同一句只給一題（不同題組不用同一句，也少送重複的句子） */
     const perOf = typeof opt.per === 'function' ? opt.per : () => opt.per || 6, max = opt.max || 120, out = [], hard = opt.hard || (() => 0), used = new Set();
     const core = (x, w) => x.replace(/〔…〕/g, '').replace(w, '').replace(/[\p{P}\s]/gu, '').length;
+    const key = (t) => t.replace(/[\p{P}\s]/gu, ''), lists = [];
     P.forEach((p) => {
       const kw = (p.words || []).map((x) => x.w).filter((w) => w && !d.words.includes(w)); if (!kw.length && !p.any) return;
       d.words.forEach((w, i) => {
         const c = concs[i]; if (!c || !c.rows.length) return;
         const other = d.words[1 - i];
-        const fit = (r, n) => r.t.split(w).length === 2 && !(other && r.t.includes(other)) && (!kw.length || kw.some((k) => r.t.replace(w, '').includes(k))) && core(r.t, w) >= 6 && r.t.length <= n;
-        /* 60 字內找不到時放寬到 90 字（書面語長句多） */
-        (c.rows.some((r) => fit(r, 60)) ? c.rows.filter((r) => fit(r, 60)) : c.rows.filter((r) => fit(r, 90)))
+        const fit0 = (r, n, need) => r.t.split(w).length === 2 && !(other && r.t.includes(other)) && (!need || kw.some((k) => r.t.replace(w, '').includes(k))) && core(r.t, w) >= 6 && r.t.length <= n;
+        /* 60 字內找不到時放寬到 90 字（書面語長句多）；含觀察詞的句子都找不到時，改用只含目標詞的句子，並標記 loose，免得發現點沒有例句 */
+        const strict = kw.length > 0 && c.rows.some((r) => fit0(r, 90, true)), loose = kw.length > 0 && !strict, fit = (r, n) => fit0(r, n, strict);
+        const rs = (c.rows.some((r) => fit(r, 60)) ? c.rows.filter((r) => fit(r, 60)) : c.rows.filter((r) => fit(r, 90)))
           .map((r) => ({ r, s: Math.abs(r.t.length - 24) + 8 * hard(r.t) + (r.t.includes('〔…〕') ? 6 : 0) + (String(p.id).startsWith('look-') ? 3 * Math.max(0, r.t.length - 30) : 0) }))
-          .sort((x, y) => x.s - y.s).filter((x) => !used.has(x.r.t.replace(/[\p{P}\s]/gu, '')) && used.add(x.r.t.replace(/[\p{P}\s]/gu, ''))).slice(0, perOf(p))
-          .forEach((x) => out.push({ id: 's' + out.length, point: p.id, word: w, t: x.r.t, reg: x.r.reg || '' }));
+          .sort((x, y) => x.s - y.s);
+        lists.push({ p, w, loose, rs, at: 0, n: 0, per: perOf(p) });
       });
     });
-    return out.slice(0, max);
+    /* 各發現點、各詞輪流挑一句；同一句只給一題，不讓排前面的點把句子用光 */
+    for (let more = true; more;) {
+      more = false;
+      lists.forEach((L) => {
+        if (L.n >= L.per) return;
+        while (L.at < L.rs.length && used.has(key(L.rs[L.at].r.t))) L.at++;
+        if (L.at >= L.rs.length) return;
+        const x = L.rs[L.at++]; used.add(key(x.r.t)); L.n++; more = true;
+        out.push({ id: '', point: L.p.id, word: L.w, t: x.r.t, reg: x.r.reg || '', ...(L.loose ? { loose: true } : {}) });
+      });
+    }
+    /* 依發現點、詞排好，編號 */
+    const order = new Map(lists.map((L, k) => [L.p.id + '\u0000' + L.w, k]));
+    out.sort((a, b) => order.get(a.point + '\u0000' + a.word) - order.get(b.point + '\u0000' + b.word)).forEach((c, k) => { c.id = 's' + k; });
+    if (out.length <= max) return out;
+    /* 超過上限時，各發現點輪流取，不讓排在後面的點沒有候選句 */
+    const by = new Map(); out.forEach((c) => { if (!by.has(c.point)) by.set(c.point, []); by.get(c.point).push(c); });
+    const qs = [...by.values()], keep = []; for (let i = 0; keep.length < max && qs.some((q) => q[i]); i++) qs.forEach((q) => { if (q[i] && keep.length < max) keep.push(q[i]); });
+    return keep;
   }
   /* 搭配詞的上下文：從使用者放入的 COCT 例句檔，替每個搭配詞找同時含目標詞與搭配詞、兩者距離近的原句。
      只挑不改字；目標詞只出現一次、長度適中、少刪節的句子優先。找不到就不列。 */
