@@ -118,7 +118,7 @@ function freePort() {
     const login = await visit(dbg, 1280, 800, `http://127.0.0.1:${httpPort}/login.html`);
     A(login.sw <= login.cw + 1, 'login 水平溢出');
     A.equal(login.consoles.length, 0, 'login console: ' + login.consoles.join(' | '));
-    A(/先免登入體驗 Demo/.test(login.text));
+    A(/先看示範導覽/.test(login.text));
     console.log('ok login');
     const missingEval = await new Promise((resolve) => http.get(`http://127.0.0.1:${httpPort}/eval.html`, (res) => resolve(res.statusCode)));
     A.equal(missingEval, 404);

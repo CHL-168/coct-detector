@@ -16,9 +16,9 @@ t('首頁不強制登入，並提供示範說明與登入入口', () => {
   A(/示範導覽和說明不用登入/.test(html), '登入關卡要講清楚：示範和說明不用登入');
 });
 
-t('登入頁提供先免登入體驗 Demo', () => {
+t('登入頁提供先看示範導覽', () => {
   const html = read('login.html');
-  A(html.includes('先免登入體驗 Demo'));
+  A(html.includes('先看示範導覽'));
   A(html.includes('href="index.html"'));
 });
 
