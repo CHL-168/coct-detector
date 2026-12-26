@@ -781,3 +781,6 @@ details[open]>summary::before{content:'－'}
 #face .acct:hover{background:var(--soft)}
 #face .acct[hidden]{display:none}
 @media (max-width:640px){#top{position:relative}#face{position:static}#face .acct,#face .acct:hover{position:absolute;top:16px;right:var(--side);margin:0}}
+/* 手機：例句不左右捲動。前後文各自換行，目標詞固定在正中間一欄 */
+@media (max-width:640px){.kx{overflow-x:visible}.kx table{width:100%;table-layout:fixed;white-space:normal;font-size:19px}
+.kx td{padding:8px 5px;line-height:1.6}.kx tr:has(ruby) td{line-height:2.1}.kx td.no{width:2.6em;font-size:14px;white-space:normal;padding-inline:0 2px}.kx td.k{width:3.6em;padding-inline:4px;white-space:nowrap}.kx td.rg{display:none}}
