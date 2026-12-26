@@ -363,7 +363,7 @@
       const flip = top.filter((x) => x.ms.length > 1 && x.ms.every((m) => Math.abs(m.lr) > .3) && Math.sign(x.ms[0].lr) !== Math.sign(x.ms[1].lr)).map((x) => x.w);
       const names = top.map((x) => `「${x.w}」`).join('、'), right = L.win === 'right', w0 = top[0].w;
       out.push({
-        id: 'slot-' + k, type: '句法位置', grammar: points(top.map((x) => x.w)), words: top.map((x) => word(x.w)), skip, title: `${L.label}：${names}`, stitle: `${right ? '後面' : '前面'}的${names}`, score: st[0].g2, bars: bars(ms), unit: '每用 1,000 次，附近有幾次',
+        id: 'slot-' + k, type: '前後成分', grammar: points(top.map((x) => x.w)), words: top.map((x) => word(x.w)), skip, title: `${L.label}：${names}`, stitle: `${right ? '後面' : '前面'}的${names}`, score: st[0].g2, bars: bars(ms), unit: '每用 1,000 次，附近有幾次',
         look: [A, B].map((x) => ({ word: x, q: slotQuery(x, w0, main.win[L.win] ? L.win : 'both') })),
         ask: {
           see: `看一看句子。「${A}」和「${B}」${right ? '後面' : '前面'}常常是什麼詞？把它們找出來。`,

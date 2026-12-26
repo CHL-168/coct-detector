@@ -58,7 +58,7 @@ async function visit(dbgPort, width, height, url) {
   await page.send('Page.navigate', { url });
   await new Promise((r) => setTimeout(r, 2800));
   const ev = await page.send('Runtime.evaluate', {
-    expression: `({sw:document.documentElement.scrollWidth,cw:document.documentElement.clientWidth,href:location.href,guest:!!document.getElementById('guest')&&!document.getElementById('guest').hidden,pipe:!!document.getElementById('pipe'),analysis:!!document.getElementById('airep'),text:document.body.innerText.slice(0,4000)})`,
+    expression: `({sw:document.documentElement.scrollWidth,cw:document.documentElement.clientWidth,href:location.href,guest:!!document.getElementById('guest')&&!document.getElementById('guest').hidden,pipe:!!document.getElementById('wz'),analysis:!!document.getElementById('airep'),text:document.body.innerText.slice(0,4000)})`,
     returnByValue: true,
   });
   page.ws.close();

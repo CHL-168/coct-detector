@@ -20,7 +20,7 @@ const q = L.toPoint(L.checklist(one('才'), [{ rows: rows('才', 'D') }], {}).ro
 A.equal(q.title, '句類分佈'); A.equal(q.sig, '句類分布');
 /* 統計面向 */
 const ty = new Set(O.analyse(D, { tbcl: T, level: 7 }).map((x) => x.type));
-A.deepEqual([...ty].sort(), ['高頻搭配', '詞類分佈', '共同搭配', '語體分佈', '句法位置', '虛詞搭配'].sort());
+A.deepEqual([...ty].sort(), ['高頻搭配', '詞類分佈', '共同搭配', '語體分佈', '前後成分', '虛詞搭配'].sort());
 /* AI 的詞彙差異說明：只能用 C1–C7 的名稱（AI 只看統計，沒有例句，所以不收 C4） */
 const W = ['尊重', '尊敬'], d2 = { words: W, corpora: [{ name: '書面語', hits: [10, 10] }] }, ev = [{ id: 'E1', text: '「尊重」較突出：意見、選擇；「尊敬」較突出：長輩、老師' }];
 const read = (items) => O.readDigest(JSON.stringify({ core: 'x', points: [{ res: 'r', ev: ['E1'] }], diff: { shared: '', items } }), d2, ev).diff.items;

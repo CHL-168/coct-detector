@@ -6,62 +6,46 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Iansui&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@500;700;900&display=swap">
 <link rel="stylesheet" href="style.css">
 <script src="config.js"></script>
 <script src="auth.js" data-auth="optional"></script>
 </head><body>
 <header id="top" class="band">
   <div class="brand"><img src="logo.svg" alt="" class="brand-logo"><div>
-  <h1>華語 COCT 偵探社</h1><p class="sub">用語料看懂詞語用法</p>
+  <h1>華語 COCT 偵探社</h1>
 </div></div>
   <nav id="face" aria-label="兩大介面"><button id="f-tour" aria-pressed="true">示範導覽</button><button id="f-query" aria-pressed="false">開始查詢</button><button id="f-ddl" aria-pressed="false">DDL 學習</button><button id="f-help" aria-pressed="false">說明</button></nav>
 </header>
 <main>
-<section id="hero" class="hero" hidden><div class="hero-in"><div class="hero-txt">
-  <h2>一個詞怎麼用，<br>讓語料來作證。</h2>
-  <p>到 COCT 查詢、把下載的檔案放回來，這裡幫您整理出詞的用法：兩個詞差在哪裡、一個詞常和誰搭配、後面接什麼。再做成學生自己找規則的 DDL 學習。</p>
-  <p class="hero-go"><button type="button" class="go" id="hero-tour">跟著示範走一遍</button><button type="button" id="hero-mine">開始查詢</button></p></div>
-  <svg class="scene" viewBox="-60 40 720 440" aria-hidden="true">
-  <defs><g id="holmes">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><g id="holmes">
 <path d="M112 100 C116 56 158 36 200 42 C234 48 252 76 250 108 Z"/>
 <path d="M120 98 C104 100 90 106 80 116 C96 118 112 114 128 108 Z"/>
 <path d="M242 100 C258 106 270 118 278 130 C260 129 244 121 232 112 Z"/>
 <path d="M210 96 C218 96 224 104 220 112 C214 114 208 108 210 96 Z"/>
 <path d="M122 96 L244 98 C244 140 240 168 226 188 L220 226 L158 232 L154 220 C140 224 126 222 118 214 C112 208 112 202 115 196 C114 192 112 189 113 186 C114 183 113 180 112 178 C113 175 114 172 114 170 L104 170 C94 170 86 167 89 162 L115 127 C118 123 118 118 117 114 C119 108 120 102 122 96 Z"/>
 <path d="M52 390 C56 300 82 270 118 256 L146 226 L176 252 L206 230 L244 196 L248 250 C268 266 284 300 296 390 Z"/>
-<path d="M70 300 C120 282 210 278 286 302" fill="none" stroke="#0e2a20" stroke-opacity=".16" stroke-width="3"/>
-<path d="M150 46 C142 64 136 84 134 104 M190 42 C196 62 198 84 198 106" fill="none" stroke="#0e2a20" stroke-opacity=".14" stroke-width="2.5"/>
-</g><g id="holmesL"><use href="#holmes"/>
-<path d="M62 400 C54 300 30 222 0 184 L20 168 C48 208 74 282 98 400 Z"/>
-<ellipse cx="4" cy="174" rx="17" ry="13" transform="rotate(-30 4 174)"/>
-<path d="M-4 168 L-66 146" fill="none" stroke="currentColor" stroke-width="10" stroke-linecap="round"/>
-<circle cx="-112" cy="128" r="50" fill="none" stroke="currentColor" stroke-width="9"/>
-</g><radialGradient id="glow" cx="55%" cy="50%" r="42%"><stop offset="0" stop-color="#2f6450"/><stop offset="1" stop-color="#2f6450" stop-opacity="0"/></radialGradient>
-  <clipPath id="lens"><circle cx="218" cy="258" r="46"/></clipPath></defs>
-  <rect x="-60" y="40" width="720" height="440" fill="url(#glow)"/>
-  <g font-family="Noto Serif TC,Songti TC,serif" font-size="20" fill="#93ab9f"><text x="186" y="140" text-anchor="end">聽到這個消息，大家都很</text><text x="218" y="140" text-anchor="middle">高興</text><text x="250" y="140">。</text><text x="186" y="203" text-anchor="end">我們度過了一段</text><text x="218" y="203" text-anchor="middle">快樂</text><text x="250" y="203">的時光。</text><text x="186" y="266" text-anchor="end">很</text><text x="218" y="266" text-anchor="middle">高興</text><text x="250" y="266">認識你。</text><text x="186" y="329" text-anchor="end">祝你生日</text><text x="218" y="329" text-anchor="middle">快樂</text><text x="250" y="329">！</text></g>
-  <use href="#holmesL" transform="translate(326 130)" fill="#e0a956" style="color:#e0a956"/>
-  <use href="#holmesL" transform="translate(330 130)" fill="#06150f" style="color:#06150f"/>
-  <g clip-path="url(#lens)"><rect x="160" y="200" width="120" height="120" fill="#1a4033"/><circle cx="218" cy="258" r="46" fill="#e0a956" opacity=".14"/>
-  <text x="218" y="269" text-anchor="middle" font-family="Noto Serif TC,Songti TC,serif" font-weight="900" font-size="32" fill="#f2c27a">高興</text></g>
-  </svg></div></section>
-  <ol id="pipe" class="pipe" aria-label="從分析到學習的步驟">
-    <li data-step="1" aria-current="step"><b>1. 語料統計</b><span>看次數與搭配</span></li>
-    <li data-step="2"><b>2. AI 分析</b><span>整理差異與教學重點</span></li>
-    <li data-step="3"><b>3. 依結果設計 DDL 學習</b><span>猜一猜、看例句、逐步提問、驗一驗</span></li>
-    <li data-step="4"><b>4. 核對與發給學生</b><span>採用、預覽，再發給學生</span></li>
-    <li data-step="5"><b>5. 收回答案</b><span>看全班的規則與 AI 歸納</span></li>
-  </ol>
-  <p id="guest" class="guest" hidden>上傳的檔案不必登入，只在您的瀏覽器裡讀取。AI 分析、AI 挑例句要 <a id="guest-in" href="login.html?next=index.html">登入</a>。</p>
+</g>
+<g id="holmesarm"><path d="M62 400 C54 300 30 222 0 184 L20 168 C48 208 74 282 98 400 Z"/><ellipse cx="4" cy="174" rx="17" ry="13" transform="rotate(-30 4 174)"/><path d="M-4 168 L-60 147" fill="none" stroke="currentColor" stroke-width="12" stroke-linecap="round"/></g>
+<g id="kid"><path d="M92 400C92 330 120 306 168 296V270C130 256 116 214 124 176C132 134 236 128 252 176C262 214 248 254 214 270V296C262 306 290 330 296 400Z"/><path d="M116 190C96 142 146 104 194 114C244 110 276 158 256 198C230 166 160 160 116 190Z"/><path d="M110 372L34 232" stroke="currentColor" stroke-width="30" stroke-linecap="round"/><path d="M34 232L-66 146" stroke="currentColor" stroke-width="14" stroke-linecap="round"/></g></defs></svg>
+<section id="hero" class="hero" hidden>
+  <div class="hcol" aria-hidden="true"><span></span><span class="gold"></span><span></span></div>
+  <h2 class="hrow"><span>一個詞怎麼用，讓</span><b>語料</b><span>來作證。</span></h2>
+  <div id="hero-kwic" aria-hidden="true"></div>
+  <div class="hero-txt"><p>把 COCT 的例句放在放大鏡下，看出詞怎麼用、兩個詞差在哪裡，再讓學生自己找出規則。</p>
+  <p class="hero-go"><button type="button" class="go" id="hero-tour">從示範開始</button><button type="button" id="hero-mine">查自己的詞</button></p></div>
+</section>
+<section id="scene" class="scene" hidden><svg id="scsvg" viewBox="0 0 1280 240" preserveAspectRatio="xMaxYMax slice" aria-hidden="true"></svg><div class="sctxt"><h2 id="sct"></h2><p id="scs"></p><p id="case" class="case" hidden></p></div></section>
+<ol id="wz" class="wz" aria-label="五個步驟"></ol>
+<p id="guest" class="guest" hidden>上傳的檔案不必登入，只在您的瀏覽器裡讀取。AI 分析、AI 挑例句要 <a id="guest-in" href="login.html?next=index.html">登入</a>。</p>
 <section id="query" class="band">
-  <p id="case" class="case" hidden></p>
-  <ol id="wz" class="wz" aria-label="五個步驟"></ol>
-  <div id="tourbox" class="tour" hidden><svg class="wm" viewBox="50 30 250 312" aria-hidden="true"><use href="#holmes"/></svg><div id="tourtxt" aria-live="polite"></div>
+  <div id="tourbox" class="tour" hidden><div id="tourtxt" aria-live="polite"></div>
     <p class="pair" id="pre"><span class="mute">換一組示範：</span></p>
     <p class="mute tnote">示範裡給學生看的句子是教師自編的教學示例，不是 COCT 原句。</p></div>
   <ol class="flow">
     <li id="s1" class="step">
-      <h2>描述你想找的用法</h2>
+      <h2>您想查什麼？</h2>
       <form id="say"><input id="req" aria-label="描述你想觀察的用法" placeholder="例如：我要找名詞前形容詞「生」的用法" autocomplete="off"><button type="button" id="mic" aria-pressed="false" hidden>用說的</button><button class="go">整理需求</button></form>
       <p id="live" class="mute" aria-live="polite"></p>
       <p id="plan" class="plan" aria-live="polite"></p>
@@ -71,14 +55,14 @@
       <p class="mine-only mute">不確定怎麼做？先看 <button type="button" class="lnk" id="totour">示範導覽</button>。</p>
     </li>
     <li id="s2" class="step" hidden>
-      <h2>到 COCT 查詢</h2>
+      <h2>複製查詢式</h2>
       <p>每個詞分開查。複製查詢式，貼到 COCT 的查詢框。</p>
       <div id="qs" class="cards"></div>
       <details class="how"><summary>COCT 操作步驟</summary><ol><li>打開 <a href="https://bcoct.naer.edu.tw/cqpweb/" target="_blank" rel="noopener">COCT 索引典系統</a>，選 Standard query。</li><li>查詢模式改選 <strong>CQP syntax</strong>（預設常是 Simple query，要改），貼上本頁複製的查詢式，按開始查詢。</li><li>依本頁說明，下載這次需要的第一個檔：一般比較是「搭配詞…」（設定框的觀察範圍先選 4，進到結果頁再改成左 3、右 3；兩個「至少」都設 5，統計方法維持預設），存 collocations.txt；「某詞後面接什麼名詞」是「頻率分析」，存 query-freq-breakdown.txt。</li><li>回查詢結果頁，<strong>最後才篩選</strong>：選「篩選…」按「執行！」，篩選方式選「隨機」、1000 筆，按「篩選此查詢」；再選「下載…」按「執行！」，存 concordance.txt。</li><li>每個詞各做一次。想比較寫和說的差異，再到口語語料庫各做一次（選用）。</li><li>回到本頁，把檔案全部拖進大格子。</li></ol></details>
       <p id="hot" class="tip" hidden></p>
     </li>
     <li id="s3" class="step" hidden>
-      <h2>放回檔案</h2>
+      <h2>把檔案一次放回來</h2>
       <p class="pair"><a class="go" href="https://bcoct.naer.edu.tw/cqpweb/" target="_blank" rel="noopener">前往 COCT（新分頁開啟）</a><select id="cn" hidden aria-hidden="true"><option value="書面語2026">書面語 2026</option><option value="口語2026">口語 2026</option></select></p>
       <label id="bulk" class="bulk" for="bf"><b>檔案放置區：把這次下載的檔案全部拖進來，或按這裡選檔</b><span class="mute">可以一次選多個。頻率分析、搭配詞、例句檔都可以，書面語和口語的檔案也可以一起放；檔名不必改。</span><input type="file" id="bf" multiple accept=".txt,.tsv,text/plain"></label>
       <div id="chk" aria-live="polite"></div>
@@ -88,7 +72,7 @@
         <div class="drop wb" id="dropB"><h3 id="l2" class="wb"></h3><textarea id="t2" aria-label="第二個詞的檔案內容" placeholder="貼上下載檔全文"></textarea><p id="st2" class="chk" role="status"></p></div>
       </div></details>
       <div id="tour3" class="tour3"><p><b>示範已經放好檔案</b>：兩個詞各一個搭配詞檔（collocations.txt），學習單用的例句是教師自編的示範句。</p><p>想放自己的檔案？請到 <button type="button" class="go" id="tomine">開始查詢</button></p></div>
-      <div class="pair" id="runrow"><button id="run" class="go">找出語料現象</button><span id="err" role="alert" class="wa"></span></div>
+      <div class="pair" id="runrow"><button id="run" class="go">找出語料現象</button><span id="err" role="alert" class="bad"></span></div>
     </li>
   </ol>
   <div id="res"></div>
@@ -179,6 +163,6 @@
 <ul class="hlist"><li>適用華語教師，以及 TBCL 第 2 級以上的學習者。</li><li>核對內容和答案存在這個瀏覽器；換裝置或清除瀏覽資料後不會保留。</li><li>統計只能說明常見程度，不能單獨決定一句話對不對。</li><li>詞類與斷詞是自動標記，可能有誤。本站不保存語料原文。</li></ul>
 </section>
 </main>
-<footer class="band"><p id="cr"></p><span id="cloud" class="mute" role="status"></span> <a id="signin" href="login.html?next=index.html" hidden>登入</a> <button id="signout" type="button" hidden>登出</button> <span class="mute"><a href="terms.html">使用條款</a> · <a href="privacy.html">隱私權聲明</a> · 程式碼授權 <a href="https://creativecommons.org/licenses/by-nc/4.0/deed.zh-hant" rel="license noopener" target="_blank">CC BY-NC 4.0</a></span></footer>
+<footer class="band foot"><p id="cr"></p><span id="cloud" class="mute" role="status"></span> <a id="signin" href="login.html?next=index.html" hidden>登入</a> <button id="signout" type="button" hidden>登出</button> <span class="mute"><a href="terms.html">使用條款</a> · <a href="privacy.html">隱私權聲明</a> · 程式碼授權 <a href="https://creativecommons.org/licenses/by-nc/4.0/deed.zh-hant" rel="license noopener" target="_blank">CC BY-NC 4.0</a></span></footer>
 <script src="single.js"></script><script src="pinyin.js"></script><script src="gloss_l1.js"></script><script src="engine.js"></script><script src="look_labels.js"></script><script src="look.js"></script><script src="demo.js"></script><script src="demo_lines.js"></script><script src="more.js"></script><script src="tbcl.js"></script><script src="grammar.js"></script><script src="gloss.js"></script><script src="advice.js"></script><script src="sheet.js"></script><script src="sheetcss.js"></script><script src="vendor/qrcode.js"></script><script src="classnet.js"></script><script src="classview.js"></script><script src="app.js"></script>
 </body></html>
