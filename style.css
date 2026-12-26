@@ -787,3 +787,16 @@ details[open]>summary::before{content:'－'}
 /* 說明頁最上面：操作說明與設計理念的入口 */
 .docs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:20px 0 36px}.docs a{display:block;border:1.5px solid var(--brand);border-radius:8px;padding:16px 20px;color:var(--ink);text-decoration:none;background:var(--panel)}.docs a:hover{background:var(--soft)}.docs b{display:block;font:900 21px/1.5 var(--serif);color:var(--brand)}
 @media (max-width:640px){.docs{grid-template-columns:minmax(0,1fr)}}
+/* 兩種級別的版本（A 版／B 版） */
+.verb{margin:14px 0 18px}.verb p{margin:8px 0 0}
+.verb.off{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;border:1.5px dashed var(--brand);border-radius:6px;padding:10px 16px}.verb.off b{margin-right:.5em}
+.vers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));max-width:560px;border:1.5px solid var(--brand);border-radius:6px;overflow:hidden}
+.verb .vers button{display:grid;grid-template-columns:auto 1fr;gap:0 12px;align-items:center;text-align:left;border:0;border-radius:0;margin:0;padding:10px 18px;min-height:64px}
+.vers b{font:900 24px/1.2 var(--serif);grid-row:1/3}.vers span{font-size:17px;line-height:1.4}.vers small,.vers [aria-pressed=true] small{font-size:15px;line-height:1.4;color:inherit}
+.verb .verl{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:12px}
+.vtag{font:700 16px/1 var(--sans);border:1.5px solid var(--brand);color:var(--brand);border-radius:4px;padding:3px 8px;vertical-align:middle;letter-spacing:0}
+/* 每句看得懂的比例：綠色是級別以內的詞，金色是還沒學的詞 */
+.cov{display:flex;align-items:center;gap:8px;font-size:15px;line-height:1.5;color:var(--mute);margin-top:2px}.cov b{color:var(--ink);font-variant-numeric:tabular-nums;min-width:3em;text-align:right}
+.cov i{flex:none;width:92px;height:9px;border-radius:2px;background:linear-gradient(to right,var(--brand) var(--p),var(--gold) var(--p))}
+.tvls li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center}.tvls .tvt,.tvls .tvw{grid-column:1/-1}.tvls .tvw:empty{display:none}.tvls .cov{order:1;margin:0}.tvls .tvb{order:2;margin:0;grid-column:2}.tvls .tvw{order:3}
+@media (max-width:640px){.tvls .cov{flex-wrap:wrap}.cov i{width:64px}}

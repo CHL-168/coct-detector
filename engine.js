@@ -492,15 +492,29 @@
   }
   /* 用詞表檢查文字：切成詞表裡的詞，列出超過學生級別的詞與詞表沒有的字 */
   const tierOf = (l, max) => (l == null ? 'ask' : l <= max ? 'known' : l === max + 1 && max < 7 ? 'target' : 'hard');
-  const PLAIN = { 後面: 1, 上面: 1, 下面: 1, 裡面: 1, 左邊: 1, 哪些: 1, 這些: 1, 那些: 1, 兩個: 1, 這個: 1, 那個: 1, 一個: 1, 了: 1, 第: 1, 不要: 1, 是不是: 1, 一看: 1, 一說: 1, 一換: 3, 這樣: 2, 怎麼了: 1, 幾種: 2, 看看: 1, 想想: 1, 試試: 2, 書面語: 0, 口語: 0, 紅色: 2, 藍色: 2, 新詞: 3, 每個: 1, 一些: 1, 句子: 1, 裡: 1 };
-  function over(text, opt, skip = []) {
-    const tb = opt.tbcl || new Map(), max = opt.level || 7, out = [], miss = [];
+  /* 詞表沒收、或詞表收的是另一個意思的基本詞（例如助詞「著」：詞表的「著」是動詞、第 6 級） */
+  const PLAIN = { 後面: 1, 上面: 1, 下面: 1, 裡面: 1, 左邊: 1, 哪些: 1, 這些: 1, 那些: 1, 兩個: 1, 這個: 1, 那個: 1, 一個: 1, 了: 1, 著: 1, 第: 1, 不要: 1, 是不是: 1, 一看: 1, 一說: 1, 一換: 3, 這樣: 2, 怎麼了: 1, 幾種: 2, 看看: 1, 想想: 1, 試試: 2, 書面語: 0, 口語: 0, 紅色: 2, 藍色: 2, 新詞: 3, 每個: 1, 一些: 1, 句子: 1, 裡: 1 };
+  /* 切成詞表裡的詞，依原文順序傳回 [詞, 級別]；詞表沒有的字，級別是 null */
+  function cutTB(text, opt, skip = []) {
+    const tb = opt.tbcl || new Map(), res = [];
     for (const run of String(text).replace(/「[^」]*」/g, opt.quoted ? (x) => x.slice(1, -1) : '｜').match(/[\u3400-\u9fff]+/g) || []) {
-      const n = run.length, best = [[0, null]]; const L = (w) => (skip.includes(w) ? 0 : w in PLAIN ? PLAIN[w] : tb.get(w));
+      const n = run.length, best = [[0, null]], part = []; const L = (w) => (skip.includes(w) ? 0 : w in PLAIN ? PLAIN[w] : tb.get(w));
       for (let i = 1; i <= n; i++) { best[i] = [best[i - 1][0] + 4, i - 1, run[i - 1], null]; for (let k = 1; k <= Math.min(7, i); k++) { const w = run.slice(i - k, i), l = L(w); if (l == null) continue; const c = best[i - k][0] + 1 + l * .02; if (c < best[i][0]) best[i] = [c, i - k, w, l]; } }
-      for (let i = n; i > 0; i = best[i][1]) { const [, , w, l] = best[i]; if (l == null) miss.push(w); else if (l > max) out.push(w + '\t' + l); }
+      for (let i = n; i > 0; i = best[i][1]) part.unshift([best[i][2], best[i][3]]);
+      res.push(...part);
     }
-    return { over: [...new Set(out)].map((x) => { const [w, l] = x.split('\t'); return { w, level: +l }; }), miss: [...new Set(miss)] };
+    return res;
+  }
+  function over(text, opt, skip = []) {
+    const max = opt.level || 7, ws = cutTB(text, opt, skip), out = new Map(), miss = new Set();
+    for (const [w, l] of ws) { if (l == null) miss.add(w); else if (l > max) out.set(w, l); }
+    return { over: [...out].map(([w, level]) => ({ w, level })), miss: [...miss] };
+  }
+  /* 看得懂的比例（估計）：級別以內的詞數 ÷ 全句詞數。重複的詞每次都算；目標詞算看得懂；詞表沒有的詞算不在級別以內。
+     無條件捨去，有一個難詞就不會顯示 100%。只給教師看 */
+  function cover(text, opt, skip = []) {
+    const max = opt.level || 7, ws = cutTB(String(text).replace(/〔…〕/g, '，'), { ...opt, quoted: 1 }, skip), ok = ws.filter(([, l]) => l != null && l <= max).length;
+    return { n: ws.length, ok, pct: ws.length ? Math.floor(100 * ok / ws.length) : null };
   }
   /* 給學生的回饋：預測題的答案來自語料比率；差距不明顯的不出題 */
   /* 一個詞在兩個目標詞附近的出現比率（每次）；統計裡沒有就回傳 null */
@@ -1029,6 +1043,6 @@
     return [`# 「${d.words.join('」和「')}」AI 語料分析結果`, '', `## 核心語義／語用差異`, r.core.semantic, r.core.pragmatic, '', `## 顯著搭配詞與詞性對照`, `「${d.words[0]}」較突出：${r.collocations.a.join('、') || '（無）'}`, `「${d.words[1]}」較突出：${r.collocations.b.join('、') || '（無）'}`, ...r.collocations.pos.map((x) => `${x.name}：${d.words[0]} ${x.pct[0]}%、${d.words[1]} ${x.pct[1]}%`), '', `## TBCL 詞彙／語法分級摘要`, r.tbcl.summary, ...r.tbcl.vocab.map((x) => `- ${x.w}${x.level ? `（第 ${x.level} 級）` : ''}`), ...r.tbcl.grammar.map((x) => `- ${x.name}（第 ${x.level} 級）`), '', `## 學習者常見混淆點與教學建議`, ...r.confusion.map((x, i) => `${i + 1}. ${x.point}${x.teach && x.teach !== x.point ? `｜建議：${x.teach}` : ''}`), '', r.note].join('\n');
   }
   const G2 = (a, na, b, nb) => G(a, na, b, nb), log2ratio = (a, na, b, nb) => Math.log2(((a || 0.5) / na) / ((b || 0.5) / nb));
-  const api = { quizOf, rateOf, mergeAI, remapRefs, allot, support, DIM_C, diffDims, dimLabel, diffPoints, G2, log2ratio, tierOf, FORMULA_OPEN, formulaQuery, tidySlots, reviseSpec, parseFormula, lineIssues, snippet, validateSpec, parseFrame, frameQuery, frameText, parseRequest, queries, slotQuery, checkQuery, parseColloc, parseBreakdown, parseConcordance, corpusOf, concSampler, sentenceOf, exampleCandidates, collocContext, segment, guide, reference, cues, tagged, tagLine, lineCount, mergeCorpora, fromBreakdown, fromPasted, fromCollocSets, fromPastedSingle, singleReport, corpusCredit, CORPORA, measure, analyse, worksheet, scaffold, sign, status, merged, adopted, record, aiPrompt, readAI, loadAdvice, quiz, feedback, sheetData, over, summary, evidence, outline, digestPrompt, readDigest, verify, fromAdvice, digestText, digestRecord, STEPS, DDL_STAGES, analysisReport, ddlFromAnalysis, analysisText, credit, r1 };
+  const api = { cover, quizOf, rateOf, mergeAI, remapRefs, allot, support, DIM_C, diffDims, dimLabel, diffPoints, G2, log2ratio, tierOf, FORMULA_OPEN, formulaQuery, tidySlots, reviseSpec, parseFormula, lineIssues, snippet, validateSpec, parseFrame, frameQuery, frameText, parseRequest, queries, slotQuery, checkQuery, parseColloc, parseBreakdown, parseConcordance, corpusOf, concSampler, sentenceOf, exampleCandidates, collocContext, segment, guide, reference, cues, tagged, tagLine, lineCount, mergeCorpora, fromBreakdown, fromPasted, fromCollocSets, fromPastedSingle, singleReport, corpusCredit, CORPORA, measure, analyse, worksheet, scaffold, sign, status, merged, adopted, record, aiPrompt, readAI, loadAdvice, quiz, feedback, sheetData, over, summary, evidence, outline, digestPrompt, readDigest, verify, fromAdvice, digestText, digestRecord, STEPS, DDL_STAGES, analysisReport, ddlFromAnalysis, analysisText, credit, r1 };
   g.Obs = api; if (typeof module !== 'undefined') module.exports = api;
 })(globalThis);
