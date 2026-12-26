@@ -46,7 +46,7 @@ t('示範學習單句子標示為自編，不是 COCT 原句', () => {
   const src = read('demo_lines.js');
   A(src.includes('自編的句子，不是 COCT 語料原文'));
   const html = read('index.html');
-  A(html.includes('教師自編的教學示例'));
+  A(html.includes('AI 草擬的教學示例') && !html.includes('教師自編'), '示範句由 AI 草擬，畫面要照實寫');
 });
 
 t('網站根目錄不再公開 eval.html', () => {
