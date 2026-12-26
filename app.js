@@ -1167,6 +1167,8 @@ if (window.SB_SESSION) pull();
 const GO = 'coct-go';
 ['signin', 'gate-in'].forEach((id) => $(id).addEventListener('click', () => { try { sessionStorage.setItem(GO, 'query'); } catch { /* 略過 */ } }));
 $('gate-tour').onclick = () => toTour();
+/* 說明頁最上面的入口 */
+document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-door]'); if (b) { $(b.dataset.door === 'tour' ? 'f-tour' : 'f-query').click(); scrollTo(0, 0); } });
 /* 登入回來，直接接到「開始查詢」 */
 const backIn = () => { let g; try { g = sessionStorage.getItem(GO); sessionStorage.removeItem(GO); } catch { /* 略過 */ } if (g === 'query') toMine(); else wz(); };
 window.addEventListener('sb-ready', backIn);

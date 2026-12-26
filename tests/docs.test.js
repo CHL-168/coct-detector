@@ -19,4 +19,15 @@ for (const f of ['guide.html', 'design.html']) {
   }
   const lv = { 健康: 2, 心情: 3, 幸福: 4, 追求: 4, 時光: 5 }; for (const w in lv) A.equal(T.get(w), lv[w], w);
   A(read('design.html').includes(T.size.toLocaleString('en-US')), '詞表詞數'); }
+/* 互動圖表：每個詞的級別和引擎一致；按鈕和內容一樣多；操作說明每一站都有圖 */
+for (const f of ['index.html', 'design.html']) {
+  const h = read(f), li = [...h.matchAll(/<li><span>((?:<span data-w="\d">[^<]+<\/span>[，。]?)+)<\/span>/g)]; A.equal(li.length, 3, f);
+  for (const [, s] of li) for (const part of s.split(/[，。]/).filter(Boolean)) {
+    const w = [...part.matchAll(/data-w="(\d)">([^<]+)</g)].map((m) => [m[2], +m[1]]);
+    A.deepEqual(O.cutTB(w.map((x) => x[0]).join(''), { tbcl: T }, ['高興', '快樂']).map((x) => [...x]), w, part);
+  }
+  A.equal((h.match(/ data-t[ >]/g) || []).length, (h.match(/ data-pn[ >]/g) || []).length, f + ' 分頁數');
+  A(h.includes('info.css') && h.includes('info.js'));
+}
+{ const h = read('guide.html'), n = (h.match(/ data-t>/g) || []).length, s = [...h.matchAll(/data-s="(\d)"/g)].map((m) => +m[1]); A.equal(n, 7); A.deepEqual([...new Set(s)], [0, 1, 2, 3, 4, 5, 6]); }
 console.log('說明頁檢查通過');

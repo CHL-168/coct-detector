@@ -192,8 +192,7 @@ footer{border-top:1.5px solid var(--line);font-size:16px;color:var(--mute)}
 .nw dd{margin:0;font-size:17px}
 #rec{white-space:pre-wrap;background:var(--soft);padding:18px;font-size:16px;line-height:1.6;border-radius:8px}
 #record h2{margin-bottom:8px}
-#help h2{margin:28px 0 8px}#help h2:first-child{margin-top:0}
-#help ol{padding-left:1.4em}
+
 
 /* ── 學生學習單：每個學習階段是一頁，像一張放在桌上的紙 ── */
 #student{background:var(--soft)}
@@ -784,9 +783,6 @@ details[open]>summary::before{content:'－'}
 /* 手機：例句不左右捲動。前後文各自換行，目標詞固定在正中間一欄 */
 @media (max-width:640px){.kx{overflow-x:visible}.kx table{width:100%;table-layout:fixed;white-space:normal;font-size:19px}
 .kx td{padding:8px 5px;line-height:1.6}.kx tr:has(ruby) td{line-height:2.1}.kx td.no{width:2.6em;font-size:14px;white-space:normal;padding-inline:0 2px}.kx td.k{width:3.6em;padding-inline:4px;white-space:nowrap}.kx td.rg{display:none}}
-/* 說明頁最上面：操作說明與設計理念的入口 */
-.docs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:20px 0 36px}.docs a{display:block;border:1.5px solid var(--brand);border-radius:8px;padding:16px 20px;color:var(--ink);text-decoration:none;background:var(--panel)}.docs a:hover{background:var(--soft)}.docs b{display:block;font:900 21px/1.5 var(--serif);color:var(--brand)}
-@media (max-width:640px){.docs{grid-template-columns:minmax(0,1fr)}}
 /* 兩種級別的版本（A 版／B 版） */
 .verb{margin:14px 0 18px}.verb p{margin:8px 0 0}
 .verb.off{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;border:1.5px dashed var(--brand);border-radius:6px;padding:10px 16px}.verb.off b{margin-right:.5em}

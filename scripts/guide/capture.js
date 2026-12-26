@@ -1,6 +1,6 @@
 /* 操作說明的畫面：用示範資料（自編句）走一遍網站，拍下每一步，並算出圖上編號的位置。
    不連線後台：登入、班級代碼和學生答案都是模擬的。介面改版後重跑一次就能更新圖片。
-   用法：node scripts/guide/capture.js 輸出資料夾 [只拍其中一組：home|query|result|ddl|class] */
+   用法：node scripts/guide/capture.js 輸出資料夾 [只拍其中一組：home|query|result|ddl|two|class] */
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
 const R = path.resolve(__dirname, '../..'), OUT = path.resolve(process.argv[2] || 'shots'), ONLY = process.argv[3];
 fs.mkdirSync(OUT, { recursive: true });
@@ -65,12 +65,11 @@ const file = (name, t) => ({ name, mimeType: 'text/plain', buffer: Buffer.from(t
 const JOBS = {
   async home(b) {
     const p = await open(await context(b), 'index.html', false);
-    await shot(p, 'home', ['#top', '#wz'], ['#f-tour', '#f-query', '#f-ddl', '#f-help', '#signin', '#wz .cur button'], { pad: 0 });
-    const q = await open(await context(b, { viewport: { width: 620, height: 700 } }), 'login.html', false); await shot(q, 'login', ['main'], ['#email', '#password', '#loginForm .go'], { pad: 12 });
+    await shot(p, 'home', ['#top', '#wz'], ['#f-tour', '#f-query', '#f-ddl', '#wz .cur button'], { pad: 0 });
   },
   async query(b) {
     const p = await open(await context(b)); await p.click('#f-query'); await p.fill('#req', '我想比較「高興」和「快樂」有什麼不同'); await p.click('#say .go'); await wait(p, 700);
-    await shot(p, 'ask', ['#s1 h2', '#req', '#s1 .confirmrow'], ['#req', '#mic', '#say .go', '#plan', '#ok'], { pad: 14 });
+    await shot(p, 'ask', ['#s1 h2', '#req', '#s1 .confirmrow'], ['#req', '#say .go', '#plan', '#ok'], { pad: 14 });
     await p.click('#ok'); await wait(p, 400); await wz(p, 2);
     await shot(p, 'cqp', ['#s2 h2', '#qs .coct-guide > p a.go'], ['#qs button', '#qs .need', '#qs .coct-guide > p a.go'], { pad: 14 });
     console.log('步驟 2：', (await p.$$eval('#s2 button, #s2 a', (x) => x.filter((y) => y.offsetParent).map((y) => y.className + '|' + y.textContent.trim()))).join(' ; '));
@@ -78,22 +77,19 @@ const JOBS = {
     /* 瀏覽器自己的按鈕文字跟著系統語言，換成中文介面會看到的樣子 */
     await p.evaluate(() => { const f = document.querySelector('#bf'); f.style.display = 'none'; f.insertAdjacentHTML('afterend', '<span style="font-size:15px"><span style="border:1px solid #767676;border-radius:3px;background:#efefef;padding:2px 8px">選擇檔案</span> 4 個檔案</span>'); });
     console.log('匯入：', (await p.textContent('#chk')).replace(/\s+/g, ' ').slice(0, 300));
-    await shot(p, 'files', ['#s3 h2', '#run'], ['#s3 a.go', '#bulk', '#chk', '#run'], { pad: 14 });
+    await shot(p, 'files', ['#s3 h2', '#run'], ['#bulk', '#chk', '#run'], { pad: 14 });
   },
   async result(b) {
     const p = await open(await context(b)); await wz(p, 4);
     await p.addStyleTag({ content: '#wdiff [data-lv2]{margin-left:8px}#dfgo{margin-left:20px!important}' });
     await shot(p, 'diff', ['#wdiff'], ['#wdiff [data-dfp]', ['#wdiff .supl li', 0], ['#wdiff .supl', 1]], { pad: 14, max: 590 });
-    await shot(p, 'diffgo', ['#wdiff label:has([data-lv2]), #wdiff [data-lv2]', '#dfgo'], ['#wdiff [data-lv2]', '#dfgo'], { pad: 14 });
     await p.evaluate(() => { document.querySelector('#w4more').open = true; document.querySelector('[data-sub="1"]').click(); }); await wait(p, 400);
     await shot(p, 'more', ['#w4more'], ['[data-sub="1"]', '[data-sub="2"]', '[data-sub="3"]', '[data-sub="4"]'], { pad: 14 });
   },
   async ddl(b) {
     const p = await open(await context(b, { viewport: { width: 1200, height: 720 } }), 'index.html', false); await wz(p, 4); await p.click('#dfgo'); await wait(p, 900);
     await p.addStyleTag({ content: '.tvd{position:static!important}' });
-    await shot(p, 'check', ['#t-teacher', '.tvn', '#sub'], [':has(> #t-teacher)', 'select', '.tvn'], { pad: 10, max: 610 });
-    await shot(p, 'pick', ['.tvls', '#tvprev'], ['.tvls li', '.tvls li:nth-child(2) small.wa', ['.tvls [data-swap]', 2], '#tvprev'], { pad: 46, max: 590 });
-    await shot(p, 'decide', ['.tvd'], ['[data-okn]', '[data-non]'], { pad: 10 });
+    await shot(p, 'pick', ['.tvls', '#tvprev'], ['.tvls li', ['.tvls .cov', 1], ['.tvls [data-swap]', 2], '#tvprev'], { pad: 46, max: 590 });
     for (let i = 0; i < 5; i++) { const k = await p.$('[data-okn]'); if (!k) break; await k.click(); await wait(p, 250); }
     const pop = p.context().waitForEvent('page', { timeout: 1500 }).catch(() => null), before = p.url();
     await p.click('.next [data-projsheet]'); const q = (await pop) || p; await wait(q, 700);
@@ -103,6 +99,11 @@ const JOBS = {
     if (q === p) { await p.keyboard.press('Escape'); await wait(p, 400); } else await q.close();
     await shot(p, 'done', ['.next'], ['.next [data-nx="prev"]', '.next [data-projsheet]', ['.next [data-nx]', 1], ['.next [data-nx]', 2]], { pad: 12 });
   },
+  async two(b) {
+    const p = await open(await context(b), 'index.html', false); await wz(p, 4); await p.click('#dfgo'); await wait(p, 900);
+    await p.addStyleTag({ content: '.tvd{position:static!important}#tl .verl{margin-top:34px!important}' }); await p.click('#tl [data-two]'); await wait(p, 900);
+    await shot(p, 'two', ['#tl .verb'], [['#tl [data-ver]', 0], ['#tl [data-ver]', 1], '#tl [data-vlv]'], { pad: 14 });
+  },
   async class(b) {
     const c = await context(b), p = await open(c); await wz(p, 4); await p.click('#dfgo'); await wait(p, 1200);
     for (let i = 0; i < 5; i++) { const k = await p.$('[data-okn]'); if (!k) break; await k.click(); await wait(p, 250); }
@@ -110,7 +111,7 @@ const JOBS = {
     await p.addStyleTag({ content: '.clsi [data-cdue],.clsi [data-cans]{margin-left:36px!important}' }); /* 留位置放編號 */
     /* 示範代碼不能真的打開，QR code 蓋成示意圖 */
     await p.evaluate(() => { const q = document.querySelector('.clsi .qr'); q.style.cssText = 'position:relative;align-self:start;height:max-content'; q.insertAdjacentHTML('beforeend', '<b style="position:absolute;inset:0;margin:auto;width:64px;height:34px;display:grid;place-items:center;background:#1f4e3d;color:#fff;border-radius:6px;font-size:17px">示意</b>'); });
-    await shot(p, 'send', ['.clsi'], ['.clsi .qr', '.clsi a', '.clsi [data-cdue]', '.clsi [data-cans]', '.clsi [data-cproj]', '.clsi [data-cmsg]'], { pad: 12 });
+    await shot(p, 'send', ['.clsi'], ['.clsi .qr', '.clsi [data-cdue]', '.clsi [data-cans]', '.clsi [data-cproj]'], { pad: 12 });
     const sc = await context(b, { viewport: { width: 390, height: 760 }, isMobile: true, hasTouch: true }), s = await open(sc, 's.html?c=' + CODE, false); await wait(s, 700);
     await s.addStyleTag({ content: 'header,#due{display:none!important}' });
     const seen = {}, stage = () => s.$eval('.rail [aria-current]', (x) => x.textContent.trim()).catch(() => '用一用');
@@ -137,7 +138,7 @@ const JOBS = {
     const ex = [['7 號', ['因為一件事，心情很好用「高興」。', '「高興」前面常常有「很」「真」。', '「高興」後面可以接「地」和「得」。']], ['小雨', ['「快樂」可以說很長的時間，「高興」是那個時候的感覺。', '兩個詞前面都可以用「很」。', '「快樂的」後面是名詞。']]];
     const one = DB.ans[0]; one.summary.items.forEach((x, i) => { x.rule = ['聽到好消息用「高興」，說生活用「快樂」。', '「很高興」比較多。', '「高興地」說動作，「快樂的」說名詞。'][i] || x.rule; });
     ex.forEach(([name, rules], k) => { const y = JSON.parse(JSON.stringify(one)); y.name = name; y.token = 't' + k; y.summary.items.forEach((x, i) => { x.rule = rules[i]; x.ok = Math.max(0, (x.done || 3) - k); }); DB.ans.push(y); });
-    await p.click('[data-cans]'); await wait(p, 900); await shot(p, 'answers', ['#answers'], [], { pad: 0, max: 900 });
+    await p.click('[data-cans]'); await wait(p, 900); await shot(p, 'answers', ['#answers'], [], { pad: 0, max: 610 });
     console.log('答案頁按鈕：', (await p.$$eval('#answers button', (x) => x.map((y) => y.id + '|' + y.textContent.trim()))).join(' ; '));
   },
 };
