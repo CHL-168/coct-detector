@@ -363,7 +363,7 @@
       const flip = top.filter((x) => x.ms.length > 1 && x.ms.every((m) => Math.abs(m.lr) > .3) && Math.sign(x.ms[0].lr) !== Math.sign(x.ms[1].lr)).map((x) => x.w);
       const names = top.map((x) => `「${x.w}」`).join('、'), right = L.win === 'right', w0 = top[0].w;
       out.push({
-        id: 'slot-' + k, type: '用法位置', grammar: points(top.map((x) => x.w)), words: top.map((x) => word(x.w)), skip, title: `${L.label}：${names}`, stitle: `${right ? '後面' : '前面'}的${names}`, score: st[0].g2, bars: bars(ms), unit: '每用 1,000 次，附近有幾次',
+        id: 'slot-' + k, type: '句法位置', grammar: points(top.map((x) => x.w)), words: top.map((x) => word(x.w)), skip, title: `${L.label}：${names}`, stitle: `${right ? '後面' : '前面'}的${names}`, score: st[0].g2, bars: bars(ms), unit: '每用 1,000 次，附近有幾次',
         look: [A, B].map((x) => ({ word: x, q: slotQuery(x, w0, main.win[L.win] ? L.win : 'both') })),
         ask: {
           see: `看一看句子。「${A}」和「${B}」${right ? '後面' : '前面'}常常是什麼詞？把它們找出來。`,
@@ -391,7 +391,7 @@
       if (!ms.length) continue;
       const names = ms.map((m) => `「${m.w}」`).join('、'), w0 = ms[0].w;
       out.push({
-        id: 'func-' + c.id, type: '虛詞', grammar: points(ms.map((m) => m.w)), words: ms.map((m) => word(m.w)), skip: [], title: `${c.name}：常一起出現的虛詞 ${names}`, stitle: `附近的${names}`, score: ms[0].g2, bars: bars(ms), unit: '每用 1,000 次，附近有幾次',
+        id: 'func-' + c.id, type: '虛詞搭配', grammar: points(ms.map((m) => m.w)), words: ms.map((m) => word(m.w)), skip: [], title: `${c.name}：常一起出現的虛詞 ${names}`, stitle: `附近的${names}`, score: ms[0].g2, bars: bars(ms), unit: '每用 1,000 次，附近有幾次',
         look: [A, B].map((x) => ({ word: x, q: slotQuery(x, w0, 'both') })),
         ask: {
           see: `看一看句子。「${A}」和「${B}」附近有沒有${names}？把它們畫出來。`,
@@ -409,7 +409,7 @@
       const tot = cs.map((c) => c.pos.map((p) => Object.values(p).reduce((s, x) => s + x, 0))), tags = new Set(cs.flatMap((c) => c.pos.flatMap(Object.keys)));
       const rows = [...tags].map((t) => ({ t, v: cs.map((c, i) => c.pos.map((p, j) => 100 * (p[t] || 0) / tot[i][j])) })).filter((x) => x.v.some((v) => Math.abs(v[0] - v[1]) >= 3) && POS[x.t]);
       if (rows.length) out.push({
-        id: 'pos', type: '詞類', grammar: rows.some((x) => x.t === 'VH' || x.t === 'VK') ? points(['的']) : [], words: [], skip: [], title: '兩個詞在句子裡的身分不同', stitle: '兩個詞在句子裡怎麼用', score: 45000, unit: '每用 100 次，有幾次這樣用',
+        id: 'pos', type: '詞類分布', grammar: rows.some((x) => x.t === 'VH' || x.t === 'VK') ? points(['的']) : [], words: [], skip: [], title: '兩個詞在句子裡的身分不同', stitle: '兩個詞在句子裡怎麼用', score: 45000, unit: '每用 100 次，有幾次這樣用',
         bars: rows.flatMap((x) => cs.map((c, i) => ({ label: `${c.name}｜${POS[x.t][1]}`, tag: x.t, v: x.v[i], less: [0, 0], pct: 1 }))),
         look: [A, B].flatMap((w) => rows.filter((x) => x.v[0][[A, B].indexOf(w)] >= 1).slice(0, 2).map((x) => ({ word: w, q: `[word="${w}" & pos="${x.t}"]` }))),
         ask: {
@@ -433,7 +433,7 @@
       const skip = [...rank.flatMap((x, i) => x.slice(0, 8).filter((m) => !good[i].includes(m)).map((m) => word(m.w, i))), ...[1, -1].flatMap((g, i) => all.filter((m) => m.lr * g > 0 && lv(m.w) === null).sort((x, y) => y.g2 - x.g2).slice(0, 4).map((m) => ({ w: m.w, level: null, tier: 'ask', side: i })))];
       if (pa.length < 3 || pb.length < 3) continue;
       out.push({
-        id: 'partners-' + c.id, type: '常見夥伴', grammar: points([...pa, ...pb].map((m) => m.w)), words: [pa, pb].flatMap((x, i) => x.map((m) => ({ w: m.w, level: lv(m.w), tier: tierOf(lv(m.w), max), side: i }))), skip, title: `${c.name}：各自常和哪些詞在一起`, stitle: cs.length > 1 ? `${c.name}：常常一起用的詞` : '兩個詞旁邊常常有哪些詞', score: 5e4 - out.length, hold: (good.flatMap((x) => x.filter((m) => lv(m.w) <= max).filter((m) => !pa.includes(m) && !pb.includes(m)).slice(0, 2)).map((m) => ({ w: m.w, corpus: m.corpus, v: m.rate, less: m.obs.map((o) => o == null) }))), groups: [pa, pb].map((x, i) => ({ word: d.words[i], items: x.map((m) => ({ w: m.w, level: lv(m.w), n: m.obs[i] })) })),
+        id: 'partners-' + c.id, type: '高頻搭配', grammar: points([...pa, ...pb].map((m) => m.w)), words: [pa, pb].flatMap((x, i) => x.map((m) => ({ w: m.w, level: lv(m.w), tier: tierOf(lv(m.w), max), side: i }))), skip, title: `${c.name}：各自常和哪些詞在一起`, stitle: cs.length > 1 ? `${c.name}：常常一起用的詞` : '兩個詞旁邊常常有哪些詞', score: 5e4 - out.length, hold: (good.flatMap((x) => x.filter((m) => lv(m.w) <= max).filter((m) => !pa.includes(m) && !pb.includes(m)).slice(0, 2)).map((m) => ({ w: m.w, corpus: m.corpus, v: m.rate, less: m.obs.map((o) => o == null) }))), groups: [pa, pb].map((x, i) => ({ word: d.words[i], items: x.map((m) => ({ w: m.w, level: lv(m.w), n: m.obs[i] })) })),
         look: [[A, pa[0].w], [B, pb[0].w]].map(([x, y]) => ({ word: x, q: slotQuery(x, y, 'both') })),
         ask: {
           see: `讀一讀兩個詞的句子，看看它們旁邊常有哪些詞。不懂的詞，可以點一下。`,
@@ -442,14 +442,14 @@
           test: `從「${B}」那邊選一個詞，和「${A}」放在一起。你找得到這樣的句子嗎？找不到，就是不能說嗎？`,
         },
         teach: [pa, pb].map((x, i) => `「${d.words[i]}」較突出：${x.map((m) => `${m.w}（${m.obs[i].toLocaleString()} 次）`).join('、')}`),
-        care: c.id === 'da_spoken' ? ['口語語料含節目內容，開場、訪談等固定說法可能偏多。'] : ['這裡只比較兩個詞的差異；兩個詞都常搭配的詞，列在「相同之處」。'],
+        care: c.id === 'da_spoken' ? ['口語語料含節目內容，開場、訪談等固定說法可能偏多。'] : ['這裡只比較兩個詞的差異；兩個詞都常搭配的詞，列在「詞彙用法」。'],
       });
     }
 
     /* 四、兩個詞都可以：近義之處 */
     const both = cs.flatMap((c) => [...content(c), ...['feel', 'cause', 'degree'].flatMap((k) => LEX[k].words.filter((w) => !d.words.includes(w)).map((w) => measure(c, LEX[k].win, w, d.minFreq)).filter(Boolean))]).filter((m) => tier(m.w) === 'known' && m.obs.every((x) => x >= 20) && Math.abs(m.lr) < .9).sort((x, y) => Math.min(...y.rate) - Math.min(...x.rate)).filter((m, i, a) => a.findIndex((z) => z.w === m.w) === i).slice(0, 3);
     if (both.length) out.push({
-      id: 'shared', type: '相同之處', grammar: points(both.map((m) => m.w)), words: both.map((m) => word(m.w)), skip: [], stitle: '哪些詞跟兩個詞都一起用？', title: `兩個詞都常見：${[...new Set(both.map((m) => `「${m.w}」`))].join('、')}`, score: 4e4, bars: bars(both), unit: '每用 1,000 次，附近有幾次',
+      id: 'shared', type: '詞彙用法', grammar: points(both.map((m) => m.w)), words: both.map((m) => word(m.w)), skip: [], stitle: '哪些詞跟兩個詞都一起用？', title: `兩個詞都常見：${[...new Set(both.map((m) => `「${m.w}」`))].join('、')}`, score: 4e4, bars: bars(both), unit: '每用 1,000 次，附近有幾次',
       look: [A, B].map((x) => ({ word: x, q: slotQuery(x, both[0].w, 'left') })),
       ask: {
         see: `找一找，哪些詞跟兩個詞都一起用？每個詞找兩個句子，寫下來。`,
@@ -465,7 +465,7 @@
       const x = cs[0], y = cs[1];
       const only = content(y).filter((m) => strong(m) && tier(m.w) === 'known').map((m) => ({ m, o: measure(x, 'both', m.w, d.minFreq), i: m.lr > 0 ? 0 : 1 })).filter((z) => !z.o || z.m.rate[z.i] / Math.max(z.o.rate[z.i], .01) >= 4).sort((p, q) => q.m.g2 - p.m.g2).slice(0, 4);
       out.push({
-        id: 'register', type: '語體', grammar: [], words: [], skip: [], title: '在文章裡和說話時，一樣常見嗎', stitle: '寫和說話的時候，一樣常用嗎', score: 3e4, unit: '每 100 萬個詞裡有幾次',
+        id: 'register', type: '語體分布', grammar: [], words: [], skip: [], title: '在文章裡和說話時，一樣常見嗎', stitle: '寫和說話的時候，一樣常用嗎', score: 3e4, unit: '每 100 萬個詞裡有幾次',
         bars: cs.map((c) => ({ label: c.name, v: c.perMillion, less: [0, 0] })),
         look: only.slice(0, 2).map((z) => ({ word: d.words[z.i], q: slotQuery(d.words[z.i], z.m.w, 'both') })),
         ask: {
@@ -509,8 +509,8 @@
     for (const x of src) {
       const k = x.w + x.corpus, lr = Math.log2((x.v[0] || .01) / (x.v[1] || .01)), a = lr >= 1 ? 0 : lr <= -1 ? 1 : Math.abs(lr) < .6 ? 2 : -1; if (a < 0 || seen.has(k)) continue; seen.add(k);
       const f = (i) => `${x.less[i] ? '不到' : '大概'} ${x.pct ? x.v[i].toFixed(1) : r1(x.v[i])} 次`;
-      out.push({ w: x.w, n: `${x.corpus}${p.type === '語體' ? '' : `的「${x.w}」`}：「${d.words[0]}」${f(0)}，「${d.words[1]}」${f(1)}`, q: p.type === '語體' ? `在${x.corpus}裡，哪一個詞比較常用？` : x.pct ? `你覺得哪一個詞比較常這樣用：${x.w}？` : `你覺得哪一個詞比較常和「${x.w}」一起用？`, a,
-        why: `${x.corpus}：「${d.words[0]}」${f(0)}，「${d.words[1]}」${f(1)}（${x.pct ? '每用 100 次' : p.type === '語體' ? '每 100 萬個詞裡' : '每用 1,000 次'}）。` });
+      out.push({ w: x.w, n: `${x.corpus}${p.type === '語體分布' ? '' : `的「${x.w}」`}：「${d.words[0]}」${f(0)}，「${d.words[1]}」${f(1)}`, q: p.type === '語體分布' ? `在${x.corpus}裡，哪一個詞比較常用？` : x.pct ? `你覺得哪一個詞比較常這樣用：${x.w}？` : `你覺得哪一個詞比較常和「${x.w}」一起用？`, a,
+        why: `${x.corpus}：「${d.words[0]}」${f(0)}，「${d.words[1]}」${f(1)}（${x.pct ? '每用 100 次' : p.type === '語體分布' ? '每 100 萬個詞裡' : '每用 1,000 次'}）。` });
       if (out.length >= (p.hold && p.hold.length ? 4 : 3)) break;
     }
     return out;
@@ -518,11 +518,11 @@
   function feedback(d, p) {
     const [A, B] = d.words, end = '這是說哪一個比較常用，不是說另一個一定不對。';
     if (p.groups) return `「${A}」比較常和${p.groups[0].items.slice(0, 5).map((x) => `「${x.w}」`).join('')}一起用；「${B}」比較常和${p.groups[1].items.slice(0, 5).map((x) => `「${x.w}」`).join('')}一起用。你分的和別人不一樣也可以，請用句子說一說為什麼。`;
-    if (p.type === '相同之處') return `這些詞和「${A}」「${B}」都常一起用，所以只看這些詞，不知道兩個詞有什麼不同。請再看一看整個句子的意思。`;
-    const t = quiz(d, p).filter((x) => x.a < 2).map((x) => x.n); if (p.type === '語體' && !t.length) return '寫和說話的時候，兩個詞的多少差不多。所以要再看一看，它們常和什麼詞一起用。'; return (t.length ? `${t.join('；')}。` : '') + end;
+    if (p.type === '詞彙用法') return `這些詞和「${A}」「${B}」都常一起用，所以只看這些詞，不知道兩個詞有什麼不同。請再看一看整個句子的意思。`;
+    const t = quiz(d, p).filter((x) => x.a < 2).map((x) => x.n); if (p.type === '語體分布' && !t.length) return '寫和說話的時候，兩個詞的多少差不多。所以要再看一看，它們常和什麼詞一起用。'; return (t.length ? `${t.join('；')}。` : '') + end;
   }
   /* 教師核對：rev[id] = { st:'ok'|'no', src, ask:{see..}, drop:[語法點 id], keep:[...], note } */
-  const sign = (p) => p.title + '|' + Object.values(p.ask).join('|');
+  const sign = (p) => (p.sig || p.title) + '|' + Object.values(p.ask).join('|');
   const status = (p, rev) => { const r = rev[p.id]; return !r || !r.st ? 'todo' : r.src !== sign(p) ? 'stale' : r.st; };
   /* 教師可改每個詞的用途與解釋；選「不放」的詞從學生的兩組詞中拿掉 */
   function fitWords(p, r, gloss = {}) {
@@ -702,7 +702,7 @@
   /* 每一題要學生找的詞（觀察詞），各偏向哪一個目標詞：0＝第一個詞，1＝第二個詞，2＝兩個都常見 */
   function cues(d, p) {
     if (p.groups) return p.groups.flatMap((g, i) => g.items.map((x) => ({ w: x.w, side: i })));
-    if (p.words && p.words.length && p.bars && p.bars.length) return [...new Set(p.words.map((x) => x.w))].map((w) => { const b = p.bars.filter((x) => x.label.split('｜')[1] === w), v = [0, 1].map((i) => b.reduce((a, x) => a + x.v[i], 0)); return { w, side: p.type === '相同之處' ? 2 : v[0] >= v[1] ? 0 : 1 }; });
+    if (p.words && p.words.length && p.bars && p.bars.length) return [...new Set(p.words.map((x) => x.w))].map((w) => { const b = p.bars.filter((x) => x.label.split('｜')[1] === w), v = [0, 1].map((i) => b.reduce((a, x) => a + x.v[i], 0)); return { w, side: p.type === '詞彙用法' ? 2 : v[0] >= v[1] ? 0 : 1 }; });
     if (p.words && p.words.length) return p.words.map((x) => ({ w: x.w, side: x.side == null ? 2 : x.side }));
     return [];
   }
@@ -728,12 +728,12 @@
   /* 參考說法：學生寫完自己的規則後才看到；不放統計數字。教師可改寫 */
   function reference(d, p, g) {
     const [A, B] = d.words, q = (ws) => ws.slice(0, 4).map((w) => `「${w}」`).join('、');
-    if (p.type === '相同之處') return `「${A}」和「${B}」${g ? `${g.where}都可以有${q(g.opts.map((x) => x.w))}` : '都可以和這些詞一起用'}。所以只看這些詞，看不出兩個詞的不同，要再看整個句子的意思。`;
+    if (p.type === '詞彙用法') return `「${A}」和「${B}」${g ? `${g.where}都可以有${q(g.opts.map((x) => x.w))}` : '都可以和這些詞一起用'}。所以只看這些詞，看不出兩個詞的不同，要再看整個句子的意思。`;
     if (!g || (!g.a.length && !g.b.length)) return `請老師依例句寫下參考說法。這是說哪一個比較常見，不是說另一個一定不能用。`;
     return [g.a.length ? `「${A}」的句子裡，${g.where}常有${q(g.a)}。` : '', g.b.length ? `「${B}」的句子裡，${g.where}常有${q(g.b)}。` : '', '這是說哪一個比較常見，不是說另一個一定不能用。'].join('');
   }
   /* 每個詞放幾句觀察句：簡單的 5 句，需要多觀察的 9 句（教師可改）；另放 3 句給「驗一驗」與最後的「用一用」 */
-  const many = (d, p, tb, r) => (r && r.many != null ? !!r.many : ['詞類', '虛詞'].includes(p.type) || d.words.some((w) => (tb && tb.get(w)) >= 4));
+  const many = (d, p, tb, r) => (r && r.many != null ? !!r.many : ['詞類分布', '虛詞搭配'].includes(p.type) || d.words.some((w) => (tb && tb.get(w)) >= 4));
   const lineCount = (d, p, tb, r) => (many(d, p, tb, r) ? 9 : 5);
   function sheetData(d, ps, rev, opt, sf) { return withPy(sheetDataRaw(d, ps, rev, opt, sf)); }
   /* 書面語與口語的夥伴題合併為一組，句子標註語料來源，學生在同一頁比較兩類語料 */

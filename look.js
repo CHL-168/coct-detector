@@ -46,7 +46,11 @@
 
   /* ── 共用：一列（Row）的格式，見設計文件第 8 節 ── */
   const PUNCT = /CATEGORY$/;
-  const mkRow = (dim, name, must, method, x) => ({ dim, name, must, method, seen: '', ev: { stats: [], lines: [] }, n: 0, conf: '資料不足', tagDep: false, limits: [], words: [], ...x });
+  /* 面向名稱（使用者 2026-12-26 定稿）。desc 是原本較長的說明，列在名稱下方，也用來比對改名前的採用紀錄 */
+  const NAMES = { A1: '右側環境', A2: '左側環境', A3: '搭配語義', A4: '句法分布', A5: '子類面向', A6: '用法分群', A7: '評價傾向', A8: '典型邊緣',
+    B1: '句法位置', B2: '詞類共現', B3: '常見句型', B4: '語法功能', B5: '例句反例', B6: '句類分布', B7: '多詞連用',
+    C1: '搭配對照', C2: '環境對比', C3: '虛詞對比', C4: '同框例句', C5: '評價對比', C6: '子類對比', C7: '混淆分析' };
+  const mkRow = (dim, desc, must, method, x) => ({ dim, name: NAMES[dim], desc, must, method, seen: '', ev: { stats: [], lines: [] }, n: 0, conf: '資料不足', tagDep: false, limits: [], words: [], ...x });
   const tagged = (rows) => (rows || []).filter((r) => r && r.tok);
   /* 以目標詞為中心重排：查詢項目裡目標詞之前的詞歸左側，之後的詞歸右側 */
   const focus = (rows, word) => (rows || []).map((r, i) => (r && r.tok ? { ...r, _i: i } : null)).filter(Boolean).map((r) => { const q = r.tok.q, k = q.findIndex((x) => x[0] === word); if (k < 0 || q.length === 1) return r; return { ...r, tok: { b: [...r.tok.b, ...q.slice(0, k)], q: [q[k]], a: [...q.slice(k + 1), ...r.tok.a] } }; });
@@ -324,7 +328,7 @@
     const rate = (k, i) => (nAB[i] ? 100 * k / nAB[i] : 0);
     const bars = two ? [...cue].map(([w, x]) => { const y = x || st.find((z) => z.w === w); return y && y.a != null ? { label: `本批例句｜${w}`, v: [rate(y.a, 0), rate(y.b, 1)], less: [false, false], pct: true } : null; }).filter(Boolean) : [];
     const X = two ? `「${words[0]}」和「${words[1]}」` : `「${words[0]}」`, d = DESC[row.dim] || row.name;
-    return { id: 'look-' + row.dim, type: row.name, title: row.name, stitle: row.name.replace(/（.*）/, ''),
+    return { id: 'look-' + row.dim, type: row.name, title: row.name, stitle: row.name, sig: row.desc,
       words: [...cue].map(([w, x]) => { const l = tb.get(w) || null; return { w, level: l, tier: O.tierOf ? O.tierOf(l, max) : 'ask', side: two ? sideOf(w, x) : 0 }; }),
       grammar: [], skip: [], unit: '本批例句裡，每 100 句有幾句', bars, look: cue.size && O.slotQuery ? words.map((x) => ({ word: x, q: O.slotQuery(x, [...cue.keys()][0], 'both') })) : [],
       ask: { see: `看一看句子。${X}${d}？把它們找出來。`, compare: two ? '兩個詞一樣嗎？哪裡不一樣？' : '哪些地方常出現？哪些地方很少出現？', infer: '你覺得為什麼會這樣？', test: '找一個和你的想法不一樣的句子。你的想法要改嗎？' },
@@ -402,6 +406,6 @@ ${data}`;
     return { words, note: '例句每詞隨機最多 1,000 句；統計只代表本次下載的樣本。' };
   }
 
-  const api = { classify, confidence, soften, subOf, mkRow, tally, rightEnv, leftEnv, colloc, frames, subtype, usageGroups, evalOne, typical, header, clausePos, coOccur, patterns, funcClues, sentType, chains, prefer, side, funcNear, funcPair, sameFrame, evalPair, confusion, checklist, preselect, useList, toPoint, labelRequest, applyLabels, setGroups, notePrompt };
+  const api = { NAMES, classify, confidence, soften, subOf, mkRow, tally, rightEnv, leftEnv, colloc, frames, subtype, usageGroups, evalOne, typical, header, clausePos, coOccur, patterns, funcClues, sentType, chains, prefer, side, funcNear, funcPair, sameFrame, evalPair, confusion, checklist, preselect, useList, toPoint, labelRequest, applyLabels, setGroups, notePrompt };
   g.Look = api; if (typeof module !== 'undefined') module.exports = api;
 })(globalThis);
