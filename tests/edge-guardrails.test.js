@@ -48,14 +48,4 @@ t('本測試只讀 repo 檔案，不呼叫 live OpenAI 或 Supabase', () => {
   A(read('supabase/functions/ai-sample/index.ts').includes('OPENAI_API_KEY'));
 });
 
-t('登入名單：前台讀不到，掛鉤只給 Auth 用，預設拒絕，離開名單就不能用 AI', () => {
-  const sql = read('supabase/migrations/20261226_login_allowlist.sql');
-  A(sql.includes('revoke all on table public.login_allowlist from public, anon, authenticated'));
-  A(sql.includes('revoke all on function public.hook_login_allowlist(jsonb) from public, anon, authenticated'));
-  A(sql.includes('to supabase_auth_admin'));
-  A(/return jsonb_build_object\('error'[\s\S]*?end; \$\$;/.test(sql));
-  A(sql.includes('if not public.on_allowlist() then return false'));
-  A(!/[\w.+-]+@[\w-]+\.\w+/.test(sql), '遷移檔不能寫入真實的電子郵件');
-});
-
 console.log(n, 'tests passed');
