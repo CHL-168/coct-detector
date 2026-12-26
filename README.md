@@ -48,7 +48,7 @@ node tests/formula.test.js .
 
 ## 後台
 
-- Supabase（免費方案）：資料表 `analyses`（核對紀錄）、`ai_usage`（既有 AI 用量）、`usage_limits`（每人每函式用量上限）。SQL 見 `supabase/migrations/`。`20261220_usage_limits.sql` 可重複執行；**合併本 repo 不會自動改動線上 Supabase**，需由管理者另行套用。
+- Supabase（免費方案）：資料表 `analyses`（核對紀錄）、`ai_usage`（既有 AI 用量）、`usage_limits`（每人每函式用量上限）。管理員的「使用狀況」頁（`admin.html`）讀 `admin_usage` 函式，只回傳次數與時間。SQL 見 `supabase/migrations/`。`20261220_usage_limits.sql` 可重複執行；**合併本 repo 不會自動改動線上 Supabase**，需由管理者另行套用。
 - 線上學習單：`class_sheets`（老師發出的學習單，6 碼代碼）、`class_answers`（學生交的答案，只有座號或暱稱）。學生不登入，只能經 `get_class_sheet`、`submit_class_answer` 兩個資料庫函式讀學習單、交答案；截止後由 `keepalive()` 刪除。學生頁是 `s.html`。QR code 用 vendor/qrcode.js（qrcode-generator 2.0.4，MIT）。
 - Edge Functions：`parse-request`、`select-examples`、`ai-sample`、`label-sentences`，皆需登入、只接受本站來源。次數上限可用環境變數調整，例如 `AI_SAMPLE_PER_MIN`、`AI_SAMPLE_PER_DAY`。
 - `parse-request` 的提示詞由 `coct/ai/PROMPT.md`、`FORMULAS.md` 產生 `prompt.ts`，部署時從 GitHub 固定 commit 載入；改提示詞後要更新 `index.ts` 裡的 commit 再部署。

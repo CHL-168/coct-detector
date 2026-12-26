@@ -29,6 +29,8 @@
           window.SB_SESSION = data.session;
           if (out) { out.hidden = false; out.onclick = async () => { await sb.auth.signOut({ scope: 'local' }); need ? toLogin() : location.reload(); }; }
           if (inn) inn.hidden = true;
+          /* 只決定要不要顯示連結；能不能看由資料庫檢查 */
+          const adm = document.getElementById('adminlink'); if (adm) adm.hidden = ((data.session.user || {}).app_metadata || {}).coct_role !== 'admin';
           window.dispatchEvent(new Event('sb-ready'));
         } else {
           if (inn && !window.claude) { inn.hidden = false; inn.href = (location.pathname.includes('/scripts/') ? '../../' : '') + 'login.html?next=' + encodeURIComponent(page); }

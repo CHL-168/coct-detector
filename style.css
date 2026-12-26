@@ -778,7 +778,8 @@ details[open]>summary::before{content:'－'}
 #gate .go{display:inline-flex;align-items:center;min-height:52px;padding:0 34px;font-size:20px;text-decoration:none}
 #face .acct,#face .acct:hover{display:inline-flex;align-items:center;min-height:44px;margin:2px 0;padding:0 18px;border:1.5px solid var(--brand);border-radius:4px;background:none;color:var(--brand);font-size:17px;font-weight:700;text-decoration:none}
 #face .acct:hover{background:var(--soft)}
-#face .acct[hidden]{display:none}
+#face .acct[hidden],#adminlink[hidden]{display:none}
+#adminlink{display:inline-flex;align-items:center;min-height:48px;padding:8px 0 5px;box-sizing:border-box;line-height:inherit;color:var(--brand);font-weight:700;font-size:18px;text-decoration:none;border-bottom:3px solid transparent}#adminlink:hover{border-bottom-color:var(--line)}
 @media (max-width:640px){#top{position:relative}#face{position:static}#face .acct,#face .acct:hover{position:absolute;top:16px;right:var(--side);margin:0}}
 /* 手機：例句不左右捲動。前後文各自換行，目標詞固定在正中間一欄 */
 @media (max-width:640px){.kx{overflow-x:visible}.kx table{width:100%;table-layout:fixed;white-space:normal;font-size:19px}
@@ -796,3 +797,4 @@ details[open]>summary::before{content:'－'}
 .cov i{flex:none;width:92px;height:9px;border-radius:2px;background:linear-gradient(to right,var(--brand) var(--p),var(--gold) var(--p))}
 .tvls li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center}.tvls .tvt,.tvls .tvw{grid-column:1/-1}.tvls .tvw:empty{display:none}.tvls .cov{order:1;margin:0}.tvls .tvb{order:2;margin:0;grid-column:2}.tvls .tvw{order:3}
 @media (max-width:640px){.tvls .cov{flex-wrap:wrap}.cov i{width:64px}}
+@media (max-width:640px){#face:has(#adminlink:not([hidden])){gap:4px 10px}#face:has(#adminlink:not([hidden])) :is(button:not(.acct),#adminlink){font-size:16px}}
