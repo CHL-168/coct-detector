@@ -742,3 +742,35 @@ table.look .lkn{display:block;white-space:nowrap;margin-top:3px}
 .tvn button,.htoc a,.w5pk,.opt,.cf,table.look .lkt{border-radius:4px}
 .tvn button[aria-pressed="true"]{background:var(--brand);color:var(--bg)}.tvn button[aria-pressed="true"] small{color:inherit}
 @media print{.scene,.wz{display:none!important}}
+
+/* ── 上傳之後的流程（2026-12-26 審查後）── */
+#sub{align-items:stretch;gap:6px}
+#sub button{padding:8px 14px;min-height:48px;text-align:left}
+#sub #t-teacher,#sub #t-student,#sub #t-send,#sub #t-answers{flex:1 1 150px;display:flex;flex-direction:column;justify-content:center;line-height:1.35}
+#sub #t-teacher{flex-grow:1.4}
+#sub button b{font-weight:700}
+#sub button small{font-size:15px;opacity:.85}
+#sub button[aria-pressed=true]{background:var(--brand);color:var(--bg);border-color:var(--brand)}
+#sub button:disabled{opacity:.5}
+.w4more{margin:22px 0 0;border-top:1px solid var(--line);padding-top:6px}
+.w4more>summary{font:700 21px/1.6 var(--serif);padding:10px 0;cursor:pointer}
+.w4more>summary small{font:400 16px/1.6 var(--sans);color:var(--mute);margin-left:12px}
+.wdiff .sup{font-size:16px;margin:10px 0 2px}
+.wdiff .sup small{color:var(--mute);font-size:15px}
+.wdiff .supl{list-style:none;margin:4px 0 0;padding:0}
+.wdiff .supl li{font-size:17px;line-height:1.7;padding:4px 0;border-top:1px dotted var(--line)}
+.cutn{font-size:14px;line-height:1.4}
+.lvs{font-size:17px;display:inline-flex;gap:8px;align-items:center}
+.lvs select{min-height:44px}
+.flowp{margin:8px 0}
+.flowp.warn,.lvnote,.tstw{border-left:4px solid var(--gold);background:var(--soft);padding:10px 14px;margin:10px 0}
+.redo{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:18px 0 0}
+.redo span{font-weight:700}
+.tvref{background:var(--soft);padding:12px 14px;font-size:17px}
+.tvl h4 small{font-weight:400;margin-left:6px}
+.lastn{border-left:4px solid var(--gold);background:var(--soft);padding:10px 14px}
+body.is-tour .keepn,body.is-tour .lastn{display:none}
+@media (max-width:640px){.w4more>summary small{display:block;margin:0}#sub #t-teacher,#sub #t-student,#sub #t-send,#sub #t-answers{flex:1 1 44%}}
+#sub button[aria-pressed=true] small{color:inherit;opacity:1}
+summary::before{content:'＋';flex:none;width:1.4em;font-family:var(--sans);font-weight:700}
+details[open]>summary::before{content:'－'}

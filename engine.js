@@ -503,6 +503,28 @@
     return { over: [...new Set(out)].map((x) => { const [w, l] = x.split('\t'); return { w, level: +l }; }), miss: [...new Set(miss)] };
   }
   /* 給學生的回饋：預測題的答案來自語料比率；差距不明顯的不出題 */
+  /* 一個詞在兩個目標詞附近的出現比率（每次）；統計裡沒有就回傳 null */
+  function rateOf(d, w) {
+    const n = [0, 0], h = [0, 0]; let hit = false;
+    for (const c of d.corpora || []) { const r = ((c.win && c.win.both) || []).find((x) => x[0] === w); [0, 1].forEach((i) => { h[i] += c.hits[i] || 0; if (r && r[i + 1] != null) { n[i] += r[i + 1]; hit = true; } }); }
+    return hit && h[0] && h[1] ? [n[0] / h[0], n[1] / h[1]] : null;
+  }
+  /* 詞彙差異的猜一猜：觀察詞各偏向哪一個目標詞，以語料統計為準；兩邊各取兩個，順序打散，不能靠位置猜 */
+  function quizDiff(d, p) {
+    const [A, B] = d.words, seen = new Set(), LR = (w) => { const r = rateOf(d, w); return r ? Math.log2((r[0] || 1e-6) / (r[1] || 1e-6)) : null; };
+    /* 兩邊差不多的詞不拿來猜，免得答案和這一點的重點不合 */
+    const all = (p.words || []).filter((x) => x.side != null && !seen.has(x.w) && seen.add(x.w) && !(Math.abs(LR(x.w) ?? 9) < .6));
+    return [0, 1].flatMap((i) => all.filter((x) => x.side === i).slice(0, 2)).sort((x, y) => x.w.codePointAt(0) - y.w.codePointAt(0)).map((x) => {
+      const r = rateOf(d, x.w), lr = LR(x.w), a = lr == null ? x.side : lr > 0 ? 0 : 1, f = (i) => r1(1000 * r[i]);
+      return { w: x.w, q: `你覺得哪一個詞比較常和「${x.w}」一起用？`, a, n: '', why: r ? `每用 1,000 次，「${x.w}」在「${A}」附近約 ${f(0)} 次，在「${B}」附近約 ${f(1)} 次。` : '統計裡沒有這個詞的次數，答案依差異說明的例子。' };
+    });
+  }
+  /* 沒有觀察詞可以猜時，拿觀察句挖空：每個詞一句，猜原句用哪一個詞 */
+  function quizCloze(d, lines) {
+    const [A, B] = d.words; if (!B) return [];
+    return [A, B].map((w, i) => { const l = lines.filter((x) => x.t.split(w).length === 2 && !x.t.includes(i ? A : B)).sort((x, y) => x.t.length - y.t.length)[0]; return l && { w: '', q: `你覺得空格裡會用哪一個詞？${l.t.replace(w, '＿＿')}`, a: i, s: 1, why: `原句用「${w}」。` }; }).filter(Boolean);
+  }
+  const quizOf = (d, p, lines) => { const q = p.type === '詞彙差異' ? quizDiff(d, p) : quiz(d, p); return q.length ? q : quizCloze(d, lines); };
   function quiz(d, p) {
     const src = p.hold && p.hold.length ? p.hold : (p.bars || []).map((b) => ({ w: b.label.split('｜')[1] || '', corpus: b.label.split('｜')[0], v: b.v, less: b.less, pct: b.pct }));
     const seen = new Set(), out = [];
@@ -653,11 +675,28 @@
   /* 送給 AI 的例句片段：只取關鍵詞前後各 10 字 */
   const snippet = (x, ws, k = 10) => { const i = Math.min(...ws.map((w) => x.indexOf(w)).filter((j) => j >= 0)); if (!isFinite(i)) return null; const w = ws.find((y) => x.startsWith(y, i)); return (i > k ? '…' : '') + x.slice(Math.max(0, i - k), i + w.length + k) + (i + w.length + k < x.length ? '…' : ''); };
   /* 讀取 AI 回覆：只收已知題組與字串欄位。平台把它放成初稿，系統原題保留可還原；教師審核前不會給學生 */
+  /* AI 重寫提問：老師改過的（或還原成系統原題的）保留，其餘換成新的初稿。回傳換了幾個提問 */
+  function mergeAI(r, a) {
+    const old = r.ai || {}, own = r.own || {}; r.ask ||= {}; let n = 0;
+    for (const k of ['see', 'compare', 'infer', 'test']) { if (own[k] || (r.ask[k] && r.ask[k] !== old[k]) || !a[k]) continue; r.ask[k] = a[k]; n++; }
+    if (a.ref && (!r.fb || r.fb === old.ref)) r.fb = a.ref;
+    r.ai = a; return n;
+  }
+  /* 例句增刪或換順序後，提問裡的「例 n」跟著改；句子被刪掉的編號拿掉，全拿掉時改寫成「例句」。同一位置換一句時編號不變 */
+  function remapRefs(text, before, after) {
+    const to = (k) => { const x = before[k - 1]; if (x == null) return k; const i = after.indexOf(x); return i >= 0 ? i + 1 : before.length === after.length ? k : 0; };
+    return String(text || '').replace(/例\s*\d+(?:\s*[、，,和及與]\s*(?:例\s*)?\d+)*/g, (m) => { const ns = [...new Set(m.match(/\d+/g).map((x) => to(+x)).filter(Boolean))]; return ns.length ? '例 ' + ns.join('、例 ') : '例句'; });
+  }
+  /* 挑好的句子怎麼分：先留 3 句觀察、2 句驗一驗，其餘才補滿觀察句，最後補驗一驗 */
+  function allot(list, room, testRoom) {
+    let n = list.length, o = Math.min(n, 3, room); n -= o; let t = Math.min(n, 2, testRoom); n -= t; const m = Math.min(n, room - o); o += m; n -= m; t += Math.min(n, testRoom - t);
+    return { obs: list.slice(0, o), test: list.slice(o, o + t) };
+  }
   function readAI(text, ps) {
     const t = String(text), i = t.indexOf('['), j = t.lastIndexOf(']'); let a;
     try { a = JSON.parse(t.slice(i, j + 1)); } catch { throw new Error('讀不懂這段回覆。請確認貼上的是完整的 JSON 陣列。'); }
     const ids = new Map(ps.map((p) => [p.id, p])), out = {};
-    for (const x of Array.isArray(a) ? a : []) { const p = x && ids.get(x.id); if (!p) continue; const o = {}; for (const k of ['see', 'compare', 'infer', 'test', 'comment', 'drop']) if (typeof x[k] === 'string' && x[k].trim() && x[k].trim() !== p.ask[k]) o[k] = x[k].trim().slice(0, 400); const gs = Object.entries(x.gloss && typeof x.gloss === 'object' ? x.gloss : {}).filter(([w, g]) => typeof g === 'string' && g.trim() && [...(p.words || []), ...(p.skip || [])].some((y) => y.w === w)).map(([w, g]) => [w, g.trim().slice(0, 60)]); if (gs.length) o.gloss = Object.fromEntries(gs); if (Object.keys(o).length) out[p.id] = o; }
+    for (const x of Array.isArray(a) ? a : []) { const p = x && ids.get(x.id); if (!p) continue; const o = {}; for (const k of ['see', 'compare', 'infer', 'test', 'ref', 'comment', 'drop']) if (typeof x[k] === 'string' && x[k].trim() && x[k].trim() !== p.ask[k]) o[k] = x[k].trim().slice(0, 400); const gs = Object.entries(x.gloss && typeof x.gloss === 'object' ? x.gloss : {}).filter(([w, g]) => typeof g === 'string' && g.trim() && [...(p.words || []), ...(p.skip || [])].some((y) => y.w === w)).map(([w, g]) => [w, g.trim().slice(0, 60)]); if (gs.length) o.gloss = Object.fromEntries(gs); if (Object.keys(o).length) out[p.id] = o; }
     if (!Object.keys(out).length) throw new Error('沒有找到可以對應的修改建議。請確認這是同一組詞的回覆。');
     return out;
   }
@@ -677,8 +716,9 @@
     const SN = (p) => splitLines(lines[p.id]).map((x, i) => [i + 1, snippet(x, d.words)]).filter(([, s]) => s).slice(0, 12);
     return [`你是華語教學助理。最後會附上兩個詞的語料統計、例句片段，以及系統依固定題型擬的提問。請依語料重新設計每一組的提問，你寫的提問會直接成為初稿，由教師逐題審核、修改後才給學生。`, '',
       '要求：', '1. 針對這兩個詞的實際差異，讓「觀察、比較、推論、驗證」更具體。', '2. 不要在提問中透露答案。', '3. 不要編造語料例句、次數或出處；自己寫的句子要標「自編示例」。', '4. 指出哪些現象可能只是斷詞、語料來源或統計造成的，建議不用。', '5. 判斷列出的 TBCL 語法點是否恰當，理由寫在 comment。', `6. 學生是 TBCL 第 ${L} 級。提問和詞語解釋都只用第 ${L} 級以內的詞，句子要短。`, '7. 列出的「新詞」請在 gloss 寫一句簡單解釋，並配合這組搭配的意思；不可用原詞解釋原詞。',
+      '四種提問在學習單的位置：see 放在「看例句」最上面，告訴學生要注意什麼；compare 放在點選題前面，引導比較兩個詞的句子；infer 請學生用自己的話寫規則；test 放在「驗一驗」最上面，請學生用自己的規則判斷沒看過的新句子。四種都要寫。', '另外在 ref 寫「參考說法」：把這組的證據改寫成兩、三句學生看得懂的話，分別說明兩個詞較常怎麼用，用「較常」「多半」，不寫數字；學生自己寫完規則後才會看到。',
       '8. 有例句的題組，提問要依「觀察、比較、推論、驗證」的步驟扣住這些例句，並寫出用到的例句編號，例如「看例 2、例 5」。題數依現象決定，不必湊數；不適合的步驟可以建議刪去，寫在 comment。',
-      '9. 例句檢查（舊版學習單出過的問題）：例句要真的出現這題要觀察的搭配；一句只放一次目標詞；語境太少、兩個詞都說得通的句子不要用來判斷對錯，改成開放討論；不同題組不要用同一句；要學生比較或找反例時，兩個詞都要有例句。', '', '只回覆一個 JSON 陣列，不要加其他文字。每組一個物件，id 照抄，不需修改的欄位留空字串：', '[{"id":"","see":"","compare":"","infer":"","test":"","comment":"","drop":"","gloss":{"新詞":"解釋"}}]', '這組現象不值得讓學生觀察（例如只是斷詞或語料來源造成）時，在 drop 寫理由，其他欄位留空。',, '',
+      '9. 例句檢查（舊版學習單出過的問題）：例句要真的出現這題要觀察的搭配；一句只放一次目標詞；語境太少、兩個詞都說得通的句子不要用來判斷對錯，改成開放討論；不同題組不要用同一句；要學生比較或找反例時，兩個詞都要有例句。', '', '只回覆一個 JSON 陣列，不要加其他文字。每組一個物件，id 照抄，不需修改的欄位留空字串：', '[{"id":"","see":"","compare":"","infer":"","test":"","ref":"","comment":"","drop":"","gloss":{"新詞":"解釋"}}]', '這組現象不值得讓學生觀察（例如只是斷詞或語料來源造成）時，在 drop 寫理由，其他欄位留空。',, '',
       `比較的詞：「${d.words.join('」和「')}」`, '',
       ...(known.length ? ['教師已核對的歸納，請讓提問引導學生自己發現這些重點：', ...known.map((x) => `- ${x}`), ''] : []),
       ...ps.flatMap((p) => [`【${p.title}】id：${p.id}`, ...p.teach.map((t) => `證據：${t}`), ...STEPS.map(([k, n]) => `${n}：${p.ask[k]}`), ...SN(p).map(([n, x]) => `例 ${n}：${x}`), ...p.grammar.map((x) => `語法點：${x.name}（第 ${x.level} 級）`), ...((ws) => (ws.length ? [`新詞：${ws.map((x) => `${x.w}（${x.level ? `第 ${x.level} 級` : '詞表沒有'}）`).join('、')}`] : []))((p.words || []).filter((x) => x.tier !== 'known')), ''])].join('\n');
@@ -729,7 +769,9 @@
   function reference(d, p, g) {
     const [A, B] = d.words, q = (ws) => ws.slice(0, 4).map((w) => `「${w}」`).join('、');
     if (p.type === '共同搭配') return `「${A}」和「${B}」${g ? `${g.where}都可以有${q(g.opts.map((x) => x.w))}` : '都可以和這些詞一起用'}。所以只看這些詞，看不出兩個詞的不同，要再看整個句子的意思。`;
-    if (!g || (!g.a.length && !g.b.length)) return `請老師依例句寫下參考說法。這是說哪一個比較常見，不是說另一個一定不能用。`;
+    /* 發現點來自詞彙差異說明：用教師確認過的說明當參考說法 */
+    if (p.say) return `${p.teach.map((x) => x.replace(/[。\s]+$/, '')).join('。')}。這是說哪一個比較常見，不是說另一個一定不能用。`;
+    if (!g || (!g.a.length && !g.b.length)) return '這一題沒有固定的答案。把你的說法和同學的比一比，再用新的句子驗一驗。';
     return [g.a.length ? `「${A}」的句子裡，${g.where}常有${q(g.a)}。` : '', g.b.length ? `「${B}」的句子裡，${g.where}常有${q(g.b)}。` : '', '這是說哪一個比較常見，不是說另一個一定不能用。'].join('');
   }
   /* 每個詞放幾句觀察句：簡單的 5 句，需要多觀察的 9 句（教師可改）；另放 3 句給「驗一驗」與最後的「用一用」 */
@@ -772,7 +814,7 @@
   function sheetDataRaw(d, ps, rev, opt, sf) {
     const items = adopted(ps, rev, opt.gloss).map((p) => {
       const lines = splitTagged(p.lines), test = splitTagged(p.test), g = guide(d, p, lines);
-      return { id: p.id, title: p.stitle, ask: p.ask, look: p.look, lines, test, guide: g, cues: cues(d, p).map((x) => x.w), quiz: quiz(d, p).map(({ w, q, a }) => ({ w, q, a })), ref: p.fb || reference(d, p, g), sc: scaffold(d, p, opt) };
+      return { id: p.id, title: p.stitle, ask: p.ask, look: p.look, lines, test, guide: g, cues: cues(d, p).map((x) => x.w), quiz: quizOf(d, p, lines).map(({ w, q, a, s }) => ({ w, q, a, ...(s ? { s } : {}) })), ref: p.fb || reference(d, p, g), sc: scaffold(d, p, opt) };
     });
     return { words: d.words, sf, credit: credit(d), items };
   }
@@ -815,7 +857,7 @@
     /* 固定的說明放最前面、這次的詞與數據放最後：開頭相同時 OpenAI 會自動快取，輸入 token 打折 */
     return ['你是協助華語教師的語料分析助理。最後會附上兩個詞的語料統計。請先完成語料分析，再依分析結果提出 DDL 學習設計要點，供教師核對。', '',
       '要求：', '1. 只能使用下面的證據，每一點都要在 ev 寫出證據編號陣列，例如 ["E1","E3"]。不可加入證據中沒有的數字。', '2. 分開寫三件事：res 是語料結果，只說統計看到什麼；read 是可能的解釋，用「可能」；teach 是給教師的教學建議。', '3. 「較突出」「較常」不等於「只能」。不可說「沒有」或「不能用」。', '4. 數字是左右 3 詞內的共同出現次數，不等於兩個詞緊鄰。', '5. 可能只是斷詞、語料來源或固定說法造成的現象，寫在 limits。', '6. 不要編造語料例句；自己寫的例子標「（自編示例）」。', '7. 用臺灣繁體中文和簡單的句子，寫 3 到 5 點。',
-      '9. diff 是給教師看的「詞彙差異說明」：shared 寫兩詞共同的意思；items 列 1～3 個差異點，每點先在 dim 填觀察面向的編號，只能從這六個選：C1 搭配對照（常搭配的詞不同，以及從搭配詞看出的語意重點）、C2 環境對比（出現的句式、位置、詞類，或書面語、口語的場合不同）、C3 虛詞對比（前後的程度詞、否定詞、「了、過、著、的、地、得」不同）、C5 評價對比（用在好事或壞事、情感強弱不同）、C6 子類對比（搭配的量詞、賓語、補語或重疊不同）、C7 混淆分析（學習者容易混淆的地方）。選證據最支持的面向，各點的 dim 不要重複；topic 再用 8 個字以內說這一點具體比什麼，不要重複面向名稱，a、b 各用一句話寫這個詞在這一點「較凸顯」或「較常用於」什麼（例如「較凸顯照顧、保護，避免損壞或浪費」），egA、egB 各舉 2～3 個「目標詞＋搭配詞」的例子，搭配詞只能用證據裡出現的詞；also 最多兩句其他差異。最重要的差異放第一點。用「較」「多半」，不要說「只能」「不能」。', '8. 另外寫出：semantic（核心語義差異）、pragmatic（語用／場合差異）、collocations（顯著搭配詞與詞性對照）、tbcl（詞彙與語法分級摘要）、confusion（學習者常見混淆點與教學建議）、ddl（預測、觀察、歸納、應用與回饋四階段的教學提示）。這些欄位同樣只能根據證據，不可編造語料原句。', '',
+      '9. diff 是給教師看的「詞彙差異說明」：shared 寫兩詞共同的意思；items 列 1～3 個差異點，每點先在 dim 填觀察面向的編號，只能從這六個選：C1 搭配對照（常搭配的詞不同，以及從搭配詞看出的語意重點）、C2 環境對比（出現的句式、位置、詞類，或書面語、口語的場合不同）、C3 虛詞對比（前後的程度詞、否定詞、「了、過、著、的、地、得」不同）、C5 評價對比（用在好事或壞事、情感強弱不同）、C6 子類對比（搭配的量詞、賓語、補語或重疊不同）、C7 混淆分析（學習者容易混淆的地方）。選證據最支持的面向，各點的 dim 不要重複；topic 再用 8 個字以內說這一點具體比什麼，不要重複面向名稱，a、b 各用一句話寫這個詞在這一點「較凸顯」或「較常用於」什麼（例如「較凸顯照顧、保護，避免損壞或浪費」），egA、egB 各舉 2～3 個目標詞和搭配詞合起來的例子，照自然的語序寫（例如「很高興」「快樂時光」），搭配詞要在這個詞附近較常出現，搭配詞只能用證據裡出現的詞；also 最多兩句其他差異。最重要的差異放第一點。用「較」「多半」，不要說「只能」「不能」。', '8. 另外寫出：semantic（核心語義差異）、pragmatic（語用／場合差異）、collocations（顯著搭配詞與詞性對照）、tbcl（詞彙與語法分級摘要）、confusion（學習者常見混淆點與教學建議）、ddl（預測、觀察、歸納、應用與回饋四階段的教學提示）。這些欄位同樣只能根據證據，不可編造語料原句。', '',
       '只回覆一個 JSON 物件，不要加其他文字：', '{"core":"一句話說明主要差異","diff":{"shared":"","items":[{"dim":"C1","topic":"","a":"","b":"","egA":[""],"egB":[""]}],"also":[""]},"semantic":"","pragmatic":"","collocations":"","tbcl":"","confusion":[""],"ddl":{"predict":"","observe":"","induce":"","apply":""},"points":[{"res":"","read":"","teach":"","ev":["E1"]}],"limits":[""]}', '',
       '', `比較的詞：「${d.words.join('」和「')}」`, `總次數：${d.corpora.map((c) => `${c.name}「${d.words[0]}」${c.hits[0].toLocaleString()} 次，「${d.words[1]}」${c.hits[1].toLocaleString()} 次`).join('；')}`, ...ev.map((e) => `${e.id}：${e.text}`)].join('\n');
   }
@@ -846,9 +888,11 @@
     const ddlIn = a && a.ddl && typeof a.ddl === 'object' ? a.ddl : {};
     /* 詞彙差異說明：例子只收「目標詞＋證據裡出現的搭配詞」；舊格式（a、b 各一句）轉成一個差異點 */
     const evText = ev.map((e) => e.text).join(' '), df = a && a.diff && typeof a.diff === 'object' ? a.diff : null;
-    const egs = (x, w) => (Array.isArray(x) ? x : []).map((y) => s(y, 16)).filter((y) => y && y.includes(w) && y.replace(w, '') && evText.includes(y.replace(w, ''))).slice(0, 3);
+    const egs = (x, w) => (Array.isArray(x) ? x : []).map((y) => s(y, 16)).filter((y) => y && y.includes(w) && y.replace(w, '') && evText.includes(y.replace(w, '')));
+    /* 例子要放在對的一邊：搭配詞在另一個詞附近反而較常出現時不收 */
+    const side = (ys, i) => { const w = d.words[i], ok = ys.filter((y) => { const r = rateOf(d, y.replace(w, '')); return !r || r[i] >= r[1 - i]; }); return { eg: ok.slice(0, 3), cut: ys.length - ok.length }; };
     const raw = !df ? [] : Array.isArray(df.items) ? df.items : df.a && df.b ? [{ topic: '', a: df.a.say, b: df.b.say, egA: df.a.eg, egB: df.b.eg }] : [];
-    const items = raw.filter((x) => x && typeof x === 'object').map((x) => ({ dim: x.dim, topic: s(x.topic, 24), a: s(x.a, 160), b: s(x.b, 160), egA: egs(x.egA, d.words[0]), egB: egs(x.egB, d.words[1]) })).filter((x) => x.a && x.b).slice(0, 3);
+    const items = raw.filter((x) => x && typeof x === 'object').map((x) => ({ dim: x.dim, topic: s(x.topic, 24), a: s(x.a, 160), b: s(x.b, 160), ...((p, q) => ({ egA: p.eg, egB: q.eg, ...(p.cut + q.cut ? { cut: p.cut + q.cut } : {}) }))(side(egs(x.egA, d.words[0]), 0), side(egs(x.egB, d.words[1]), 1)) })).filter((x) => x.a && x.b).slice(0, 3);
     const diff = items.length ? diffDims({ shared: s(df.shared, 160), items, also: (Array.isArray(df.also) ? df.also : []).map((x) => s(x, 160)).filter(Boolean).slice(0, 2) }) : null;
     return {
       core: s(a.core), points, diff, limits: (Array.isArray(a.limits) ? a.limits : []).map((x) => s(x)).filter(Boolean).slice(0, 6),
@@ -858,15 +902,26 @@
     };
   }
   /* 詞彙差異說明 → DDL 發現點：每個勾選的差異點一題，觀察詞取例子裡的搭配詞 */
+  const egWords = (x, i, w) => [...new Set(((x.kw && x.kw[i]) || ((i ? x.egB : x.egA) || []).map((e) => e.replace(w, ''))).filter(Boolean))];
+  /* 例句佐證：例句檔裡，每個例子（目標詞＋附近的搭配詞）各有幾句，附最多 3 句原句。沒有例句檔時該詞回傳 null */
+  function support(words, x, rows) {
+    return words.map((w, i) => {
+      const rs = rows[i]; if (!rs || !rs.length) return null;
+      const kw = egWords(x, i, w), has = (r, k) => nearBy(r.t, w, k, k.length > 1 ? 12 : 3), hit = new Set(), pick = [];
+      const by = kw.map((k) => { const h = rs.filter((r) => has(r, k)); h.forEach((r) => hit.add(r)); return [k, h.length, h.sort((a, b) => Math.abs(a.t.length - 22) - Math.abs(b.t.length - 22))]; });
+      for (let j = 0; j < 3 && pick.length < 3; j++) by.forEach(([, , h]) => { const r = h.find((y) => !pick.some((z) => z.t === y.t)); if (r && pick.length < 3) pick.push(r); });
+      return { word: w, total: rs.length, n: hit.size, by: by.map(([k, c]) => [k, c]), lines: pick };
+    });
+  }
   function diffPoints(d, diff, picks, opt = {}) {
     const [A, B] = d.words, tb = opt.tbcl || new Map(), max = opt.level || 7, items = (diffDims(diff) || {}).items || [], use = (picks || []).filter((i) => items[i]);
     return use.map((i) => {
       const x = items[i], seen = new Set(), words = [];
-      [[x.egA, A, 0], [x.egB, B, 1]].forEach(([eg, w, side]) => (eg || []).forEach((e) => { const c = e.replace(w, ''); if (c && !seen.has(c) && !d.words.includes(c)) { seen.add(c); const l = tb.get(c) || null; words.push({ w: c, level: l, tier: tierOf(l, max), side }); } }));
+      [[A, 0], [B, 1]].forEach(([w, side]) => egWords(x, side, w).forEach((c) => { if (c && !seen.has(c) && !d.words.includes(c)) { seen.add(c); const l = tb.get(c) || null; words.push({ w: c, level: l, tier: tierOf(l, max), side }); } }));
       /* 教師看到「編號 面向：主題」；學生只看到面向名稱，免得主題先說出答案。sig 是改名前的標題，用來比對舊的採用紀錄 */
       const same = use.filter((j) => items[j].dim === x.dim), sig = x.topic || `「${A}」${x.a}；「${B}」${x.b}`.slice(0, 40);
       const title = dimLabel(x) + (x.topic ? `：${x.topic}` : ''), stitle = DIM_C[x.dim] + (same.length > 1 ? `（${'一二三'[same.indexOf(i)]}）` : '');
-      return { id: 'dif-' + i, type: '詞彙差異', title, stitle, sig, words, grammar: [], skip: [], unit: '', bars: [],
+      return { id: 'dif-' + i, type: '詞彙差異', title, stitle, sig, words, grammar: [], skip: [], unit: '', bars: [], say: true,
         look: words.length ? [A, B].map((w) => ({ word: w, q: slotQuery(w, words[0].w, 'both') })) : [],
         ask: { see: `看一看句子。「${A}」和「${B}」各和哪些詞一起出現？把它們圈出來。`, compare: '兩個詞的句子哪裡一樣？哪裡不一樣？', infer: `你覺得「${A}」比較強調什麼？「${B}」呢？`, test: '用你的想法判斷：新的句子該用哪一個詞？' },
         teach: [[A, x.a, x.egA], [B, x.b, x.egB]].map(([w, say, eg]) => `「${w}」${say.replace(new RegExp('^「?' + w + '」?'), '')}${eg.length ? `（例如：${eg.join('、')}）` : ''}`),
@@ -974,6 +1029,6 @@
     return [`# 「${d.words.join('」和「')}」AI 語料分析結果`, '', `## 核心語義／語用差異`, r.core.semantic, r.core.pragmatic, '', `## 顯著搭配詞與詞性對照`, `「${d.words[0]}」較突出：${r.collocations.a.join('、') || '（無）'}`, `「${d.words[1]}」較突出：${r.collocations.b.join('、') || '（無）'}`, ...r.collocations.pos.map((x) => `${x.name}：${d.words[0]} ${x.pct[0]}%、${d.words[1]} ${x.pct[1]}%`), '', `## TBCL 詞彙／語法分級摘要`, r.tbcl.summary, ...r.tbcl.vocab.map((x) => `- ${x.w}${x.level ? `（第 ${x.level} 級）` : ''}`), ...r.tbcl.grammar.map((x) => `- ${x.name}（第 ${x.level} 級）`), '', `## 學習者常見混淆點與教學建議`, ...r.confusion.map((x, i) => `${i + 1}. ${x.point}${x.teach && x.teach !== x.point ? `｜建議：${x.teach}` : ''}`), '', r.note].join('\n');
   }
   const G2 = (a, na, b, nb) => G(a, na, b, nb), log2ratio = (a, na, b, nb) => Math.log2(((a || 0.5) / na) / ((b || 0.5) / nb));
-  const api = { DIM_C, diffDims, dimLabel, diffPoints, G2, log2ratio, tierOf, FORMULA_OPEN, formulaQuery, tidySlots, reviseSpec, parseFormula, lineIssues, snippet, validateSpec, parseFrame, frameQuery, frameText, parseRequest, queries, slotQuery, checkQuery, parseColloc, parseBreakdown, parseConcordance, corpusOf, concSampler, sentenceOf, exampleCandidates, collocContext, segment, guide, reference, cues, tagged, tagLine, lineCount, mergeCorpora, fromBreakdown, fromPasted, fromCollocSets, fromPastedSingle, singleReport, corpusCredit, CORPORA, measure, analyse, worksheet, scaffold, sign, status, merged, adopted, record, aiPrompt, readAI, loadAdvice, quiz, feedback, sheetData, over, summary, evidence, outline, digestPrompt, readDigest, verify, fromAdvice, digestText, digestRecord, STEPS, DDL_STAGES, analysisReport, ddlFromAnalysis, analysisText, credit, r1 };
+  const api = { quizOf, rateOf, mergeAI, remapRefs, allot, support, DIM_C, diffDims, dimLabel, diffPoints, G2, log2ratio, tierOf, FORMULA_OPEN, formulaQuery, tidySlots, reviseSpec, parseFormula, lineIssues, snippet, validateSpec, parseFrame, frameQuery, frameText, parseRequest, queries, slotQuery, checkQuery, parseColloc, parseBreakdown, parseConcordance, corpusOf, concSampler, sentenceOf, exampleCandidates, collocContext, segment, guide, reference, cues, tagged, tagLine, lineCount, mergeCorpora, fromBreakdown, fromPasted, fromCollocSets, fromPastedSingle, singleReport, corpusCredit, CORPORA, measure, analyse, worksheet, scaffold, sign, status, merged, adopted, record, aiPrompt, readAI, loadAdvice, quiz, feedback, sheetData, over, summary, evidence, outline, digestPrompt, readDigest, verify, fromAdvice, digestText, digestRecord, STEPS, DDL_STAGES, analysisReport, ddlFromAnalysis, analysisText, credit, r1 };
   g.Obs = api; if (typeof module !== 'undefined') module.exports = api;
 })(globalThis);

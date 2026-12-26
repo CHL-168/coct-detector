@@ -3,7 +3,7 @@
   "private": true,
   "description": "華語 COCT 偵探社：語料統計、AI 分析，再依結果設計 DDL 學習",
   "scripts": {
-    "test": "node test.js && node tests/classview.test.js && node tests/naming.test.js && node test_single.js && node tests/parse.test.js . && node tests/colloc.test.js . && node tests/breakdown.test.js . && node tests/examples.test.js . && node tests/lines.test.js . && node tests/formula.test.js . && node tests/bigfile.test.js . && node tests/bulk.test.js . && node tests/analysis-ddl.test.js && node tests/guest-demo.test.js && node tests/auth-config.test.js && node tests/edge-guardrails.test.js && node tests/context.test.js . && node tests/look.test.js .",
+    "test": "node test.js && node tests/classview.test.js && node tests/naming.test.js && node test_single.js && node tests/parse.test.js . && node tests/colloc.test.js . && node tests/breakdown.test.js . && node tests/examples.test.js . && node tests/lines.test.js . && node tests/formula.test.js . && node tests/bigfile.test.js . && node tests/bulk.test.js . && node tests/analysis-ddl.test.js && node tests/ddlflow.test.js && node tests/guest-demo.test.js && node tests/auth-config.test.js && node tests/edge-guardrails.test.js && node tests/context.test.js . && node tests/look.test.js .",
     "test:ui": "node tests/ui-headless.test.js"
   }
 }

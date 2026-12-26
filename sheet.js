@@ -59,12 +59,13 @@ function mountSheet(root, data, store) {
 
   /* 逐步提問：先在句子裡找詞（點選），再比一比，最後用自己的話寫規則，寫完才看參考說法 */
   const steps = (p) => {
-    if (ONE) return [{ k: 'no', q: p.ask.see || `看「${A}」的句子，有什麼共同的地方？寫下你看到的。` }, { k: 'in', q: p.ask.infer || `什麼時候用「${A}」？用你自己的話說一說。` }];
+    if (ONE) return [{ k: 'no', q: p.ask.compare || p.ask.see || `看「${A}」的句子，有什麼共同的地方？寫下你看到的。` }, { k: 'in', q: p.ask.infer || `什麼時候用「${A}」？用你自己的話說一說。` }];
     const g = p.guide, out = [];
     if (g && g.a.length) out.push({ k: 'na', w: A, side: 'ea', ans: g.a, q: `看「${A}」的句子。「${A}」${g.where}常有哪些詞？（可以選很多個）` });
     if (g && g.b.length) out.push({ k: 'nb', w: B, side: 'eb', ans: g.b, q: `再看「${B}」的句子。「${B}」${g.where}常有哪些詞？（可以選很多個）` });
-    if (g && g.cmp.length) out.push({ k: 'cm', q: '比一比：這些詞比較常跟哪一個詞在一起？' });
-    if (!g) out.push({ k: 'no', q: p.ask.see || `「${A}」和「${B}」的句子，有什麼不一樣？寫下你看到的。` });
+    if (g && g.cmp.length) out.push({ k: 'cm', q: p.ask.compare || '比一比：這些詞比較常跟哪一個詞在一起？' });
+    /* 「比較」的提問：有點選題時放在點選題前面，沒有時請學生寫下來 */
+    if (!g || !g.cmp.length) out.push({ k: 'no', q: p.ask.compare || p.ask.see || `「${A}」和「${B}」的句子，有什麼不一樣？寫下你看到的。` });
     out.push({ k: 'in', q: p.ask.infer || `什麼時候用「${A}」？什麼時候用「${B}」？用你自己的話說一說。` });
     return out;
   };
@@ -77,7 +78,7 @@ function mountSheet(root, data, store) {
       return `<fieldset class="step"><legend>${E(x.q)}</legend><div class="opts">${g.opts.map((o) => `<label class="opt ${done ? (ok(o.w) ? 'right' : pick.includes(o.w) ? 'wrong' : '') : ''}"><input type="checkbox" data-n="${x.k}" value="${E(o.w)}" ${pick.includes(o.w) ? 'checked' : ''} ${done ? 'disabled' : ''}> ${tok(o.w)}</label>`).join('')}</div>
         ${done ? `<ul class="fb">${g.opts.filter((o) => ok(o.w) || pick.includes(o.w)).map((o) => { const ev = evOf(g, o.w, x.side); return ok(o.w) ? `<li class="${pick.includes(o.w) ? 'y' : ''}">${pick.includes(o.w) ? '找到了' : '還有'}「${E(o.w)}」：看${exs(ev)}。</li>` : `<li>「${E(o.w)}」在「${E(x.w)}」的句子裡不多${ev.length ? `（只有${exs(ev)}）` : ''}，再看一看。</li>`; }).join('')}</ul>` : `<div class="act"><button data-chk="${x.k}" ${pick.length ? '' : 'disabled'}>對一對</button></div>`}</fieldset>`;
     }
-    if (x.k === 'cm') return `<fieldset class="step"><legend>${E(x.q)}</legend>${g.cmp.map((c, i) => { const v = s.c['cm' + i], ev = evOf(g, c.w, c.ans ? 'eb' : 'ea'); return `<div class="qz"><p class="qq">「${tok(c.w)}」比較常跟哪一個詞在一起？</p><div class="pair" role="group">${[A, B].map((w, j) => `<button data-cm="${i}" data-v="${j}" aria-pressed="${v === j}">${E(w)}</button>`).join('')}</div>${v == null ? '' : `<p class="fb ${v === c.ans ? 'y' : ''}">${v === c.ans ? '對。' : '再看一看。'}「${E(c.w)}」常跟「${E(c.ans ? B : A)}」在一起：看${exs(ev)}。</p>`}</div>`; }).join('')}</fieldset>`;
+    if (x.k === 'cm') return `<fieldset class="step"><legend>${E(x.q)}</legend><p class="mute">先從這幾個詞開始比，選一選。</p>${g.cmp.map((c, i) => { const v = s.c['cm' + i], ev = evOf(g, c.w, c.ans ? 'eb' : 'ea'); return `<div class="qz"><p class="qq">「${tok(c.w)}」比較常跟哪一個詞在一起？</p><div class="pair" role="group">${[A, B].map((w, j) => `<button data-cm="${i}" data-v="${j}" aria-pressed="${v === j}">${E(w)}</button>`).join('')}</div>${v == null ? '' : `<p class="fb ${v === c.ans ? 'y' : ''}">${v === c.ans ? '對。' : '再看一看。'}「${E(c.w)}」常跟「${E(c.ans ? B : A)}」在一起：看${exs(ev)}。</p>`}</div>`; }).join('')}</fieldset>`;
     const t = s.a[x.k] || '', wrote = [...t.trim()].length >= 8, w = g ? g.where : '旁邊';
     return `<div class="write step"><label class="ask" for="a-${x.k}">${E(x.q)}</label>
       ${x.k === 'in' && s.hint ? `<p class="hint">可以這樣說：${ONE ? `「${E(A)}」${E(w)}常常有……，所以……` : `「${E(A)}」${E(w)}常常有……；「${E(B)}」${E(w)}常常有……。所以……`}</p>` : ''}
@@ -94,7 +95,7 @@ function mountSheet(root, data, store) {
   let pos = Math.min(Math.max(+S.$page || 0, 0), pages.length - 1);
   const doneStage = (p, k) => { const s = st(p.id); return k === 'guess' ? p.quiz.every((q, i) => s.q[i] != null) : k === 'see' ? !!s.seen : k === 'ask' ? steps(p).every((x) => stepDone(p, x)) : k === 'check' ? checks(p).every((l, i) => s.v[i] != null) : false; };
 
-  const guessPage = (p) => { const s = st(p.id); return `<p class="lead">還沒看句子，先憑感覺選一選。猜錯沒關係，答案在「驗一驗」揭曉。</p>${p.quiz.map((q, i) => `<div class="qz"><p class="qq">${E(q.q)}</p><div class="pair" role="group" aria-label="${E(q.q)}">${[A, B, '差不多'].map((x, v) => `<button data-z="${i}" data-v="${v}" aria-pressed="${s.q[i] === v}">${E(x)}</button>`).join('')}</div></div>`).join('')}`; };
+  const guessPage = (p) => { const s = st(p.id); return `<p class="lead">還沒看句子，先憑感覺選一選。猜錯沒關係，答案在「驗一驗」揭曉。</p>${p.quiz.map((q, i) => `<div class="qz"><p class="qq">${E(q.q)}</p><div class="pair" role="group" aria-label="${E(q.q)}">${[A, B, q.s ? '都可以' : '差不多'].map((x, v) => `<button data-z="${i}" data-v="${v}" aria-pressed="${s.q[i] === v}">${E(x)}</button>`).join('')}</div></div>`).join('')}`; };
   const seePage = (p) => { st(p.id).seen = 1; save(); return `<p class="lead">${E(p.ask.see || (ONE ? `讀一讀「${A}」的句子。` : `讀一讀「${A}」和「${B}」的句子。`))}</p><p class="mute">${TIP}句子後面的「書面語」表示來自寫的文章，「口語」表示來自說的話。</p>${sentences(p)}`; };
   const askPage = (p) => {
     const s = st(p.id), ss = steps(p); let cur = ss.findIndex((x) => !stepDone(p, x)); if (cur < 0) cur = ss.length - 1;
@@ -103,8 +104,8 @@ function mountSheet(root, data, store) {
   };
   const checkPage = (p) => {
     const s = st(p.id), ls = checks(p), all = ls.every((l, i) => s.v[i] != null);
-    return `<p class="lead">${ONE ? `這些是你還沒看過的句子。每一句的「${E(A)}」，用法和你歸納的規則一樣嗎？` : '這些是你還沒看過的句子。用你的規則選一選：句子裡原本用的是哪一個詞？'}</p>${ls.map((l, i) => cloze(l, p.id + ':' + i, s.v[i])).join('')}
-      ${all && p.quiz.length ? `<h4>回頭看看你一開始猜的</h4><ul class="fb">${p.quiz.map((q, i) => { const mine = s.q[i], name = (v) => (v == null ? '沒有選' : v === 2 ? '差不多' : `「${v ? B : A}」`); return `<li class="${mine === q.a ? 'y' : ''}">${E(q.q)} 你猜${E(name(mine))}；在語料裡，${q.a === 2 ? '兩個詞差不多' : `比較常見的是${E(name(q.a))}`}。</li>`; }).join('')}</ul>` : ''}
+    return `${p.ask.test ? `<p class="ask">${E(p.ask.test)}</p>` : ''}<p class="lead">${ONE ? `這些是你還沒看過的句子。每一句的「${E(A)}」，用法和你歸納的規則一樣嗎？` : '這些是你還沒看過的句子。用你的規則選一選：句子裡原本用的是哪一個詞？'}</p>${ls.map((l, i) => cloze(l, p.id + ':' + i, s.v[i])).join('')}
+      ${all && p.quiz.length ? `<h4>回頭看看你一開始猜的</h4><ul class="fb">${p.quiz.map((q, i) => { const mine = s.q[i], name = (v) => (v == null ? '沒有選' : v === 2 ? (q.s ? '都可以' : '差不多') : `「${v ? B : A}」`); return `<li class="${mine === q.a ? 'y' : ''}">${E(q.q)} 你猜${E(name(mine))}；${q.s ? `原句用的是${E(name(q.a))}` : `在語料裡，${q.a === 2 ? '兩個詞差不多' : `比較常見的是${E(name(q.a))}`}`}。</li>`; }).join('')}</ul>` : ''}
       ${all ? `<div class="write"><label class="ask" for="a-fix">看完這些句子，你的規則要改嗎？怎麼改？</label><textarea id="a-fix" data-a="fix">${E(s.a.fix || '')}</textarea></div>` : '<p class="mute">全部選完，再回頭看看你一開始猜的。</p>'}`;
   };
   const usePage = () => {

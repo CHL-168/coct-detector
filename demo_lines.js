@@ -22,5 +22,7 @@
         '祝你有一個快樂的週末。', '他們過著快樂的日子。', '那是一個快樂的下午。'],
     },
   };
+  /* 「詞彙差異說明」的三個差異點，用同一批自編句子 */
+  L['dif-0'] = L['partners-merged']; L['dif-1'] = L['slot-degree']; L['dif-2'] = L['slot-de'];
   g.DEMO_LINES = { '高興/快樂': L };
 })(globalThis);

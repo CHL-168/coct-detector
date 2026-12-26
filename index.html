@@ -52,6 +52,7 @@
       <div class="pair confirmrow" hidden><button id="ok" type="button" class="go" disabled>確認</button><button id="redo" type="button">重新描述</button></div>
       <p id="msg" class="mute" aria-live="polite"></p>
       <div id="card" hidden><input id="w1" aria-label="第一個詞" value=""><input id="w2" aria-label="第二個詞" value=""></div>
+      <p id="last" class="lastn" hidden>上次查的是「<b id="lastw"></b>」。檔案不會留在網頁裡，再放一次同樣的檔案，就能接著上次的勾選、例句和提問。<button type="button" id="lastgo">接續上次</button></p>
       <p class="mine-only mute">不確定怎麼做？先看 <button type="button" class="lnk" id="totour">示範導覽</button>。</p>
     </li>
     <li id="s2" class="step" hidden>
@@ -65,6 +66,7 @@
       <h2>把檔案一次放回來</h2>
       <p class="pair"><a class="go" href="https://bcoct.naer.edu.tw/cqpweb/" target="_blank" rel="noopener">前往 COCT（新分頁開啟）</a><select id="cn" hidden aria-hidden="true"><option value="書面語2026">書面語 2026</option><option value="口語2026">口語 2026</option></select></p>
       <label id="bulk" class="bulk" for="bf"><b>檔案放置區：把這次下載的檔案全部拖進來，或按這裡選檔</b><span class="mute">可以一次選多個。頻率分析、搭配詞、例句檔都可以，書面語和口語的檔案也可以一起放；檔名不必改。</span><input type="file" id="bf" multiple accept=".txt,.tsv,text/plain"></label>
+      <p class="mine-only mute keepn">檔案只留在這個分頁。重新整理或關掉分頁後，要再放一次檔案。<span id="needin" hidden>想用 AI 分析，請先登入再放檔案。</span></p>
       <div id="chk" aria-live="polite"></div>
       <details id="paste" class="how"><summary>沒有檔案時：改用貼上文字</summary><p id="cnl" class="mute">貼上後，網頁會自動認出是書面語還是口語。</p>
       <div class="drops">
@@ -79,12 +81,12 @@
   <div id="wznav" class="wznav"><button type="button" id="wzp"></button><span id="wzm" class="mute"></span><button type="button" id="wzn" class="go"></button></div>
 </section>
 <section id="ddl" hidden>
-<nav id="sub" class="band" aria-label="學習單的工作區"><button id="t-teacher" aria-pressed="true">教師核對</button><button id="t-student" aria-pressed="false">學生學習單</button><button id="t-answers" aria-pressed="false">學生作答</button><button id="t-record" aria-pressed="false">核對紀錄</button><button id="exp" class="go" hidden>下載互動學習單（HTML）</button><span id="exs" class="mute" role="status"></span></nav>
-<div id="teacher"><div class="band bar"><h2 id="ttl"></h2><span id="cnt"></span><div class="pg" aria-hidden="true"><i id="pgi"></i></div><div><label for="lv" class="mute">學生的級別</label><br><select id="lv"><option value="2">TBCL 第 2 級</option><option value="3" selected>TBCL 第 3 級</option><option value="4">TBCL 第 4 級</option><option value="5">TBCL 第 5 級</option><option value="6">TBCL 第 6 級</option></select></div><div><label for="sf" class="mute">句型和新詞</label><br><select id="sf"><option value="open">一開始就顯示</option><option value="tap" selected>需要時打開</option><option value="off">不提供</option></select></div></div>
+<nav id="sub" class="band" aria-label="學習單的工作區"><button id="t-teacher" aria-pressed="true">① 確認發現點</button><button id="t-student" aria-pressed="false"><b>② 預覽學習單</b></button><button id="t-send" type="button"><b>③ 發給學生</b></button><button id="t-answers" aria-pressed="false"><b>④ 收回答案</b></button><button id="t-record" aria-pressed="false">核對紀錄</button><button id="exp" class="go" hidden>下載互動學習單（HTML）</button><span id="exs" class="mute" role="status"></span></nav>
+<div id="teacher"><div class="band bar"><h2 id="ttl"></h2><div><label for="lv" class="mute">學生的級別</label><br><select id="lv"><option value="2">TBCL 第 2 級</option><option value="3" selected>TBCL 第 3 級</option><option value="4">TBCL 第 4 級</option><option value="5">TBCL 第 5 級</option><option value="6">TBCL 第 6 級</option></select></div><div><label for="sf" class="mute">句型和新詞</label><br><select id="sf"><option value="open">一開始就顯示</option><option value="tap" selected>需要時打開</option><option value="off">不提供</option></select></div></div>
 <div id="ddlplan" class="band"></div>
-<details class="band advx" id="advx"><summary>進階：自己放例句檔、重新設計提問、複製提示詞給其他 AI</summary><details id="aid"><summary>請 AI 依分析結果設計提問</summary><p>這一步會依剛才的分析結果，重新設計每一組的預測、觀察、歸納與應用提問。GitHub Pages 版經本站後台用 OpenAI，會送出統計、提問，以及您放入的例句中關鍵詞前後各 10 字的片段（每題最多 12 句），不送整句。複製給其他 AI 的提示詞只含統計和提問，不含任何例句。AI 寫的提問會直接成為初稿，系統原題保留可還原；每一組都要您按「採用」才會給學生。AI 認為不值得觀察的現象，會在該組標出理由。</p><p class="pair" style="margin:10px 0"><button id="aic" class="go" hidden>請 AI 依分析結果設計提問</button><button id="ai">複製提示詞，改用其他 AI</button> <span id="aie" role="status"></span></p><label for="air">用其他 AI 時，把回覆貼在這裡</label><textarea id="air"></textarea><button id="aig" style="margin-top:8px">放入 AI 建議</button></details><details id="exa"><summary>放入例句檔，請 AI 挑例句</summary><p>在 COCT 查詢結果頁的「選擇動作…」選「下載…」，兩個詞各存一份例句檔（concordance.txt），放在下面。檔案很大也沒關係，網頁只隨機讀 1000 句。網頁先在本機挑出含各題觀察詞、長度適中的候選句（最多 120 句），再送到本站後台轉給 OpenAI，依學生級別為每一題挑句子。AI 只回傳挑中的句子編號，句子用原檔文字放入，不改寫；刪節處標〔…〕。挑好的句子會放進各題的「語料例句」，請逐句確認。</p><div class="pair" style="margin:10px 0"><label><span id="xl1">第一個詞的例句檔</span><br><input type="file" id="xf1" accept=".txt,.tsv,text/plain"></label><span id="xs1" class="chk"></span></div><div class="pair" style="margin:10px 0"><label><span id="xl2">第二個詞的例句檔</span><br><input type="file" id="xf2" accept=".txt,.tsv,text/plain"></label><span id="xs2" class="chk"></span></div><p class="pair"><button id="xgo" class="go">請 AI 挑例句</button> <span id="xst" role="status"></span></p></details></details><div id="tl"></div></div>
+<details class="band advx" id="advx"><summary>進階：自己放例句檔、重新設計提問、複製提示詞給其他 AI</summary><details id="aid"><summary>請 AI 依分析結果設計提問</summary><p>這一步會依剛才的分析結果，重新設計每個發現點的觀察、比較、推論、驗證提問。GitHub Pages 版經本站後台用 OpenAI，會送出統計、提問，以及您放入的例句中關鍵詞前後各 10 字的片段（每題最多 12 句），不送整句。複製給其他 AI 的提示詞只含統計和提問，不含任何例句。AI 寫的提問會直接成為初稿，系統原題保留可還原；每個發現點都要您按「採用」才會給學生。AI 認為不值得觀察的現象，會在該發現點標出理由。</p><p class="pair" style="margin:10px 0"><button id="aic" class="go" hidden>請 AI 依分析結果設計提問</button><button id="ai">複製提示詞，改用其他 AI</button> <span id="aie" role="status"></span></p><label for="air">用其他 AI 時，把回覆貼在這裡</label><textarea id="air"></textarea><button id="aig" style="margin-top:8px">放入 AI 建議</button></details><details id="exa"><summary>放入例句檔，請 AI 挑例句</summary><p>在 COCT 查詢結果頁的「選擇動作…」選「下載…」，兩個詞各存一份例句檔（concordance.txt），放在下面。檔案很大也沒關係，網頁只隨機讀 1000 句。網頁先在本機挑出含各發現點觀察詞、長度適中的候選句（最多 120 句），再送到本站後台轉給 OpenAI，依學生級別為每個發現點挑句子。AI 只回傳挑中的句子編號，句子用原檔文字放入，不改寫；刪節處標〔…〕。挑好的句子會放進各發現點，請逐句確認。</p><div class="pair" style="margin:10px 0"><label><span id="xl1">第一個詞的例句檔</span><br><input type="file" id="xf1" accept=".txt,.tsv,text/plain"></label><span id="xs1" class="chk"></span></div><div class="pair" style="margin:10px 0"><label><span id="xl2">第二個詞的例句檔</span><br><input type="file" id="xf2" accept=".txt,.tsv,text/plain"></label><span id="xs2" class="chk"></span></div><p class="pair"><button id="xgo" class="go">請 AI 挑例句</button> <span id="xst" role="status"></span></p></details></details><div id="tl"></div></div>
 <div id="student" class="band" hidden></div>
-<div id="answers" class="band" hidden></div><div id="record" class="band" hidden><h2>教師核對紀錄</h2><p>保留系統初稿、AI 建議、教師定稿和取捨理由，可作為人機協作說明的依據。</p><p class="pair" style="margin:14px 0"><button id="crec" class="go">複製紀錄</button><button id="ctw">複製教師版學習單</button><button id="clr">清除這組詞的核對</button></p><pre id="rec"></pre></div>
+<div id="answers" class="band" hidden></div><div id="record" class="band" hidden><h2>核對紀錄</h2><p>保留系統初稿、AI 建議、教師定稿和取捨理由，可作為人機協作說明的依據。</p><p class="pair" style="margin:14px 0"><button id="crec" class="go">複製紀錄</button><button id="ctw">複製教師版學習單</button><button id="clr">清除這組詞的紀錄</button></p><pre id="rec"></pre></div>
 </section>
 <section id="help" class="band" hidden>
 <nav class="htoc" aria-label="說明的段落"><a href="#h-flow">整體流程</a><a href="#h-files">要下載哪些檔</a><a href="#h-look">觀察清單</a><a href="#h-learn">學生怎麼學</a><a href="#h-tbcl">TBCL 級別</a><a href="#h-cqp">檢查查詢式</a><a href="#h-limit">限制</a></nav>
@@ -105,7 +107,7 @@
 <g class="fx-l fx-d" marker-end="url(#ha)"><line x1="510" y1="118" x2="600" y2="198"/><line x1="700" y1="198" x2="700" y2="118"/></g>
 <text class="fx-s" x="545" y="166" text-anchor="end">統計、候選句</text><text class="fx-s" x="710" y="166">分析、挑好的句子</text>
 </svg><figcaption>COCT 查詢由您自己做；下載的檔案只在瀏覽器裡讀取。虛線表示登入後才會用到 AI，只送統計和挑過的例句，不送整個檔案。</figcaption></figure>
-<ul class="hlist"><li><b>想先看懂</b>：到「示範導覽」，用「高興／快樂」走完五步，每一步上方有說明。</li><li><b>查自己的詞</b>：到「開始查詢」，做完一步，下一步才能按。</li><li><b>從差異到學習單</b>：「看結果」最上面是 AI 寫的「詞彙差異說明」。勾選要教的差異，按「用勾選的差異設計 DDL 學習單」，AI 會先挑例句、再寫提問。接著一次看一個發現點：左邊是例句和 AI 挑選的理由，不合適就按「換一句」；右邊是學生會看到的樣子。修改提問、新詞和語法點放在「進階」。</li><li><b>發給學生、收回答案</b>：在「學生學習單」按「發給學生」（要登入），會產生 6 碼班級代碼、網址和 QR code。學生不用帳號，打開後作答，最後寫座號或暱稱按「交給老師」。您在「學生作答」看全班依發現點排列的規則和驗一驗答對率，也可以請 AI 歸納全班。截止日預設 30 天，到期自動刪除。下載的互動學習單也會交到最新的班級代碼；沒有網路時，學生可以按「複製我的答案」。</li><li><b>教師把關</b>：分析和提問都要您按「採用」，才會出現在學生學習單。</li></ul>
+<ul class="hlist"><li><b>想先看懂</b>：到「示範導覽」，用「高興／快樂」走完五步，每一步上方有說明。</li><li><b>查自己的詞</b>：到「開始查詢」，做完一步，下一步才能按。</li><li><b>從差異到學習單</b>：「看結果」最上面是 AI 寫的「詞彙差異說明」。勾選要教的差異，按「用勾選的差異設計 DDL 學習單」，AI 會先挑例句、再寫提問。接著一次看一個發現點：左邊是例句和 AI 挑選的理由，不合適就按「換一句」；右邊是學生會看到的樣子。修改提問、新詞和語法點放在「進階」。</li><li><b>發給學生、收回答案</b>：到「③ 發給學生」（要登入），會產生 6 碼班級代碼、網址和 QR code。學生不用帳號，打開後作答，最後寫座號或暱稱按「交給老師」。您在「④ 收回答案」看全班依發現點排列的規則和驗一驗答對率，也可以請 AI 歸納全班。截止日預設 30 天，到期自動刪除。下載的互動學習單也會交到最新的班級代碼；沒有網路時，學生可以按「複製我的答案」。</li><li><b>教師把關</b>：分析和提問都要您按「採用」，才會出現在學生學習單。</li></ul>
 
 <h2 id="h-files">要下載哪些檔</h2>
 <figure class="fig"><svg viewBox="0 0 1000 236" role="img" aria-label="三種 COCT 下載檔各自的用途：搭配詞檔用來看次數與常見夥伴；例句檔用來放回句子看，也是學習單的例句；頻率分析檔只在查「後面接名詞」時用。">
@@ -122,14 +124,14 @@
 <p>只查一個詞時，<strong>例句檔和搭配詞檔都要放</strong>：觀察清單和 DDL 學習都要用例句。頻率分析檔只在查「後面接名詞」時才需要。</p>
 
 <h2 id="h-look">觀察清單：固定要看哪些面向</h2>
-<p>「看結果」的第 3 個小分頁是觀察清單。系統先依例句檔裡的詞類標記決定這個詞屬於哪一類，再列出這一類固定要看的面向，像語言學家看一個詞時會逐項檢查的清單。</p>
+<p>觀察清單在「看結果」的「詳細分析」裡，是第 3 個小分頁。系統先依例句檔裡的詞類標記決定這個詞屬於哪一類，再列出這一類固定要看的面向，像語言學家看一個詞時會逐項檢查的清單。</p>
 <ul>
 <li><strong>分類</strong>：主要詞類占 70% 以上才定類（例如狀態動詞、名詞、副詞）。不到 70% 的是「跨類詞」，請您選這次要當哪一類，清單會重新計算。</li>
 <li><strong>必看與選看</strong>：每一類有 5 項必看，其餘是選看。選看項目證據特別強時，會升為必看（最多 6 項）。兩個詞類不同的詞，只比較不分詞類的面向。</li>
 <li><strong>可信度</strong>：<span class="cf hi">高</span> 次數夠多、出現在 5 篇以上的文本、差異明顯；<span class="cf mid">中</span> 差異看得出來但樣本較少，或要依賴詞類標記；<span class="cf lo">無明顯差異</span> 樣本夠但差異不大；<span class="cf na">資料不足</span> 樣本太少，先不下結論。</li>
 <li><strong>AI 只標籤，不判斷</strong>：評價傾向、語法功能這類要讀句子的面向，AI 只能從固定的選項裡替每一句選一個，每個詞最多 20 句；比例由網頁自己算。AI 寫的命名與註解都標「推論」。</li>
 <li><strong>少見不等於不能用</strong>：清單只說「本次樣本未見」或「少見」。要確認時，用旁邊附的查詢式到 COCT 查全語料，再加上您的語感判斷（可用、可用但少見、不自然、不可用）。</li>
-<li><strong>放進學習單</strong>：勾選最多 3 項，就是 DDL 學習單的發現點。只查一個詞時也可以做學習單，但一定要放例句檔。</li>
+<li><strong>放進學習單</strong>：兩個詞比較時，在最上面的「詞彙差異說明」勾選。只查一個詞，或還沒有 AI 的差異說明時，才在觀察清單勾選（最多 3 項）。只查一個詞時，一定要放例句檔。</li>
 </ul>
 
 <h2 id="h-learn">學生怎麼學</h2>
