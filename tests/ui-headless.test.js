@@ -94,7 +94,7 @@ function freePort() {
       A(info.guest, name + ' 應顯示示範橫幅');
       A(info.pipe && info.analysis, name + ' 應顯示步驟與分析結果');
       A(/高興/.test(info.text), name + ' 應看得到高興示範');
-      A(/示範導覽/.test(info.text) && /設計 DDL/.test(info.text) && /導覽 1／5/.test(info.text), name + ' 應顯示示範導覽與五個步驟');
+      A(/示範導覽/.test(info.text) && /設計任務/.test(info.text) && /導覽 1／5/.test(info.text), name + ' 應顯示示範導覽與五個步驟');
       A(info.sw <= info.cw + 1, `${name} 水平溢出 ${info.sw} > ${info.cw}`);
       A.equal(info.consoles.length, 0, name + ' console: ' + info.consoles.join(' | '));
       const hard = info.failed.filter((x) => !/supabase\.co/.test(x));

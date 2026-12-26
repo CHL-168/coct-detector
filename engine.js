@@ -288,7 +288,7 @@
       const r = parseBreakdown(texts[i], w);
       if (r.colloc) throw new Error(`「${w}」放的是搭配詞（Collocations）檔。這種查法請改在 COCT「選擇動作…」選「頻率分析」，再下載那一頁的檔案。`);
       if (r.lines) throw new Error(`「${w}」放的是例句檔。這種查法請改在 COCT「選擇動作…」選「頻率分析」，再下載那一頁的檔案。`);
-      if (!r.rows.length) throw new Error(`讀不到「${w}」的組合與次數。請放入 COCT「頻率分析」頁下載的文字檔全文。`);
+      if (!r.rows.length) throw new Error(`讀不到「${w}」的組合與次數。請匯入 COCT「頻率分析」頁下載的文字檔全文。`);
       if (r.word && r.word !== w) throw new Error(`第 ${i + 1} 份檔案查的是「${r.word}」，不是「${w}」。請確認檔案沒有放錯。`);
       return { word: w, hits: r.hits, rows: r.rows };
     });
