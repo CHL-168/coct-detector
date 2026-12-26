@@ -685,3 +685,4 @@ table.look select{font-size:15px}
 /* 觀察面向：名稱下方的說明 */
 table.look .lkd{display:block;margin-top:3px;font-weight:400;font-size:15px;color:var(--mute)}
 table.look .lkn{display:block;white-space:nowrap;margin-top:3px}
+.wdiff .dft{font-weight:400}

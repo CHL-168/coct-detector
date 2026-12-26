@@ -77,7 +77,7 @@ function ptNav(g) {
     <button type="button" data-pt="${PT + 1}" ${PT === n - 1 ? 'disabled' : ''}>下一點</button>
   </nav>`;
 }
-function digest() { const k = key(), g = (S.dig ||= {})[k]; if (g && g.src === stamp()) return g; const a = ADVICE[D.words.join('/')]; return a && !isUser() ? { ...Obs.fromAdvice(a, EV), src: stamp(), by: 'Claude 預先歸納' } : null; }
+function digest() { const k = key(), g = (S.dig ||= {})[k]; if (g && g.src === stamp()) { Obs.diffDims(g.diff); return g; } const a = ADVICE[D.words.join('/')]; return a && !isUser() ? { ...Obs.fromAdvice(a, EV), src: stamp(), by: 'Claude 預先歸納' } : null; }
 const keep = (g) => { (S.dig ||= {})[key()] = g; save(); };
 const known = () => { const g = digest(); return g ? g.points.filter((x) => x.st === 'ok') : []; };
 const FLD = [['res', '語料結果'], ['read', '可能的解釋'], ['teach', '教學建議']];
@@ -189,7 +189,7 @@ function w5HTML() {
   if (started && all && ok) body = `<p class="w5st">✓ 初稿已完成，${P.length} 個發現點都確認了（採用 ${ok} 個）。</p><p><button type="button" class="go big" data-w5="next">預覽並發給學生</button></p>`;
   else if (started) body = `<p class="w5st">初稿已完成：已確認 ${st.filter((x) => x !== 'todo').length}／${P.length} 點（採用 ${ok} 點）。</p><p><button type="button" class="go big" data-w5="go">繼續核對</button></p>`;
   else {
-    const list = d ? `<p>這次勾選的差異：${pk.length ? pk.map((i) => `<span class="w5pk">☑ ${E(d.items[i].topic || `差異 ${i + 1}`)}</span>`).join('') : '<b class="wa">（還沒有勾選）</b>'} <button type="button" class="linkb" data-df-back>回去修改勾選</button></p>` : '';
+    const list = d ? `<p>這次勾選的差異：${pk.length ? pk.map((i) => `<span class="w5pk">☑ ${E(Obs.dimLabel(d.items[i]))}${d.items[i].topic ? `：${E(d.items[i].topic)}` : ''}</span>`).join('') : '<b class="wa">（還沒有勾選）</b>'} <button type="button" class="linkb" data-df-back>回去修改勾選</button></p>` : '';
     const why = !hasC ? '請先在「放回檔案」放入兩個詞的例句檔（concordance），AI 才能挑例句。' : !cap.sample ? '登入後才能請 AI 做初稿。' : guestDemo() ? '這是示範資料，按下會直接放入示範用的例句和提問。' : d && !pk.length ? '請至少勾選一個差異。' : '';
     body = `${list}<p><button type="button" class="go big" data-w5="ai" ${(!hasC || !cap.sample || (d && !pk.length)) && !guestDemo() ? 'disabled' : ''}>請 AI 做學習單初稿</button></p>
     <p class="mute">${why ? E(why) : 'AI 會依勾選的差異先挑例句、再寫提問，約需 30 秒。完成後一次確認一個發現點：留下或換例句、看學生畫面、按「採用」。'}</p>
@@ -243,7 +243,7 @@ function diffHTML() {
   const g = digest(), d = g && g.diff, [A, B] = D.words;
   if (d) { const pk = dfPicks(d);
     return `<section id="wdiff" class="wdiff" aria-label="詞彙差異說明"><h3>詞彙差異說明<small class="mute">（${E(g.by || 'AI')}。這是推論，請用例句核對）</small></h3>${d.shared ? `<p class="shared">${E(d.shared)}</p>` : ''}
-    ${d.items.map((x, i) => `<div class="dfi"><label class="dfk"><input type="checkbox" data-dfp="${i}" ${pk.includes(i) ? 'checked' : ''}> ${x.topic ? E(x.topic) : `差異 ${i + 1}`}</label><div class="two">${[[A, x.a, x.egA, 'a'], [B, x.b, x.egB, 'b']].map(([w, say, eg, k]) => `<div><h4 class="w${k}">${E(w)}</h4><p>${E(say)}</p>${eg.length ? `<p class="eg">例如：${eg.map(E).join('、')}</p>` : ''}</div>`).join('')}</div></div>`).join('')}
+    ${d.items.map((x, i) => `<div class="dfi"><label class="dfk"><input type="checkbox" data-dfp="${i}" ${pk.includes(i) ? 'checked' : ''}> ${E(Obs.dimLabel(x))}${x.topic ? `<span class="dft">：${E(x.topic)}</span>` : ''}</label><div class="two">${[[A, x.a, x.egA, 'a'], [B, x.b, x.egB, 'b']].map(([w, say, eg, k]) => `<div><h4 class="w${k}">${E(w)}</h4><p>${E(say)}</p>${eg.length ? `<p class="eg">例如：${eg.map(E).join('、')}</p>` : ''}</div>`).join('')}</div></div>`).join('')}
     ${d.also.length ? `<ul class="also">${d.also.map((x) => `<li>${E(x)}</li>`).join('')}</ul>` : ''}
     <p class="dfgo"><button type="button" id="dfgo" class="go" ${pk.length ? '' : 'disabled'}>用勾選的差異設計 DDL 學習單</button> <small class="mute">${cap.sample && !guestDemo() ? 'AI 會先挑例句、再寫提問，完成後您逐點確認。' : '登入後，AI 會依勾選的差異挑例句、寫提問。'}</small></p></section>`; }
   const why = !EV.length ? '這組統計看不出明顯差異，AI 沒有證據可以比較。可以加放口語檔，或換一組詞。' : !cap.sample ? '登入後，AI 會依這次的統計寫出兩個詞的差異說明。' : g ? '這份歸納沒有差異說明，可以請 AI 重新分析。' : '';

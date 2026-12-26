@@ -88,7 +88,7 @@ t('AI 歸納附「詞彙差異說明」：共同點、1～3 個差異點、例�
   A.equal(O.analysisReport(D, opt, g).diff.items[0].a, '較凸顯照顧、保護，避免損壞或浪費');
   /* 舊格式（a、b 各一句）也讀得懂 */
   const old = O.readDigest(JSON.stringify({ core: 'x', points: pt, diff: { shared: 's', a: { say: '保護', eg: ['愛惜公物'] }, b: { say: '價值', eg: ['珍惜機會'] } } }), d, ev);
-  A.deepEqual(old.diff.items, [{ topic: '', a: '保護', b: '價值', egA: ['愛惜公物'], egB: ['珍惜機會'] }]);
+  A.deepEqual(old.diff.items, [{ dim: 'C1', topic: '', a: '保護', b: '價值', egA: ['愛惜公物'], egB: ['珍惜機會'] }]);
   A.equal(O.readDigest(JSON.stringify({ core: 'x', points: [{ res: 'r', ev: ['E1'] }] }), d, ev).diff, null);
 });
 
@@ -97,13 +97,13 @@ t('詞彙差異轉成 DDL 發現點：觀察詞取例子裡的搭配詞，提問
   const diff = { shared: '都表示重視', items: [{ topic: '語意焦點', a: '較凸顯保護', b: '較凸顯價值', egA: ['愛惜公物', '愛惜身體'], egB: ['珍惜機會'] }, { topic: '', a: '較常用於書面', b: '較常用於口語', egA: [], egB: [] }], also: [] };
   const ps = O.diffPoints(d, diff, [0, 1], { tbcl: new Map([['機會', 2]]), level: 3 });
   A.equal(ps.length, 2);
-  A.equal(ps[0].id, 'dif-0'); A.equal(ps[0].title, '語意焦點');
+  A.equal(ps[0].id, 'dif-0'); A.equal(ps[0].title, 'C1 搭配對照：語意焦點');
   A.deepEqual(ps[0].words.map((x) => [x.w, x.side]), [['公物', 0], ['身體', 0], ['機會', 1]]);
   A.equal(ps[0].words[2].level, 2);
   A(ps[0].teach.join('').includes('較凸顯保護') && ps[0].teach.join('').includes('較凸顯價值'));
   A(['see', 'compare', 'infer', 'test'].every((k) => ps[0].ask[k]));
   A(Array.isArray(ps[0].bars) && Array.isArray(ps[0].look) && Array.isArray(ps[0].grammar));
-  A(ps[1].title.includes('較常用於書面'));
+  A.equal(ps[1].title, 'C2 環境對比');
   A.equal(O.diffPoints(d, diff, [1], {}).length, 1);
   /* AI 的說法已經以詞開頭時，不再重複詞 */
   const dup = O.diffPoints(d, { items: [{ topic: 't', a: '「愛惜」較凸顯保護', b: '珍惜較凸顯價值', egA: [], egB: [] }] }, [0], {});

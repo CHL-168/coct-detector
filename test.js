@@ -22,7 +22,7 @@ t('教師可改用途與解釋，學生資料不含級別',()=>{const o={tbcl:T,
 t('學生版不含證據說明與詞類代碼',()=>{const s=O.worksheet(D,P,false).replace(/`[^`]*`/g,'');A(!/證據：|VK|VH|Nv/.test(s))});
 t('換一組詞（虛構資料）',()=>{const mk=(h,r)=>`查詢“x”傳回 ${h} 筆結果\n\nNo.\tWord\tTotal\tExp\tObserved\tTexts\tLL\n\n`+r.map(([w,o],i)=>`${i+1}\t${w}\t9999\t5.0\t${o}\t50\t99.0`).join('\n');
  const d=O.fromPasted(['以為','認為'],'書面語',mk('10,000',[['很',30],['原來',900],['結果',500],['誤',300],['感到',50]]),mk('40,000',[['專家',2000],['學者',1500],['一般',1800],['很',900],['感到',210]]));A.deepEqual(d.corpora[0].hits,[10000,40000]);const p=O.analyse(d,{tbcl:T,grammar:R,level:7});A(p.length>0);A(!JSON.stringify(p).includes('高興'));console.log('   ',p.map(x=>x.title).join(' / '))});
-t('相同分布不會產生假差異',()=>{const d={words:['甲','乙'],minFreq:5,corpora:[{id:'x',name:'書面語',hits:[1000,2000],win:{both:[['很',100,200],['朋友',50,100]]}}]};A(!O.analyse(d,{tbcl:T}).some(p=>p.type!=='詞彙用法'))});
+t('相同分布不會產生假差異',()=>{const d={words:['甲','乙'],minFreq:5,corpora:[{id:'x',name:'書面語',hits:[1000,2000],win:{both:[['很',100,200],['朋友',50,100]]}}]};A(!O.analyse(d,{tbcl:T}).some(p=>p.type!=='共同搭配'))});
 t('語法點：級別不超過上限，且對應正確',()=>{for(const L of [2,3,4,5])for(const p of O.analyse(D,{tbcl:T,grammar:R,level:L})){for(const g of p.grammar)A(g.level<=L)}
  const c=P.find(p=>p.id==='slot-comp');A(c.grammar.some(g=>g.id===189&&g.level===3&&g.ex.includes('高興極了')))});
 t('低級別不出現高級語法',()=>{const s=JSON.stringify(O.analyse(D,{tbcl:T,grammar:R,level:3}).map(p=>[p.title,p.bars]));A(!/「令」|「使」/.test(s))});
