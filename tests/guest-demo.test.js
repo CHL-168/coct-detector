@@ -42,11 +42,25 @@ t('畫面寫的候選句上限和程式一致', () => {
   A(read('app.js').includes('find(skip, 1, 160)'));
 });
 
-t('示範學習單句子標示為自編，不是 COCT 原句', () => {
-  const src = read('demo_lines.js');
-  A(src.includes('自編的句子，不是 COCT 語料原文'));
-  const html = read('index.html');
-  A(html.includes('AI 草擬的教學示例') && !html.includes('教師自編'), '示範句由 AI 草擬，畫面要照實寫');
+t('示範例句都是 COCT 原句，每句查得到文本編號', () => {
+  require('../demo_lines.js'); const O = require('../engine.js'), src = globalThis.DEMO_SRC, seen = new Set();
+  const all = [globalThis.DEMO_LINES, globalThis.DEMO_LINES_B].flatMap((g) => ['dif-0', 'dif-1', 'dif-2'].flatMap((k) => {
+    const x = g['高興/快樂'][k]; A.equal(x.lines.length, 10, k); A.equal(x.test.length, 6, k); return [...x.lines, ...x.test];
+  }));
+  for (const l of all) {
+    const s = O.tagged(l); A(s.reg, '每句要標語體：' + l); A(src[s.t], '沒有出處：' + l);
+    A(/^(書面語|口語)$/.test(src[s.t][0]) && /^\d{4}_?\d+$/.test(src[s.t][1]) && src[s.t][2] > 0, '出處格式：' + l);
+    A(s.t.includes('高興') !== s.t.includes('快樂'), '一句只有一個目標詞：' + l); seen.add(s.t);
+  }
+  A.equal(seen.size, all.length, 'A、B 兩版和三個發現點不重複');
+  for (const side of Object.values(globalThis.DEMO_SUPPORT['高興/快樂']).flat()) for (const r of side.lines) A(src[r.t], '佐證例句沒有出處：' + r.t);
+});
+
+t('畫面照實說明示範的來源', () => {
+  const bad = /自編示例|自編例句|自編的句子|教師自編|AI 草擬的(教學)?示/;
+  for (const f of ['index.html', 'app.js', 'design.html', 'guide.html', 'demo_lines.js']) A(!bad.test(read(f)), f);
+  require('../advice.js'); A(!bad.test(JSON.stringify(globalThis.ADVICE['高興/快樂'])), '示範的分析');
+  A(read('index.html').includes('例句逐字摘錄'));
 });
 
 t('網站根目錄不再公開 eval.html', () => {

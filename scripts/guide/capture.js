@@ -1,4 +1,4 @@
-/* 操作說明的畫面：用示範資料（自編句）走一遍網站，拍下每一步，並算出圖上編號的位置。
+/* 操作說明的畫面：用示範資料走一遍網站，拍下每一步，並算出圖上編號的位置。
    不連線後台：登入、班級代碼和學生答案都是模擬的。介面改版後重跑一次就能更新圖片。
    用法：node scripts/guide/capture.js 輸出資料夾 [只拍其中一組：home|query|result|ddl|two|class] */
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
@@ -55,12 +55,17 @@ async function shot(p, name, area, marks = [], { pad = 16, max = 0, full = true 
 }
 const wz = (p, n) => p.evaluate((n) => document.querySelector(`#wz [data-w="${n}"]`).click(), n).then(() => wait(p, 400));
 
-/* 假的 COCT 下載檔：格式相同，句子是自編示例 */
-const S = require('../../demo_lines.js') || 0, LINES = globalThis.DEMO_LINES['高興/快樂']['dif-0'];
-const conc = (w) => 'Number of hit\tText ID\tContext before\tQuery item\tContext after\tTagged context before\tTagged query item\tTagged context after\tURL\tMatch-begin corpus position\tMatch-end corpus position\n'
-  + LINES.lines.concat(LINES.test).filter((t) => t.includes(w)).map((t, i) => { const [a, b] = t.split(w), sp = (x) => [...x].join(' '); return [i + 1, '2016_00000' + i, sp(a), w, sp(b), [...a].map((c) => c + '_Na').join(' '), w + '_VK', [...b].map((c) => c + '_Na').join(' '), 'x', i, i].join('\t'); }).join('\n');
-const coll = (w) => `There are 900 different word types in the collocation database for this query (查詢“[word="${w}"]"傳回 ${w === '高興' ? '47,136' : '59,390'} 筆結果，分布於 3,000 篇文本, 依 *位置 -3 至 +3* (${w === '高興' ? '47,136' : '59,390'} 筆）)\n__________________\n\nNo.\tWord\tTotal no. in whole corpus\tExpected collocate frequency\tObserved collocate frequency\tIn no. of texts\tLog-likelihood value\n\n` + [['很', 900], ['今天', 300], ['生活', 200], ['的', 1200]].map(([x, n], i) => [i + 1, x, 90000, 20.5, n, 100, 500.5].join('\t')).join('\n');
-const file = (name, t) => ({ name, mimeType: 'text/plain', buffer: Buffer.from(t) });
+/* 匯入畫面用真正的 COCT 下載檔（整份語料檔不放進本庫）：COCT_DIR 指向放著八個檔的資料夾，
+   檔名如「高興_collocations_書面語.txt」「快樂_concordance_口語.txt」 */
+const DIR = process.env.COCT_DIR;
+/* 複製成 COCT 下載時的英文檔名再匯入（瀏覽器在沒有中文語系的機器上讀不到中文路徑），用完刪除 */
+const TMP = fs.mkdtempSync(path.join(require('os').tmpdir(), 'coct-'));
+process.on('exit', () => fs.rmSync(TMP, { recursive: true, force: true }));
+const realFiles = () => {
+  if (!DIR) throw new Error('請用 COCT_DIR 指定放 COCT 下載檔的資料夾');
+  return ['書面語', '口語'].flatMap((c) => ['collocations', 'concordance'].flatMap((k) => ['高興', '快樂'].map((w) => [k, `${w}_${k}_${c}.txt`])))
+    .map(([k, n], i) => { const to = path.join(TMP, `${k} (${i}).txt`); fs.copyFileSync(path.join(DIR, n), to); return to; });
+};
 
 const JOBS = {
   async home(b) {
@@ -73,9 +78,9 @@ const JOBS = {
     await p.click('#ok'); await wait(p, 400); await wz(p, 2);
     await shot(p, 'cqp', ['#s2 h2', '#qs .coct-guide > p a.go'], ['#qs button', '#qs .need', '#qs .coct-guide > p a.go'], { pad: 14 });
     console.log('步驟 2：', (await p.$$eval('#s2 button, #s2 a', (x) => x.filter((y) => y.offsetParent).map((y) => y.className + '|' + y.textContent.trim()))).join(' ; '));
-    await wz(p, 3); await p.setInputFiles('#bf', [file('collocations.txt', coll('高興')), file('collocations (1).txt', coll('快樂')), file('concordance.txt', conc('高興')), file('concordance (1).txt', conc('快樂'))]); await wait(p, 700);
+    await wz(p, 3); await p.setInputFiles('#bf', realFiles()); await p.waitForFunction(() => /可以分析/.test(document.querySelector('#chk').textContent), null, { timeout: 60000 }); await wait(p, 500);
     /* 瀏覽器自己的按鈕文字跟著系統語言，換成中文介面會看到的樣子 */
-    await p.evaluate(() => { const f = document.querySelector('#bf'); f.style.display = 'none'; f.insertAdjacentHTML('afterend', '<span style="font-size:15px"><span style="border:1px solid #767676;border-radius:3px;background:#efefef;padding:2px 8px">選擇檔案</span> 4 個檔案</span>'); });
+    await p.evaluate(() => { const f = document.querySelector('#bf'); f.style.display = 'none'; f.insertAdjacentHTML('afterend', '<span style="font-size:15px"><span style="border:1px solid #767676;border-radius:3px;background:#efefef;padding:2px 8px">選擇檔案</span> 8 個檔案</span>'); });
     console.log('匯入：', (await p.textContent('#chk')).replace(/\s+/g, ' ').slice(0, 300));
     await shot(p, 'files', ['#s3 h2', '#run'], ['#bulk', '#chk', '#run'], { pad: 14 });
   },
@@ -134,7 +139,7 @@ const JOBS = {
     await s.fill('#r1', '是聽到或看到一件事以後的心情').catch(() => {}); await s.fill('#r2', '是說生活、時光，或是祝福別人').catch(() => {}); await s.fill('[data-name]', '12 號'); await s.evaluate(() => document.querySelector('[data-submit]').scrollIntoView({ block: 'center' })); await wait(s, 200);
     await s.screenshot({ path: path.join(OUT, 's5.png') }); META.s5 = { w: 390, h: 760, marks: [] };
     await s.click('[data-submit]'); await wait(s, 500); console.log('已拍學生頁', Object.keys(seen).join(), '交卷', DB.ans.length);
-    /* 另外兩位學生：自編答案 */
+    /* 另外兩位學生：示意答案 */
     const ex = [['7 號', ['因為一件事，心情很好用「高興」。', '「高興」前面常常有「很」「真」。', '「高興」後面可以接「地」和「得」。']], ['小雨', ['「快樂」可以說很長的時間，「高興」是那個時候的感覺。', '兩個詞前面都可以用「很」。', '「快樂的」後面是名詞。']]];
     const one = DB.ans[0]; one.summary.items.forEach((x, i) => { x.rule = ['聽到好消息用「高興」，說生活用「快樂」。', '「很高興」比較多。', '「高興地」說動作，「快樂的」說名詞。'][i] || x.rule; });
     ex.forEach(([name, rules], k) => { const y = JSON.parse(JSON.stringify(one)); y.name = name; y.token = 't' + k; y.summary.items.forEach((x, i) => { x.rule = rules[i]; x.ok = Math.max(0, (x.done || 3) - k); }); DB.ans.push(y); });

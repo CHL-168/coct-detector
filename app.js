@@ -254,23 +254,22 @@ const dfOn = () => !!((S.dfuse || {})[key()]);
 const diffMode = () => { const g = digest(); return !!(g && g.diff) && (dfOn() || !Object.entries(rev()).some(([id, r]) => r && r.st === 'ok' && !id.startsWith('dif-'))); };
 document.addEventListener('click', (e) => { const m = e.target.closest && e.target.closest('#w4more>summary'); if (m) W4O = !m.parentNode.open; });
 /* 例句佐證：每個差異點附例句檔裡的原句和支持的句數 */
-function supHTML(s, demo) {
+function supHTML(s) {
   if (!s) return '<p class="sup mute">匯入例句檔後，這裡會附原句。</p>';
   if (!s.by.length) return '<p class="sup mute">這一邊沒有舉出搭配詞的例子，請打開「詳細分析」看例句再決定。</p>';
   const mark = (r) => { const k = s.by.map((x) => x[0]).filter((x) => r.t.includes(x)); return ctxLine(r.t, s.word, k[0] || ''); };
-  return `<p class="sup ${s.n ? '' : 'bad'}">${s.n ? `${demo ? '示範句' : `例句檔 ${n0(s.total)} 句`}中，有 <b>${n0(s.n)}</b> 句支持<small>（${s.by.filter((x) => x[1]).map(([k, c]) => `${E(k)} ${n0(c)}`).join('、')}）</small>` : `例句檔 ${n0(s.total)} 句中，沒有找到支持的句子，請小心使用。`}</p>${s.lines.length ? `<ul class="supl">${s.lines.map((r) => `<li>${mark(r)}</li>`).join('')}</ul>` : ''}`;
+  return `<p class="sup ${s.n ? '' : 'bad'}">${s.n ? `例句檔 ${n0(s.total)} 句中，有 <b>${n0(s.n)}</b> 句支持<small>（${s.by.filter((x) => x[1]).map(([k, c]) => `${E(k)} ${n0(c)}`).join('、')}）</small>` : `例句檔 ${n0(s.total)} 句中，沒有找到支持的句子，請小心使用。`}</p>${s.lines.length ? `<ul class="supl">${s.lines.map((r) => `<li>${mark(r)}</li>`).join('')}</ul>` : ''}`;
 }
 function supRows() {
-  if (demoSup()) { const L = Object.values((globalThis.DEMO_LINES || {})[D.words.join('/')] || {}).flatMap((x) => [...x.lines, ...x.test]), u = [...new Set(L)]; return D.words.map((w) => u.filter((t) => t.includes(w)).map((t) => ({ t }))); }
   return lkConcs().map((c) => (c ? c.rows : null));
 }
 const dfPicks = (d) => { const v = (S.dfp || {})[key()]; return Array.isArray(v) ? v.filter((i) => d.items[i]) : d.items.map((_, i) => i); };
 function diffHTML() {
   const g = digest(), d = g && g.diff, [A, B] = D.words;
-  if (d) { const pk = dfPicks(d), rows = supRows(), demo = demoSup();
+  if (d) { const pk = dfPicks(d), rows = supRows(), pre = demoSup() && (globalThis.DEMO_SUPPORT || {})[D.words.join('/')];
     return `<section id="wdiff" class="wdiff" aria-label="詞彙差異說明"><h3>詞彙差異說明<small class="mute">（${E(g.by || 'AI')}。這是依統計的推論，請用下面的原句核對）</small></h3>${d.shared ? `<p class="shared">${E(d.shared)}</p>` : ''}
     <div class="dfs"><div class="dfr dfh"><h4 class="l">${E(A)}</h4><b class="m">差在哪裡</b><h4 class="r">${E(B)}</h4></div>
-    ${d.items.map((x, i) => { const cell = (w, say, eg, k) => `<div class="${k}"><b class="who">${E(w)}</b><p>${E(say)}</p>${eg.length ? `<p class="eg">例如：${eg.map(E).join('、')}</p>` : ''}${supHTML(sp[k === 'l' ? 0 : 1], demo)}</div>`, sp = Obs.support(D.words, x, rows);
+    ${d.items.map((x, i) => { const cell = (w, say, eg, k) => `<div class="${k}"><b class="who">${E(w)}</b><p>${E(say)}</p>${eg.length ? `<p class="eg">例如：${eg.map(E).join('、')}</p>` : ''}${supHTML(sp[k === 'l' ? 0 : 1])}</div>`, sp = (pre && pre[i]) || Obs.support(D.words, x, rows);
       return `<div class="dfr dfi">${cell(A, x.a, x.egA, 'l')}<div class="m"><b>${E(Obs.dimLabel(x))}</b>${x.topic ? `<span class="dft">${E(x.topic)}</span>` : ''}<label class="dfk"><input type="checkbox" data-dfp="${i}" ${pk.includes(i) ? 'checked' : ''}> 放進學習單</label>${x.cut ? `<small class="cutn">有 ${x.cut} 個例子和統計不符，已拿掉</small>` : ''}</div>${cell(B, x.b, x.egB, 'r')}</div>`; }).join('')}</div>
     ${d.also.length ? `<ul class="also">${d.also.map((x) => `<li>${E(x)}</li>`).join('')}</ul>` : ''}
     <p class="dfgo">${lvSel()}<button type="button" id="dfgo" class="go" ${pk.length ? '' : 'disabled'}>用勾選的差異設計 DDL 學習單</button> <small class="mute">${cap.sample && !guestDemo() ? 'AI 會先挑例句、再寫提問，完成後您逐點確認。' : '登入後，AI 會依勾選的差異挑例句、寫提問。'}</small></p></section>`; }
@@ -656,18 +655,18 @@ function drawSingle() {
 const GLOSS_TIP = '滑鼠停在詞上（手機點一下）可看拼音、TBCL 級別與英文簡譯。';
 const ctxLine = (t, a, b) => `<span class="ctx" data-k="${E(a)}|${E(b || '')}">${E(t).split(E(a)).map((p) => (b ? p.split(E(b)).join(`<span class="kc">${E(b)}</span>`) : p)).join(`<span class="kt">${E(a)}</span>`)}</span>`;
 function ctxBox(list, open) {
-  /* 還沒放例句檔：示範資料改用教師自編的示範句；使用者自己的詞只留一行說明，收起來 */
+  /* 還沒放例句檔：示範資料改用示範學習單那批 COCT 原句；使用者自己的詞只留一行說明，收起來 */
   let demo = false;
   if (!list.some((x) => x.rows && x.rows.length)) {
     const L = guestDemo() && (globalThis.DEMO_LINES || {})[D.words.join('/')];
     if (!L) return `<details class="how ctxbox" style="margin-top:18px"><summary>點開看：這些搭配詞放回句子裡</summary><p class="mute">要看原句，請到 COCT 下載${list.map((x) => `「${E(x.word)}」`).join('和')}的例句檔（concordance.txt），放進步驟 3「匯入檔案」的「檔案放置區」，這裡就會列出每個搭配詞的原句。</p></details>`;
     const all = Object.values(L).flatMap((x) => [...x.lines, ...x.test]);
-    list = list.map((x) => ({ ...x, rows: all.filter((t) => t.includes(x.word)).map((t) => ({ t })) })); demo = true;
+    list = list.map((x) => ({ ...x, rows: all.map((t) => Obs.tagged(t).t).filter((t) => t.includes(x.word)).map((t) => ({ t })) })); demo = true;
   }
   const col = (x, i) => { const it = Obs.collocContext(x.word, x.rows, x.ws).slice(0, 8);
     return `<div class="w${'ab'[i]}"><h4>「${E(x.word)}」</h4>${it.length ? `<dl class="ctxl">${it.map((c) => `<dt>${E(c.w)}${demo ? '' : ` <small>例句檔中 ${n0(c.n)} 句</small>`}</dt>${c.lines.map((l) => `<dd>${ctxLine(l, x.word, c.w)}</dd>`).join('')}`).join('')}</dl>`
-      : `<p class="mute">${demo ? '示範句裡沒有這些搭配詞。' : '例句檔裡沒有找到這些搭配詞的句子。例句檔只隨機取 1,000 句，次數少的搭配詞可能剛好沒抽到。'}</p>`}</div>`; };
-  return `<details class="how ctxbox"${open ? ' open' : ''} style="margin-top:18px"><summary>點開看：這些搭配詞放回句子裡（${demo ? '示範：教師自編句，不是 COCT 原句' : 'COCT 原句'}）</summary><p class="mute">上面列出的搭配詞，放回句子裡看：<span class="kt">目標詞</span>和<span class="kc">搭配詞</span>標了顏色。${GLOSS_TIP}</p><div class="${list.length > 1 ? 'two' : ''}" style="margin:0">${list.map(col).join('')}</div><p class="mute">英文簡譯取自 CC-CEDICT（CC BY-SA 4.0），是詞的常見意思，不一定是這一句的意思。</p></details>`;
+      : `<p class="mute">${demo ? '示範挑的句子裡沒有這些搭配詞。' : '例句檔裡沒有找到這些搭配詞的句子。例句檔只隨機取 1,000 句，次數少的搭配詞可能剛好沒抽到。'}</p>`}</div>`; };
+  return `<details class="how ctxbox"${open ? ' open' : ''} style="margin-top:18px"><summary>點開看：這些搭配詞放回句子裡（${demo ? '示範：挑選過的 COCT 原句' : 'COCT 原句'}）</summary><p class="mute">上面列出的搭配詞，放回句子裡看：<span class="kt">目標詞</span>和<span class="kc">搭配詞</span>標了顏色。${GLOSS_TIP}</p><div class="${list.length > 1 ? 'two' : ''}" style="margin:0">${list.map(col).join('')}</div><p class="mute">英文簡譯取自 CC-CEDICT（CC BY-SA 4.0），是詞的常見意思，不一定是這一句的意思。</p></details>`;
 }
 /* 英文簡譯：詞典第一次用到才載入（約 2 MB）；句子用詞典最長比對切詞，目標詞與搭配詞固定成一個詞 */
 const GL = { st: 0, cb: [] };
@@ -996,11 +995,11 @@ function draw0() {
   if (!one) result(); $('lv').parentNode.hidden = twoOn(); $('ttl').innerHTML = one ? `<span class="wa">${E(a)}</span> 的 ${P.length} 個發現點` : `<span class="wa">${E(a)}</span> 和 <span class="wb">${E(b)}</span> 的 ${P.length} 個發現點`; count(); tabNav();
   if (!one && $('ddlplan')) $('ddlplan').innerHTML = ddlPlanHTML();
   if (face === 'ddl' && tab === 'teacher') { $('ddlplan').hidden = true; const fin = P.length && P.some((q) => Obs.status(q, rev()) === 'ok') && P.every((q) => Obs.status(q, rev()) !== 'todo'); if (!fin) EDIT = false; $('tl').innerHTML = flowHTML() + (fin && !EDIT ? '' : P.length ? tView(P[CUR]) : (DFM ? '<p class="band empty">還沒有勾選要教的差異。請回「檢視結果」，在「詞彙差異說明」勾選「放進學習單」。</p>' : '<p class="band empty">這組結果沒有足夠明顯的差異。可以換一個語料庫，或換一組詞。</p>')); if (P.length && !(fin && !EDIT)) tvPrev(P[CUR]); }
-  if (face === 'ddl' && tab === 'student') { const d = sheet(), k = rkey(); if (d.items.length) { if (guestDemo() && !Obs.adopted(P, rev()).length) $('student').innerHTML = '<p class="guest" style="margin:16px max(16px,calc((100vw - 1120px)/2))"><strong>示範預覽</strong>：這是依分析結果排好的學生學習單，方便評審直接體驗。正式上課前，仍須教師逐點確認並按「採用」。句子是教師自編示例，不是 COCT 語料原句。</p>' + verHTML() + '<div id="sheetmount"></div>'; else $('student').innerHTML = backBtn('teacher', '確認發現點') + verHTML() + '<p class="prevnote">這是學生會看到的整份學習單，可以直接操作試做。<button type="button" data-projsheet>投影學習單（帶全班做）</button> <button type="button" data-back="edit">回看修改</button> 看完後，到下方 <button type="button" class="go" data-tosend>發給學生</button></p><div id="sheetmount"></div>' + classPanelHTML(); mountSheet($('sheetmount') || $('student'), d, { get: () => S.ans[k], set: (v) => { S.ans[k] = v; save(); } }); } else { $('student').onclick = (e) => { if (e.target.dataset.go) { tab = 'teacher'; draw(); } }; $('student').innerHTML = verHTML() + '<div class="band empty"><p>還沒有可以使用的內容。教師確認並採用後，學習單才會出現在這裡。' + (rev()._seeded ? '示範時，請到「① 確認發現點」按「採用，下一點」，再回來看學生畫面。' : '') + '</p><p style="margin-top:16px"><button class="go" data-go="1">前往確認發現點</button></p></div>'; } }
+  if (face === 'ddl' && tab === 'student') { const d = sheet(), k = rkey(); if (d.items.length) { if (guestDemo() && !Obs.adopted(P, rev()).length) $('student').innerHTML = '<p class="guest" style="margin:16px max(16px,calc((100vw - 1120px)/2))"><strong>示範預覽</strong>：這是依分析結果排好的學生學習單，方便評審直接體驗。正式上課前，仍須教師逐點確認並按「採用」。句子逐字摘自 COCT 語料庫。</p>' + verHTML() + '<div id="sheetmount"></div>'; else $('student').innerHTML = backBtn('teacher', '確認發現點') + verHTML() + '<p class="prevnote">這是學生會看到的整份學習單，可以直接操作試做。<button type="button" data-projsheet>投影學習單（帶全班做）</button> <button type="button" data-back="edit">回看修改</button> 看完後，到下方 <button type="button" class="go" data-tosend>發給學生</button></p><div id="sheetmount"></div>' + classPanelHTML(); mountSheet($('sheetmount') || $('student'), d, { get: () => S.ans[k], set: (v) => { S.ans[k] = v; save(); } }); } else { $('student').onclick = (e) => { if (e.target.dataset.go) { tab = 'teacher'; draw(); } }; $('student').innerHTML = verHTML() + '<div class="band empty"><p>還沒有可以使用的內容。教師確認並採用後，學習單才會出現在這裡。' + (rev()._seeded ? '示範時，請到「① 確認發現點」按「採用，下一點」，再回來看學生畫面。' : '') + '</p><p style="margin-top:16px"><button class="go" data-go="1">前往確認發現點</button></p></div>'; } }
   if (face === 'ddl' && tab === 'answers') $('answers').innerHTML = '<h2>收回答案：學生作答</h2>' + answersHTML();
   if (tab === 'record') $('rec').textContent = fullRecord(); $('cr').textContent = Obs.credit(D); $('cr').parentNode.hidden = face === 'ddl' && tab === 'student';
 }
-/* 示範資料（高興／快樂）預先放入自編例句，讓沒有 COCT 下載檔的人也能看到完整學習單；每組詞只放一次，教師刪改後不再覆蓋 */
+/* 示範資料（高興／快樂）預先放入挑好的 COCT 原句，讓沒有 COCT 下載檔的人也能看到完整學習單；每組詞只放一次，教師刪改後不再覆蓋 */
 function seedDemo() {
   const L = demoL(); if (!L || isUser()) return;
   const R = rev(); if (R._seeded3) return;
@@ -1198,7 +1197,7 @@ function SUBTXT(i) { return ['', '先看兩個詞各出現多少次，以及常�
    只放得下整句的例句才放（不改字、不截斷）；還沒有例句時，用橫線代表還沒讀的句子。 */
 function sceneLines(ws) {
   const L = (globalThis.DEMO_LINES || {})[ws.join('/')], own = lkConcs();
-  const pool = ws.map((w, i) => (!isUser() && L ? Object.values(L).flatMap((x) => x.lines || []) : (own[i] ? own[i].rows : []).slice(0, 400).map((r) => r.t)).filter(Boolean)
+  const pool = ws.map((w, i) => (!isUser() && L ? Object.values(L).flatMap((x) => x.lines || []).map((t) => Obs.tagged(t).t) : (own[i] ? own[i].rows : []).slice(0, 400).map((r) => r.t)).filter(Boolean)
     .map((t) => { const k = t.indexOf(w); return k < 0 ? null : [t.slice(0, k), w, t.slice(k + w.length)]; }).filter((x) => x && [...x[0]].length <= 13 && [...x[2]].length <= 5));
   const uniq = (xs) => [...new Map(xs.map((x) => [x.join(''), x])).values()];
   return ws.length > 1 ? [...uniq(pool[1]).slice(0, 2), ...uniq(pool[0]).slice(0, 2)] : uniq(pool[0] || []).slice(0, 4);

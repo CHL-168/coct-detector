@@ -57,7 +57,7 @@
   /* 沒有例句或沒有詞類標記時，回傳說明列 */
   function lack(row, rows, needTag) {
     if (!rows || !rows.length) return { ...row, conf: '資料不足', seen: '需要例句檔（concordance.txt）' };
-    if (needTag && !tagged(rows).length) return { ...row, conf: '資料不足', seen: '這批例句沒有詞類標記（示範資料只有自編句）' };
+    if (needTag && !tagged(rows).length) return { ...row, conf: '資料不足', seen: '這批例句沒有詞類標記（示範的例句只有文字）' };
     return null;
   }
   const pct = (n, N) => (N ? +(100 * n / N).toFixed(1) : 0);
