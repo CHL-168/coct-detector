@@ -32,6 +32,16 @@ t('demo.js 只有統計數字，不含例句原文', () => {
   A(D.corpora[0].hits[0] > 0);
 });
 
+t('示範導覽只放做得出學習單的那一組（高興／快樂）', () => {
+  A(read('app.js').includes('const SETS = [DEMO].map(merge1)'));
+  A(!read('index.html').includes('more.js'), '另外兩組沒有例句，先不載入');
+});
+
+t('畫面寫的候選句上限和程式一致', () => {
+  A(read('index.html').includes('最多 160 句') && !read('index.html').includes('最多 120 句'));
+  A(read('app.js').includes('find(skip, 1, 160)'));
+});
+
 t('示範學習單句子標示為自編，不是 COCT 原句', () => {
   const src = read('demo_lines.js');
   A(src.includes('自編的句子，不是 COCT 語料原文'));

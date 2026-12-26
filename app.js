@@ -3,7 +3,8 @@
 const $ = (i) => document.getElementById(i), E = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 /* 內建詞組也把書面語與口語合併分析 */
 const merge1 = (d) => (d.corpora.length > 1 ? { ...d, parts: d.corpora.map((c) => ({ ...(Object.values(Obs.CORPORA).find((k) => k.slug === c.id) || {}), id: c.id, name: c.name })), corpora: Obs.mergeCorpora(d.corpora) } : d);
-const SETS = [DEMO, ...MORE].map(merge1), KEY = 'obs-v2', FACES = ['query', 'ddl', 'help'], TABS = ['teacher', 'student', 'answers', 'record'], F = ['req', 'w1', 'w2', 't1', 't2', 'cn', 'lv', 'sf'];
+/* 示範只放高興／快樂。more.js 的另外兩組只有統計、沒有例句，做不出學習單，先不載入 */
+const SETS = [DEMO].map(merge1), KEY = 'obs-v2', FACES = ['query', 'ddl', 'help'], TABS = ['teacher', 'student', 'answers', 'record'], F = ['req', 'w1', 'w2', 't1', 't2', 'cn', 'lv', 'sf'];
 let WORDS = ['', ''], D = SETS[0], P = [], face = 'query', tab = 'teacher', ready = true, cap = {}, S = { rev: {}, ans: {} };
 /* 兩種模式、五個步驟的狀態（說明見檔尾） */
 let HPOP = false, HK = '', CUR = 0, EDIT = false, TOUR = true, TD = 0, SUB = 1, CONF = false, AV2 = false, AV3 = false, WASREADY = false, MINE = null, DFM = false, W4O = null, RETRY = null, FBUSY = false, VER = 'A';
@@ -1139,7 +1140,7 @@ const chk = () => { const r = Obs.checkQuery($('cq').value); $('cqr').textConten
 
 /* 啟動 */
 try { S = { rev: {}, ans: {}, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; for (const k in S.ans) if (S.ans[k] && Object.values(S.ans[k]).some((x) => x && typeof x === 'object' && !x.a)) delete S.ans[k]; } catch {}
-const boot = (s) => { if (s && s.f) { F.forEach((i) => { if (s.f[i] != null) $(i).value = s.f[i]; }); if (s.S) S = s.S; if (s.D) D = s.D; else if (s.i >= 0) D = SETS[s.i]; tab = s.tab || tab; face = s.face || face; } draw(); }, C = window.claude;
+const boot = (s) => { if (s && s.f) { F.forEach((i) => { if (s.f[i] != null) $(i).value = s.f[i]; }); if (s.S) S = s.S; if (s.D) D = s.D; else if (s.i >= 0) D = SETS[s.i] || D; tab = s.tab || tab; face = s.face || face; } draw(); }, C = window.claude;
 try { const h = C && C.hot; if (h && h.snapshot) h.snapshot(() => ({ f: Object.fromEntries(F.map((i) => [i, $(i).value])), S, tab, face, i: SETS.indexOf(D), D: SETS.includes(D) ? null : D })); if (h && h.ready) h.ready(boot); else boot(h && h.data); } catch { boot(); }
 if (!P.length) draw();
 if (C && C.use) {
@@ -1248,7 +1249,7 @@ function wz() {
   $('case').hidden = !cw.length; $('case').innerHTML = cw.length ? `${TOUR ? '示範' : '這次查的詞'}：${cw.map(E).join('、')}` : '';
   if (TOUR) $('tourtxt').innerHTML = n === 4 ? `<b>導覽 4／5　檢視結果</b>先看「詞彙差異說明」：每一點附了支持的句子，勾選要教的差異。想看依據，再打開「詳細分析」${W4O ? `。現在是「${['', '次數與常見夥伴', '放回句子看', '觀察清單', 'AI 歸納重點'][SUB]}」：${SUBTXT(SUB)}` : '。'}` : TOURTXT(D.words || ['', ''])[n];
   $('last').hidden = TOUR || ready || CONF || !S.last; if (S.last) $('lastw').textContent = S.last.words.filter(Boolean).join('、');
-  $('pre').hidden = !(TOUR && n === 1);
+  $('pre').hidden = !(TOUR && n === 1) || SETS.length < 2;
   $('req').readOnly = TOUR;
   $('wzp').hidden = n === 1; $('wzp').textContent = n > 1 ? `← ${WZN[n - 2]}` : '';
   $('wzn').hidden = n === 5 || (n === 4 && !pairMode()); $('wzn').textContent = n < 5 ? `下一步：${WZN[n]} →` : ''; $('wzn').disabled = n < 5 && !av[n];
