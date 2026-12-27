@@ -65,3 +65,20 @@ t('學生頁用到四種提問', () => {
   ['see', 'compare', 'infer', 'test'].forEach((k) => A(s.includes('ask.' + k), k));
 });
 console.log(n, 'tests passed');
+t('例句佐證：完整短句、書面語優先；口語長片段只截前後一小段，每邊 2 句', () => {
+  const long = '〔…〕啊對啊然後我們那時候就是覺得說小孩回來我就很高興啊然後大家一起吃飯聊天聊到很晚才回去睡覺〔…〕';
+  const rows = [[{ t: long, reg: '口' }, { t: '老師很高興。', reg: '口' }, { t: '媽媽很高興。', reg: '書' }, { t: '他很高興。', reg: '書' }], [{ t: long, reg: '口' }]];
+  const x = { egA: ['很高興'], egB: ['很高興'] }, s = O.support(['高興', '高興'], x, rows);
+  A.deepEqual(s[0].lines.map((r) => r.t), ['媽媽很高興。', '他很高興。']);
+  const c = s[1].lines[0].t; A(c.length <= 26 && c.includes('很高興') && c.startsWith('〔…〕') && long.includes(c.split('〔…〕').join('')));
+});
+t('差異說明整理：面向與搭配詞不重複，例子照語料的語序，找不到的拿掉', () => {
+  const rows = [[{ t: '祝你快樂。' }, { t: '祝大家快樂！' }], [{ t: '很高興認識你。' }, { t: '真高興認識您。' }, { t: '高興看到你。' }, { t: '我高興看到這樣。' }]];
+  const diff = { shared: 's', also: [], items: [
+    { dim: 'C1', topic: '搭配詞', a: '「快樂」較常用於祝福，如祝、生日。', b: '「高興」較常搭配看到。', egA: [], egB: ['看到高興'] },
+    { dim: 'C6', topic: '搭配動詞差異', a: '附近較常出現動詞', b: '附近較常出現動詞', egA: [], egB: ['認識高興'] },
+    { dim: 'C3', topic: '程度詞', a: 'x', b: 'y', egA: [], egB: ['看到高興', '替高興'] }] };
+  const r = O.tidyDiff(['快樂', '高興'], diff, rows);
+  A.deepEqual(r.items.map((i) => i.dim), ['C1']);
+  A.equal(r.items[0].a, '較常用於祝福'); A.deepEqual(r.items[0].egB, ['高興看到']);
+});

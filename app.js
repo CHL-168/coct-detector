@@ -239,7 +239,7 @@ function result() {
   <details style="margin-top:18px"><summary>看附近最常見的詞和次數</summary><p class="mute">左右 3 詞內的共同出現次數，已略去「我、這、了」等功能詞。</p>${sm.map((c) => `<div class="sum"><h4>${E(c.name)}</h4><div class="two" style="margin:0">${[0, 1].map((i) => `<div><b class="w${'ab'[i]}">${E(D.words[i])}</b><p style="font-size:16px">${c.top[i].map(([w, k]) => `${E(w)} <small>${n0(k)}</small>`).join('　')}</p></div>`).join('')}</div></div>`).join('')}</details>`)}
   ${pan(2, `<p class="mute">把常見的夥伴放回句子裡看，才知道它們怎麼用。</p>${ctxBox(D.words.map((w, i) => ({ word: w, rows: CONC.k === D.words.join('/') && CONC.c[i] ? CONC.c[i].rows : null, ws: [...new Set([...o.side[i].flatMap((x) => x.ws), ...o.both])].slice(0, 12) })), true)}`)}
   ${pan(3, `${lookHTML()}<details class="how" style="margin-top:18px"><summary>看文字摘要（依統計整理）</summary>${analysisHTML()}</details>`)}
-  ${pan(4, digestHTML())}</details></div>
+  ${pan(4, digestHTML() + alsoHTML())}</details></div>
   <div id="w5">${w5HTML()}</div>`; segAll(); autoDigest();
 }
 /* 請 AI 歸納（AI 歸納重點的按鈕、詞彙差異說明的按鈕與自動分析共用） */
@@ -276,24 +276,31 @@ function supHTML(s) {
   if (!s) return '<p class="sup mute">匯入例句檔後，這裡會附原句。</p>';
   if (!s.by.length) return '<p class="sup mute">這一邊沒有舉出搭配詞的例子，請打開「詳細分析」看例句再決定。</p>';
   const mark = (r) => { const k = s.by.map((x) => x[0]).filter((x) => r.t.includes(x)); return ctxLine(r.t, s.word, k[0] || ''); };
-  return `<p class="sup ${s.n ? '' : 'bad'}">${s.n ? `例句檔 ${n0(s.total)} 句中，有 <b>${n0(s.n)}</b> 句支持<small>（${s.by.filter((x) => x[1]).map(([k, c]) => `${E(k)} ${n0(c)}`).join('、')}）</small>` : `例句檔 ${n0(s.total)} 句中，沒有找到支持的句子，請小心使用。`}</p>${s.lines.length ? `<ul class="supl">${s.lines.map((r) => `<li>${mark(r)}</li>`).join('')}</ul>` : ''}`;
+  return `<p class="sup ${s.n ? '' : 'bad'}">${s.n ? `例句檔 ${n0(s.total)} 句中，有 <b>${n0(s.n)}</b> 句支持<small>（${s.by.filter((x) => x[1]).map(([k, c]) => `${E(k)} ${n0(c)}`).join('、')}）</small>` : `例句檔 ${n0(s.total)} 句中，沒有找到支持的句子，請小心使用。`}</p>${s.lines.length ? `<ul class="supl">${s.lines.slice(0, 2).map((r) => `<li>${mark(r)}</li>`).join('')}</ul>` : ''}`;
 }
 function supRows() {
   return lkConcs().map((c) => (c ? c.rows : null));
 }
 const dfPicks = (d) => { const v = (S.dfp || {})[key()]; return Array.isArray(v) ? v.filter((i) => d.items[i]) : d.items.map((_, i) => i); };
+/* 之前存下的差異說明也照現在的規則整理一次（有例句檔時再核對例子） */
+function tidyStored(g) {
+  const d = g && g.diff; if (!d || guestDemo() || demoSup() || d.v === 2) return;
+  const rows = supRows(); if (d.v && !rows.some((r) => r && r.length)) return;
+  g.diff = Obs.tidyDiff(D.words, d, rows); if (S.dfp) delete S.dfp[key()]; keep(g);
+}
 function diffHTML() {
-  const g = digest(), d = g && g.diff, [A, B] = D.words;
+  const g = digest(); tidyStored(g); const d = g && g.diff, [A, B] = D.words;
   if (d) { const pk = dfPicks(d), rows = supRows(), pre = demoSup() && (globalThis.DEMO_SUPPORT || {})[D.words.join('/')];
     return `<section id="wdiff" class="wdiff" aria-label="詞彙差異說明"><h3>詞彙差異說明<small class="mute">（${E(g.by || 'AI')}。這是依統計的推論，請用下面的原句核對）</small></h3>${d.shared ? `<p class="shared">${E(d.shared)}</p>` : ''}
     <div class="dfs"><div class="dfr dfh"><h4 class="l">${E(A)}</h4><b class="m">差在哪裡</b><h4 class="r">${E(B)}</h4></div>
     ${d.items.map((x, i) => { const cell = (w, say, eg, k) => `<div class="${k}"><b class="who">${E(w)}</b><p>${E(say)}</p>${eg.length ? `<p class="eg">例如：${eg.map(E).join('、')}</p>` : ''}${supHTML(sp[k === 'l' ? 0 : 1])}</div>`, sp = (pre && pre[i]) || Obs.support(D.words, x, rows);
       return `<div class="dfr dfi">${cell(A, x.a, x.egA, 'l')}<div class="m"><b>${E(Obs.dimLabel(x))}</b>${x.topic ? `<span class="dft">${E(x.topic)}</span>` : ''}<label class="dfk"><input type="checkbox" data-dfp="${i}" ${pk.includes(i) ? 'checked' : ''}> 放進學習單</label>${x.cut ? `<small class="cutn">有 ${x.cut} 個例子和統計不符，已拿掉</small>` : ''}</div>${cell(B, x.b, x.egB, 'r')}</div>`; }).join('')}</div>
-    ${d.also.length ? `<ul class="also">${d.also.map((x) => `<li>${E(x)}</li>`).join('')}</ul>` : ''}
     <p class="dfgo">${lvSel()}<button type="button" id="dfgo" class="go" ${pk.length ? '' : 'disabled'}>用勾選的差異設計 DDL 學習單</button> <small class="mute">${cap.sample && !guestDemo() ? 'AI 會先挑例句、再寫提問，完成後您逐點確認。' : '登入後，AI 會依勾選的差異挑例句、寫提問。'}</small></p></section>`; }
   const why = !EV.length ? '這組統計看不出明顯差異，AI 沒有證據可以比較。可以再匯入口語檔，或換一組詞。' : !cap.sample ? '登入後，AI 會依這次的統計寫出兩個詞的差異說明。' : g ? '這份歸納沒有差異說明，可以請 AI 重新分析。' : '';
   return `<section id="wdiff" class="wdiff" aria-label="詞彙差異說明"><h3>詞彙差異說明</h3><p id="wdst" role="status" class="mute">${why || `${AIN()} 正在分析兩個詞的差異……`}</p>${cap.sample && EV.length ? `<p><button type="button" id="wdgo" ${why ? '' : 'hidden'}>請 AI 分析差異</button></p>` : ''}</section>`;
 }
+/* 零碎的觀察放在「詳細分析」，不擠在差異表下面 */
+const alsoHTML = () => { const a = ((digest() || {}).diff || {}).also || []; return a.length ? `<h4>其他零碎觀察<small class="mute">（還沒有放進差異表，使用前請核對）</small></h4><ul class="also">${a.map((x) => `<li>${E(x)}</li>`).join('')}</ul>` : ''; };
 /* 一鍵初稿：勾選的差異 → 發現點 → AI 挑例句 → AI 寫提問；老師再逐點確認 */
 let FLOW = '', FLOWK = '';
 const flowSay = (m) => { FLOW = m; if ($('flowst')) $('flowst').textContent = m; };
@@ -337,6 +344,7 @@ const putDigest = (t, by) => {
   const n = Obs.readDigest(t, D, EV), o = digest(), k = o ? o.points.filter((x) => x.st === 'ok' || x.ed) : [], R = rev();
   /* 差異說明換新時，舊的勾選和依舊差異做的初稿都不再適用 */
   if (JSON.stringify(o && o.diff) !== JSON.stringify(n.diff)) { if (S.dfp) delete S.dfp[key()]; [R, recB() || {}].forEach((X) => Object.keys(X).forEach((id) => { if (id.startsWith('dif-')) delete X[id]; })); FLOW = ''; RETRY = null; }
+  if (n.diff) n.diff = Obs.tidyDiff(D.words, n.diff, supRows());
   keep({ ...n, core: o && o.ced ? o.core : n.core, ced: !!(o && o.ced), points: [...k, ...n.points], limits: n.limits, src: stamp(), by }); draw();
   if ($('dgs')) $('dgs').textContent = `已歸納 ${n.points.length} 點${k.length ? `，並保留您改過的 ${k.length} 點` : ''}。`;
 };
