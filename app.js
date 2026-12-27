@@ -371,25 +371,18 @@ const OUT = { frequency_breakdown: 'breakdown', collocation: 'colloc', sentences
 let NEED = null; /* 這次要下載的檔：breakdown／colloc／lines */
 const needFrom = (txt, out) => OUT[out] || (/例句|句子/.test(txt) ? 'lines' : /搭配/.test(txt) ? 'colloc' : null);
 const coctGuide = (kind, back) => { const a = ACTS[kind], all = back && kind !== 'lines', frame = kind === 'breakdown';
-  const M = (on) => `<div class="mock menu">${['新查詢', '篩選…', '頻率分析', '分布', '搭配詞…', '下載…'].map((x) => `<span class="${x === on ? 'on' : ''}">${x}</span>`).join('')}<span class="btn">執行！</span></div>`;
-  const lines = `<li><b>結果頁右上「選擇動作…」選 下載…，按「執行！」</b>${M('下載…')}<div class="mock"><span>下一頁：設定不用改</span><span class="btn">下載</span><span class="file">📄 ${FILE.lines}</span></div><small>這是例句檔，下載的是全部句子；本網站匯入時自己隨機取 1,000 句。結果頁的「每頁幾筆」只影響畫面，不影響下載。詞太常用、檔案大到下載不動時，先做完第 4 步，再用「篩選…」隨機留 1,000 筆下載。</small></li>`;
-  const steps = all ? [
-    lines,
-    frame ? `<li><b>回查詢結果頁，「選擇動作…」選 頻率分析，按「執行！」</b>${M('頻率分析')}<div class="mock"><span>頻率分析頁</span><span class="btn">下載</span><span class="file">📄 ${FILE.breakdown}</span></div><small>會進到頻率分析自己的頁面，在那一頁下載。列出的是「查詢詞＋後面的名詞」各種組合的次數。</small></li>`
-      : `<li><b>回查詢結果頁，「選擇動作…」選 搭配詞…，按「執行！」</b>${M('搭配詞…')}<div class="mock"><span>搭配詞頁</span><span class="btn">下載</span><span class="file">📄 ${FILE.colloc}</span></div><small>會進到搭配詞自己的頁面。觀察範圍先選 4，結果出來後改成左 3、右 3；兩個「至少」都設 5，再按那一頁的下載。</small></li>`,
-    `<li><b>每個詞各做一次：書面語、口語</b><div class="mock"><span class="opt on">書面語2026</span><span class="opt on">口語2026</span></div><small>兩個詞各用自己的查詢式，在兩個語料庫各做一次第 2～4 步。</small></li>`,
-  ] : [
-    `<li><b>右上「選擇動作…」選 ${a.act.replace('…', '')}，按「執行！」</b>${M(a.act)}<small>${kind === 'lines' ? '下一頁的設定不用改，直接下載。常用詞的例句很多，檔案大，要等一下；本網站匯入時自己隨機取 1,000 句。' : frame ? '會列出「查詢詞＋後面的詞」各種組合的次數。' : '設定框的觀察範圍先選 4，進到結果頁再改成左 3、右 3；兩個「至少」都設 5，統計方法維持預設。'}</small></li>`,
-    `<li><b>下載，存成文字檔</b><div class="mock"><span class="file">📄 ${FILE[kind]}</span></div><small>保留檔案開頭的「傳回 N 筆」，不要刪改。</small></li>`,
-  ];
+  const keys = (xs, sep = '<i>›</i>') => `<span class="keys">${xs.map((x) => `<span class="k">${x}</span>`).join(sep)}</span>`;
+  const row = (name, xs, file, note, sep) => `<li><b>${name}</b>${keys(xs, sep)}${file ? `<code>${file}</code>` : ''}${note ? `<small>${note}</small>` : ''}</li>`;
+  const get = (k, name, from) => row(name, [...(from ? [from] : []), ACTS[k].act, '執行！', '下載'], FILE[k], k === 'colloc' ? '左 3・右 3，至少 5' : '');
+  const other = frame ? 'breakdown' : 'colloc', two = !frame && WORDS.filter(Boolean).length === 1;
   return `<section class="card coct-guide"><h3>到 COCT 檢索與下載</h3>
-<p class="need"><strong>${all ? (!frame && WORDS.filter(Boolean).length === 1 ? `只查一個詞，這次要下載 2 個檔，兩個都要放：${FILE.lines}、${FILE.colloc}` : `這次每個詞下載 2 個檔：${FILE.lines}、${frame ? FILE.breakdown : FILE.colloc}`) : `這次要下載：${a.file}`}</strong>${all ? `（例句：一句一句的句子；${frame ? '頻率分析：後面接了哪些名詞、各幾次' : '搭配詞：前後常出現的詞與搭配強度'}）。都從同一次查詢的結果頁下載，檔名不必改。` : `（${a.what}）。在 COCT 結果頁右上的「選擇動作…」選單選 <strong>${a.act.replace('…', '')}</strong>。`}</p>
+<p class="need"><strong>${all ? `${two ? '下載' : '每個詞下載'} 2 個檔：${FILE.lines}、${FILE[other]}` : `下載：${a.file}`}</strong></p>
 <p><a class="go" href="${COCT_URL}" target="_blank" rel="noopener">前往 COCT（新分頁開啟）</a></p>
-<ol class="steps">
-<li><b>登入，選 Standard query</b><div class="mock"><span class="tab on">Standard query</span><span class="tab">其他查詢</span></div><small>帳號密碼由您自己輸入，本頁不代為輸入。</small></li>
-<li><b>改成 CQP syntax，貼上查詢式，按「開始查詢」</b><div class="mock"><span class="opt off">Simple query</span><span class="opt on">CQP syntax ✓</span><span class="box">[word="…"]</span><span class="btn">開始查詢</span></div><small>預設常是 Simple query，一定要改。出現「Syntax error … your simple query」就是沒改。每按一次「開始查詢」算一次，每天最多 100 次。</small></li>
-${steps.join('\n')}
-<li><b>${back ? '回到本頁，把檔案全部拖進「檔案放置區」' : '在 COCT 頁面直接看結果'}</b><div class="mock"><span class="file">${back ? '⬇ 全部拖進來' : '👀 看次數與句子'}</span></div><small>${back ? '可以一次選多個檔案。網頁看內容自動分類，認出是哪個詞、哪一種檔、書面語還是口語，並列出檢查表。' : '這類查詢不必把檔案匯入本頁；下載檔留作紀錄。'}</small></li>
+<ol class="steps flow">
+${row('登入', ['Standard query'])}
+${row('查詢', ['CQP syntax', '貼上查詢式', '開始查詢'])}
+${all ? get('lines', '例句') + get(other, frame ? '頻率分析' : '搭配詞', '回結果頁') + row('各做一次', ['書面語2026', '口語2026'], '', '', '') : get(kind, a.file.replace('檔', ''))}
+${back ? row('匯入', ['回本頁', '檔案全部拖進來']) : row('看結果', ['在 COCT 頁面看次數與句子'])}
 </ol></section>`; };
 function confirm0() {
   FD = null; FX = null;
