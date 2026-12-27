@@ -45,7 +45,7 @@ t('畫面寫的候選句上限和程式一致', () => {
 t('示範例句都是 COCT 原句，每句查得到文本編號', () => {
   require('../demo_lines.js'); const O = require('../engine.js'), src = globalThis.DEMO_SRC, seen = new Set();
   const all = [globalThis.DEMO_LINES, globalThis.DEMO_LINES_B].flatMap((g) => ['dif-0', 'dif-1', 'dif-2'].flatMap((k) => {
-    const x = g['高興/快樂'][k]; A.equal(x.lines.length, 10, k); A.equal(x.test.length, 6, k); return [...x.lines, ...x.test];
+    const x = g['高興/快樂'][k]; A.equal(x.lines.length, 20, k); for (const w of ['高興', '快樂']) A.equal(x.lines.filter((l) => l.includes(w)).length, 10, k + w); A.equal(x.test.length, 6, k); return [...x.lines, ...x.test];
   }));
   for (const l of all) {
     const s = O.tagged(l); A(s.reg, '每句要標語體：' + l); A(src[s.t], '沒有出處：' + l);

@@ -1061,14 +1061,16 @@ function draw0() {
 /* 示範資料（高興／快樂）預先放入挑好的 COCT 原句，讓沒有 COCT 下載檔的人也能看到完整學習單；每組詞只放一次，教師刪改後不再覆蓋 */
 function seedDemo() {
   const L = demoL(); if (!L || isUser()) return;
-  const R = rev(); if (R._seeded4) return;
+  const R = rev(); if (R._seeded5) return;
   /* 2026-12-27 起示範句全部改用 COCT 原句：舊紀錄裡整組都查不到出處的（舊版示範句），換成新的 */
   const stale = (t) => !splitL(t).some((x) => (globalThis.DEMO_SRC || {})[Obs.tagged(x).t]);
   P.forEach((p) => { const x = L[p.id]; if (!x) return; const r = entry(p);
-    if (!r.lines || stale(r.lines)) { r.lines = x.lines.join('\n'); delete r.why; delete r.gone; }
+    /* 之前放的是每詞 5 句、老師沒改過的，換成每詞 10 句 */
+    const five = D.words.flatMap((w) => x.lines.filter((s) => s.includes(w)).slice(0, 5)).join('\n');
+    if (!r.lines || r.lines === five || stale(r.lines)) { r.lines = x.lines.join('\n'); delete r.why; delete r.gone; }
     if (!r.test || stale(r.test)) r.test = x.test.join('\n');
     const used = new Set([...splitL(r.lines), ...splitL(r.test)]); r.pool = x.pool.filter((s) => !used.has(s)); });
-  R._seeded4 = true;
+  R._seeded5 = true;
 }
 const go = (f) => { face = f; draw(); scrollTo(0, 0); };
 $('qs').onclick = (e) => { const b = e.target.closest('[data-q]'); if (b) copy(b, b.dataset.q); };

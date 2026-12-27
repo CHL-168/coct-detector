@@ -24,9 +24,9 @@ t('刪節號不算詞，比例和「較難的詞」用同一套斷詞', () => {
 t('示範的 B 版：三個發現點都有句子，每句只有一個目標詞，和 A 版不重複，平均比 A 版難', () => {
   const a = DEMO_LINES['高興/快樂'], b = DEMO_LINES_B['高興/快樂'], avg = (xs, l) => xs.reduce((s, x) => s + O.cover(x, o(l), W).pct, 0) / xs.length;
   for (const k of ['dif-0', 'dif-1', 'dif-2']) {
-    const all = [...a[k].lines, ...a[k].test]; A.equal(b[k].lines.length, 10); A.equal(b[k].test.length, 6);
+    const all = [...a[k].lines, ...a[k].test]; A.equal(b[k].lines.length, 20); A.equal(b[k].test.length, 6);
     for (const s of [...b[k].lines, ...b[k].test]) { A.equal(W.filter((w) => s.includes(w)).length, 1, s); A(!all.includes(s), s); A.equal(O.over(s, o(7), W).miss.length, 0, s + JSON.stringify(O.over(s, o(7), W).miss)); }
-    W.forEach((w) => { A.equal(b[k].lines.filter((s) => s.includes(w)).length, 5); A.equal(b[k].test.filter((s) => s.includes(w)).length, 3); });
+    W.forEach((w) => { A.equal(b[k].lines.filter((s) => s.includes(w)).length, 10); A.equal(b[k].test.filter((s) => s.includes(w)).length, 3); });
     A(avg(b[k].lines, 3) < avg(a[k].lines, 3), `${k} B 版應該比較難`); console.log('  ', k, 'A@3', avg(a[k].lines, 3).toFixed(0), 'B@3', avg(b[k].lines, 3).toFixed(0), 'B@5', avg(b[k].lines, 5).toFixed(0));
   }
 });
