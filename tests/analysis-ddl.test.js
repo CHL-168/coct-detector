@@ -103,7 +103,7 @@ t('詞彙差異轉成 DDL 發現點：觀察詞取例子裡的搭配詞，提問
   A(ps[0].teach.join('').includes('較凸顯保護') && ps[0].teach.join('').includes('較凸顯價值'));
   A(['see', 'compare', 'infer', 'test'].every((k) => ps[0].ask[k]));
   A(Array.isArray(ps[0].bars) && Array.isArray(ps[0].look) && Array.isArray(ps[0].grammar));
-  A.equal(ps[1].title, 'C2 環境對比');
+  A.equal(ps[1].title, 'C2 語境對比');
   A.equal(O.diffPoints(d, diff, [1], {}).length, 1);
   /* AI 的說法已經以詞開頭時，不再重複詞 */
   const dup = O.diffPoints(d, { items: [{ topic: 't', a: '「愛惜」較凸顯保護', b: '珍惜較凸顯價值', egA: [], egB: [] }] }, [0], {});

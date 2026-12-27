@@ -3,7 +3,7 @@ const A = require('assert');
 const O = require('../engine.js'), L = require('../look.js'), D = require('../demo.js'), T = require('../tbcl.js');
 const N = { A1: '右側環境', A2: '左側環境', A3: '搭配語義', A4: '句法分佈', A5: '子類面向', A6: '用法分群', A7: '評價傾向', A8: '典型邊緣',
   B1: '句法位置', B2: '詞類共現', B3: '常見句型', B4: '語法功能', B5: '例句反例', B6: '句類分佈', B7: '多詞連用',
-  C1: '搭配對照', C2: '環境對比', C3: '虛詞對比', C4: '同框例句', C5: '評價對比', C6: '子類對比', C7: '混淆分析' };
+  C1: '搭配對照', C2: '語境對比', C3: '虛詞對比', C4: '同框例句', C5: '評價對比', C6: '子類對比', C7: '混淆分析' };
 A.deepEqual(L.NAMES, N);
 const row = (t, w, tag) => ({ t: `他很${w}。`, text: t, reg: '書', tok: { b: [['他', 'Nh'], ['很', 'Dfa']], q: [[w, tag]], a: [['。', 'PERIODCATEGORY']] } });
 const rows = (w, tag) => Array.from({ length: 10 }, (_, i) => row('X' + i, w, tag));
@@ -14,7 +14,7 @@ const k = chk(L.checklist(two, [{ rows: rows('高興', 'VH') }, { rows: rows('�
 A.deepEqual([...seen].sort(), Object.keys(N));
 /* 發現點顯示新名稱；改名前採用過的紀錄仍然有效 */
 const r = k.rows.find((x) => x.dim === 'C2'), p = L.toPoint(r, two, []);
-A.equal(p.title, '環境對比'); A.equal(p.stitle, '環境對比'); A.equal(p.type, '環境對比');
+A.equal(p.title, '語境對比'); A.equal(p.stitle, '語境對比'); A.equal(p.type, '語境對比');
 A.equal(O.status(p, { 'look-C2': { st: 'ok', src: '句法環境並排|' + Object.values(p.ask).join('|') } }), 'ok');
 const q = L.toPoint(L.checklist(one('才'), [{ rows: rows('才', 'D') }], {}).rows.find((x) => x.dim === 'B6'), one('才'), []);
 A.equal(q.title, '句類分佈'); A.equal(q.sig, '句類分布');
