@@ -58,6 +58,7 @@
       <div class="pair confirmrow" hidden><button id="ok" type="button" class="go" disabled>確認</button><button id="redo" type="button">重新描述</button></div>
       <p id="msg" class="mute" aria-live="polite"></p>
       <div id="card" hidden><input id="w1" aria-label="第一個詞" value=""><input id="w2" aria-label="第二個詞" value=""></div>
+      <section id="mine" class="minel" aria-label="我的學習單" hidden></section>
       <p id="last" class="lastn" hidden>上次查的是「<b id="lastw"></b>」。檔案不會留在網頁裡，再匯入一次同樣的檔案，就能接著上次的勾選、例句和提問。<button type="button" id="lastgo">接續上次</button></p>
       <p class="mine-only mute">不確定怎麼做？先看 <button type="button" class="lnk" id="totour">示範導覽</button>。</p>
     </li>
@@ -72,7 +73,7 @@
       <h2>匯入檔案：一次全部放進來</h2>
       <p class="pair"><a class="go" href="https://bcoct.naer.edu.tw/cqpweb/" target="_blank" rel="noopener">前往 COCT（新分頁開啟）</a><select id="cn" hidden aria-hidden="true"><option value="書面語2026">書面語 2026</option><option value="口語2026">口語 2026</option></select></p>
       <label id="bulk" class="bulk" for="bf"><b>檔案放置區：把這次下載的檔案全部拖進來，或按這裡選檔</b><span class="mute">可以一次選多個。頻率分析、搭配詞、例句檔都可以，書面語和口語的檔案也可以一起放；檔名不必改。</span><input type="file" id="bf" multiple accept=".txt,.tsv,text/plain"></label>
-      <p class="mine-only mute keepn">檔案只留在這個分頁。重新整理或關掉分頁後，要再匯入一次檔案。</p>
+      <p class="mine-only mute keepn">檔案不會存起來。分析過的詞會記在「我的學習單」（在「提出需求」那一步）。</p>
       <div id="chk" aria-live="polite"></div>
       <details id="paste" class="how"><summary>沒有檔案時：改用貼上文字</summary><p id="cnl" class="mute">貼上後，網頁會自動認出是書面語還是口語。</p>
       <div class="drops">
