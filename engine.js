@@ -566,7 +566,7 @@
     ws.forEach((x) => { const g = r.gl && x.w in r.gl ? r.gl[x.w] : gloss[x.w]; if (g && g.trim()) gl[x.w] = g.trim(); });
     return { words: ws, gl, ...(p.groups ? { groups: p.groups.map((g, i) => ({ ...g, items: [...g.items, ...ws.filter((x) => x.side === i && !p.words.some((y) => y.w === x.w && y.side === i)).map((x) => ({ w: x.w }))].filter((x) => !drop.has(x.w)) })) } : {}) };
   }
-  function merged(p, rev, gloss) { const r = rev[p.id] || {}, ok = r.src === undefined || r.src === sign(p); return { ...p, ask: { ...p.ask, ...(ok ? r.ask : {}) }, fb: ok && r.fb ? r.fb : undefined, lines: r.lines || '', test: r.test || '', many: r.many == null ? null : !!r.many, ...fitWords(p, r, gloss), grammar: p.grammar.filter((x) => (r.gram && x.id in r.gram ? r.gram[x.id] : !x.unsure)), note: r.note || '' }; }
+  function merged(p, rev, gloss) { const r = rev[p.id] || {}, ok = r.src === undefined || r.src === sign(p); return { ...p, ask: { ...p.ask, ...(ok ? r.ask : {}) }, fb: ok && r.fb ? r.fb : undefined, lines: r.lines || '', test: r.test || '', n: +r.n || null, ...fitWords(p, r, gloss), grammar: p.grammar.filter((x) => (r.gram && x.id in r.gram ? r.gram[x.id] : !x.unsure)), note: r.note || '' }; }
   /* 例句檢查：把舊版學習單的五類問題（Q2、Q4、Q7、Q11、Q12）變成自動提醒，由教師判斷 */
   /* 每句後面可標語體：〔書面語〕或〔口語〕。檢查句子時不算標籤 */
   const TAG = /\s*〔(書面語|口語)〕\s*$/;
@@ -788,9 +788,8 @@
     if (!g || (!g.a.length && !g.b.length)) return '這一題沒有固定的答案。把你的說法和同學的比一比，再用新的句子驗一驗。';
     return [g.a.length ? `「${A}」的句子裡，${g.where}常有${q(g.a)}。` : '', g.b.length ? `「${B}」的句子裡，${g.where}常有${q(g.b)}。` : '', '這是說哪一個比較常見，不是說另一個一定不能用。'].join('');
   }
-  /* 每個詞放幾句觀察句：簡單的 5 句，需要多觀察的 9 句（教師可改）；另放 3 句給「驗一驗」與最後的「用一用」 */
-  const many = (d, p, tb, r) => (r && r.many != null ? !!r.many : ['詞類分佈', '虛詞搭配'].includes(p.type) || d.words.some((w) => (tb && tb.get(w)) >= 4));
-  const lineCount = (d, p, tb, r) => (many(d, p, tb, r) ? 9 : 5);
+  /* 每個詞放幾句觀察句：預設 10 句，老師可以改成 5–10 句；另放 3 句給「驗一驗」與最後的「用一用」 */
+  const lineCount = (d, p, tb, r) => { const n = r && +r.n; return n >= 5 && n <= 10 ? n : 10; };
   function sheetData(d, ps, rev, opt, sf) { return withPy(sheetDataRaw(d, ps, rev, opt, sf)); }
   /* 書面語與口語的夥伴題合併為一組，句子標註語料來源，學生在同一頁比較兩類語料 */
   const REG = (id) => (/yl_/.test(id) ? '書' : /da_spoken/.test(id) ? '口' : '');
