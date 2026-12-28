@@ -48,6 +48,18 @@ code{font:16px/1.6 ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
 summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
 footer{border-top:1.5px solid var(--line);font-size:16px;color:var(--mute)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* 等 AI 的進度條 */
+.wbar{display:block;max-width:420px;margin:8px 0 6px;color:var(--ink);text-align:left}
+.wtxt{display:block;margin-bottom:10px}
+.wtrack{display:block;position:relative;height:14px;margin-right:18px;border-radius:99px;background:light-dark(#f4f1ea,#222d28);border:1px solid color-mix(in srgb,var(--brand) 35%,transparent)}
+.wfill{position:absolute;left:0;top:0;bottom:0;width:55%;border-radius:99px;background:var(--gold);animation:wgo var(--d) cubic-bezier(.2,.6,.4,1) var(--at) both}
+.wfill svg{position:absolute;right:-18px;top:-11px;width:34px;height:34px;fill:none;stroke:var(--brand);stroke-width:3;stroke-linecap:round}
+.wfill svg circle{fill:var(--panel)}
+.wslow{display:block;visibility:hidden;margin-top:8px;font-size:16px;color:var(--mute);animation:wslow 0s linear var(--slow) forwards}
+@keyframes wgo{from{width:var(--from)}to{width:var(--to)}}
+@keyframes wslow{to{visibility:visible}}
+/* 「比平常久」只是顯示文字，不是動態效果 */
+@media (prefers-reduced-motion:reduce){.wslow{animation:wslow 0s linear var(--slow) forwards!important}}
 
 /* 頂部：深墨色標題帶，底邊一紅一藍；分頁像資料夾頁籤，接到下面的內容 */
 #top{background:var(--band);color:var(--bandink);padding-bottom:0;position:relative}
